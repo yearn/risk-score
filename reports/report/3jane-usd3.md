@@ -233,7 +233,7 @@ Any residual loss after the per-loan recovery above is then absorbed in the **lo
 
 ### Levered Callable Capital (LCC)
 
-LCC is a leveraged capital-commitment primitive whose deployed facilities began their epoch clock on **September 1, 2026** (`epochConfig().startTimestamp = 1788220800`), audited separately from the core money market by Guardian (Aug 3–26, 2026; 0 High/Critical, 20 Medium, 34 Low/Info — see Audits). It lets third parties ("stakers") post margin against a callable obligation to fund USD3 on demand, in exchange for standby fees. Since the September 25, 2026 USD3 upgrade, the deposit leg into USD3 is enabled, but no call has been opened yet.
+LCC is a leveraged capital-commitment primitive whose deployed facilities began their epoch clock on **September 1, 2026** (`epochConfig().startTimestamp = 1788220800`), audited separately from the core money market by Guardian (Aug 3–26, 2026; 0 High/Critical, 20 Medium, 34 Low/Info — see Audits). It lets third parties ("stakers") post margin against a callable obligation to fund USD3 on demand, in exchange for standby fees. Since the September 25, 2026 USD3 upgrade, the deposit leg into USD3 is enabled; the first call opened on November 30, 2026.
 
 **Mechanics (per [3Jane's LCC docs](https://docs.3jane.xyz/levered-callable-capital-lcc/mechanism) and onchain `epochConfig()`/`riskConfig()` reads, November 30, 2026):**
 
