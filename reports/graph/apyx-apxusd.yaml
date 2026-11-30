@@ -173,6 +173,22 @@ nodes:
     category: dependency
     note: $46.5M (37%) of Wolf-attested investments at Oct 31; instruments, counterparties, and terms undisclosed; valued partly from less-traded markets
 
+  - id: remote-apxusd
+    label: apxUSD on Base / BNB Chain / Monad
+    category: dependency
+    link: https://bscscan.com/token/0x6b3788fd6604bbf03c5378d24e57bb334baad4af
+    note: BridgedApyxToken proxies; only the address set by setCCIPPool can mint. Supplies ~9.62M (Base), ~2.69M (BNB), ~0.78M (Monad)
+  - id: remote-admin-safe
+    label: Remote 3-of-6 Safe at 0xf986…3cE2 (Base / BNB / Monad)
+    category: governance
+    link: https://bscscan.com/address/0xf9862efc1704ac05e687f66e5cd8c130e5663ce2
+    note: Different Safe from the Ethereum Guardian at the same address; six Ethereum Admin/Guardian signers. Owns the remote CCIP pools; ADMIN_ROLE on BNB Chain with zero delays (instant setCCIPPool/upgrade, fork-tested)
+  - id: strcx-safe
+    label: STRCx Safe (3-of-6)
+    address: "0x7860c40ea085a2b4c275900def5f894570b452d1"
+    category: governance
+    note: Holds 488,802 STRCx and 5.20M apxUSD; with the Operations Safe it matches Wolf's Oct 31 onchain STRCx ($73.04M)
+
 edges:
   # === Governance flow ===
   - from: admin-safe
@@ -368,6 +384,22 @@ edges:
     to: ops-safe
     kind: routes-through
     label: self-custody (323,909 STRCx)
+  - from: dep-strcx
+    to: strcx-safe
+    kind: routes-through
+    label: self-custody (488,802 STRCx)
+  - from: dep-ccip
+    to: remote-apxusd
+    kind: mints
+    label: remote CCIP pools (only minter)
+  - from: remote-admin-safe
+    to: remote-apxusd
+    kind: mints
+    label: BNB - instant setCCIPPool via ADMIN_ROLE (no delay)
+  - from: admin-safe
+    to: remote-apxusd
+    kind: mints
+    label: Base - self-grant role 25 then setCCIPPool (no delay)
   - from: dep-ccip
     to: solana-apxusd
     kind: mints
