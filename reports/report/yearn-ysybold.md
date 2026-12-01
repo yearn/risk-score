@@ -1,10 +1,10 @@
 # Protocol Risk Assessment: Yearn — ysyBOLD
 
-- **Assessment Date:** November 19, 2026
+- **Assessment Date:** December 1, 2026
 - **Token:** ysyBOLD (Staked yBOLD)
 - **Chain:** Ethereum
 - **Token Address:** [`0x23346B04a7f55b8760E5860AA5A77383D63491cD`](https://etherscan.io/address/0x23346B04a7f55b8760E5860AA5A77383D63491cD)
-- **Final Score: 2.38/5.0**
+- **Final Score: 2.30/5.0**
 
 ## Overview + Links
 
@@ -18,31 +18,33 @@ ysyBOLD is the **yield-bearing staking wrapper of yBOLD**, Yearn's BOLD vault on
 - Liquity V2 borrower interest paid to Stability Pool depositors in BOLD (75% of interest per the docs)
 - Liquidation gains: when a Trove is liquidated, the Stability Pool burns BOLD and receives the Trove's collateral at a discount. Yearn sells this collateral back into BOLD through per-strategy Dutch auctions.
 
-All onchain figures were read at **block [26,450,218](https://etherscan.io/block/26450218)** (hash `0x6e89ed223e9376209753603b9c4857f49ca5eb4b811b43b2ff788e6067543795`, timestamp 1795104431 = November 19, 2026 16:07:11 UTC) with `cast` against Ethereum mainnet, unless another block is stated.
+All onchain figures were read at **block [26,532,218](https://etherscan.io/block/26532218)** (hash `0x6f0fd7b6710b8a29b3359cf302ea5473c7930d35f3c841c59641a640ce5d8352`, timestamp 1796091383 = December 1, 2026 02:16:23 UTC) with `cast` against Ethereum mainnet, unless another block is stated.
 
 **Key metrics (snapshot):**
 
 | Metric | Value | Source |
 |--------|-------|--------|
-| ysyBOLD `totalAssets()` | 7,407,855.86 yBOLD | `ysyBOLD.totalAssets()` |
-| ysyBOLD `totalSupply()` | 6,708,399.43 ysyBOLD | `ysyBOLD.totalSupply()` |
-| ysyBOLD price per share | **1.104266 yBOLD** | `ysyBOLD.pricePerShare()` |
-| yBOLD `totalAssets()` / `totalSupply()` | 7,613,633.94 BOLD / 7,613,633.94 yBOLD | yBOLD vault |
+| ysyBOLD `totalAssets()` | 7,516,281.22 yBOLD | `ysyBOLD.totalAssets()` |
+| ysyBOLD `totalSupply()` | 6,668,098.60 ysyBOLD | `ysyBOLD.totalSupply()` |
+| ysyBOLD price per share | **1.127200 yBOLD** | `ysyBOLD.pricePerShare()` |
+| yBOLD `totalAssets()` / `totalSupply()` | 7,590,747.92 BOLD / 7,590,747.92 yBOLD | yBOLD vault |
 | yBOLD price per share | **1.000000** | `yBOLD.pricePerShare()` |
-| Share of yBOLD supply staked in ysyBOLD | **97.3%** (7,407,855.86 / 7,613,633.94) | `yBOLD.balanceOf(ysyBOLD)` |
-| yBOLD idle / debt | 0 / 7,613,633.94 BOLD | `totalIdle()` / `totalDebt()` |
-| ysyBOLD net yield, 30 days | ~5.2% annualized (1.099712 on [Oct 20, 2026](https://etherscan.io/block/26234218) → 1.104266) | `pricePerShare()` at past blocks |
-| ysyBOLD net yield, 1 year | ~6.2% (1.039560 on [Nov 17, 2025](https://etherscan.io/block/23822218) → 1.104266) | `pricePerShare()` at past blocks |
+| Share of yBOLD supply staked in ysyBOLD | **99.0%** (7,516,281.22 / 7,590,747.92) | `yBOLD.balanceOf(ysyBOLD)` |
+| yBOLD idle / debt | 0 / 7,590,747.92 BOLD | `totalIdle()` / `totalDebt()` |
+| ysyBOLD net yield, 30 days | ~32.7% annualized (1.101196 on [Nov 1, 2026](https://etherscan.io/block/26316218) → 1.127200). Distorted by one-off Stability Pool yield gains of November 20–25 (see Historical Track Record) | `pricePerShare()` at past blocks |
+| ysyBOLD net yield, 1 year | ~8.3% (1.040854 on [Nov 29, 2025](https://etherscan.io/block/23904218) → 1.127200) | `pricePerShare()` at past blocks |
 
 **Strategy allocation (yBOLD vault):**
 
 | Strategy | Liquity V2 branch | Current debt (BOLD) | Allocation | yBOLD share of that Stability Pool |
 |----------|-------------------|--------------------:|-----------:|-----------------------------------:|
-| [Liquity V2 wstETH Stability Pool](https://etherscan.io/address/0x3589b93CaDb464b6E1974Cc9fc0c9be698Ee49a5) | wstETH | 3,462,558.74 | **45.5%** | 52.7% of 6,574,027 |
-| [Liquity V2 WETH Stability Pool](https://etherscan.io/address/0xc5e7D3F76a03006540f17668A0267C668FFb5b75) | WETH | 2,305,490.90 | **30.3%** | 39.4% of 5,846,247 |
-| [Liquity V2 rETH Stability Pool](https://etherscan.io/address/0x6ED566B76838A08d04cBd6323231B08a2eC69005) | rETH | 1,845,584.30 | **24.2%** | 68.5% of 2,693,822 |
+| [Liquity V2 WETH Stability Pool](https://etherscan.io/address/0xc5e7D3F76a03006540f17668A0267C668FFb5b75) | WETH | 3,756,309.72 | **49.5%** | 55.7% of 6,751,051 |
+| [Liquity V2 wstETH Stability Pool](https://etherscan.io/address/0x3589b93CaDb464b6E1974Cc9fc0c9be698Ee49a5) | wstETH | 2,670,203.53 | **35.2%** | 45.5% of 5,869,767 |
+| [Liquity V2 rETH Stability Pool](https://etherscan.io/address/0x6ED566B76838A08d04cBd6323231B08a2eC69005) | rETH | 1,164,234.67 | **15.3%** | 72.3% of 1,610,390 |
 
-Per-strategy `current_debt` sums exactly to `totalDebt()`. Stability Pool shares compare each strategy's `getCompoundedBoldDeposit()` with its pool's `getTotalBoldDeposits()`. Across the three pools, yBOLD holds **~50.4%** of all Stability Pool BOLD (7.61M of 15.11M) and **~25.2%** of BOLD supply (30.22M, `BOLD.totalSupply()`).
+Per-strategy `current_debt` sums exactly to `totalDebt()`. Stability Pool shares compare each strategy's `getCompoundedBoldDeposit()` with its pool's `getTotalBoldDeposits()`. Across the three pools, yBOLD holds **~53.4%** of all Stability Pool BOLD (7.60M of 14.23M) and **~29.2%** of BOLD supply (26.06M, `BOLD.totalSupply()`).
+
+The Debt Allocator moved debt from rETH to WETH after November 19 (181 `DebtUpdated` events through the snapshot). The strategies' compounded deposits total 7.60M BOLD, 4,724 BOLD above the vault's recorded debt. That difference is gain the vault has not yet processed; it reaches ysyBOLD through the Accountant at the next `process_report`.
 
 **Links:**
 
@@ -245,17 +247,20 @@ Liquidation collateral replaces burned BOLD, so the value exposed to dilution in
 | Aug 21, 2026 | [25,802,218](https://etherscan.io/block/25802218) | 5,877,675 | 5,788,834 | 1.088682 |
 | Oct 20, 2026 | [26,234,218](https://etherscan.io/block/26234218) | 7,411,320 | 7,333,810 | 1.099712 |
 | Nov 19, 2026 | [26,450,218](https://etherscan.io/block/26450218) | 7,613,634 | 7,407,856 | 1.104266 |
+| Nov 24, 2026 | [26,487,218](https://etherscan.io/block/26487218) | 6,966,867 | 6,892,404 | 1.109320 |
+| Dec 1, 2026 | [26,532,218](https://etherscan.io/block/26532218) | 7,590,748 | 7,516,281 | 1.127200 |
 
-- **Reported losses:** zero across 1,258 yBOLD `StrategyReported` events and 329 ysyBOLD `Reported` events through the snapshot. Vault redemptions can realize losses in the withdrawal flow. `TODO`: reconcile historical withdrawals against their share value at execution to quantify any losses outside reports. [Vault implementation](https://etherscan.io/address/0xd8063123bba3b480569244ae66bfe72b6c84b00d#code)
+- **Reported losses:** zero across 1,267 yBOLD `StrategyReported` events and 332 ysyBOLD `Reported` events through the snapshot. Vault redemptions can realize losses in the withdrawal flow. `TODO`: reconcile historical withdrawals against their share value at execution to quantify any losses outside reports. [Vault implementation](https://etherscan.io/address/0xd8063123bba3b480569244ae66bfe72b6c84b00d#code)
 - **sBOLD recovery payment from Accountant fees:**
-  - **November 19, 2026 ([block 26,448,914](https://etherscan.io/block/26448914)):** Brain switched the Accountant's fee recipient from ysyBOLD to itself, received **131,316 yBOLD**, and restored ysyBOLD as recipient in the same transaction. Brain still held the 131,316 yBOLD at the snapshot, and the Accountant balance was zero. Cumulative yBOLD strategy gains were 809,808.95 BOLD and cumulative ysyBOLD reported gains were 678,492.95 yBOLD. The difference matches this distribution at the 1:1 vault rate. [Distribution transaction](https://etherscan.io/tx/0x27bd72f9a183359b68b2c313a1f145e03d3bb7539069eb43ffee367cdbf2a677)
-  - **November 23, 2026 ([block 26,479,748](https://etherscan.io/block/26479748), after the snapshot):** Brain redeemed exactly 131,316 yBOLD. In the same transaction the vault withdrew BOLD from the WETH strategy and paid **131,316 BOLD** directly to K3's recovery address [`0x2f02BCd2163176B29C7B070B43A1660A5341C795`](https://etherscan.io/address/0x2f02BCd2163176B29C7B070B43A1660A5341C795). Brain's yBOLD balance went to zero, and yBOLD `pricePerShare()` remained 1e18 after the transaction. [Recovery transaction](https://etherscan.io/tx/0xff9abbc9b96b93e21c568477434bb5cfffb1bdc2ca6caec90743c93fab4f0c10)
+  - **November 19, 2026 ([block 26,448,914](https://etherscan.io/block/26448914)):** Brain switched the Accountant's fee recipient from ysyBOLD to itself, received **131,316 yBOLD**, and restored ysyBOLD as recipient in the same transaction. Through the December 1 snapshot, cumulative yBOLD strategy gains were 967,242.83 BOLD and cumulative ysyBOLD reported gains were 835,926.83 yBOLD. The difference is exactly this distribution at the 1:1 vault rate, so no other fee shares were diverted. The Accountant balance was zero. [Distribution transaction](https://etherscan.io/tx/0x27bd72f9a183359b68b2c313a1f145e03d3bb7539069eb43ffee367cdbf2a677)
+  - **November 23, 2026 ([block 26,479,748](https://etherscan.io/block/26479748)):** Brain redeemed exactly 131,316 yBOLD. In the same transaction the vault withdrew BOLD from the WETH strategy and paid **131,316 BOLD** directly to K3's recovery address [`0x2f02BCd2163176B29C7B070B43A1660A5341C795`](https://etherscan.io/address/0x2f02BCd2163176B29C7B070B43A1660A5341C795). Brain's yBOLD balance went to zero and was still zero at the snapshot. yBOLD `pricePerShare()` remained 1e18. [Recovery transaction](https://etherscan.io/tx/0xff9abbc9b96b93e21c568477434bb5cfffb1bdc2ca6caec90743c93fab4f0c10)
   - **Attribution:** as [reported by TokenPost](https://www.tokenpost.com/news/technology/61511), Yearn said the ~131,000 BOLD came from borrowing fees paid by the sBOLD attacker that flowed through yBOLD into ysyBOLD, and that user deposits and normal returns were unaffected. This matches the 131,316 yBOLD that [K3's post-mortem](https://x.com/k3_capital/status/2123395654214967426) attributed to the exploit. This report did not locate Yearn's primary statement.
   - **What this shows:** the payment returned exploit-derived fees and did not touch principal. It used Brain's untimelocked `feeManager` authority to divert fee shares from ysyBOLD before they reached stakers. That authority remains a governance risk (see Critical Permission Paths).
+- **Stability Pool yield gains, November 20–25, 2026:** the rETH strategy reported gains of 21,035 BOLD ([tx](https://etherscan.io/tx/0x85069378251b26829dac4a7c179b0dbd813de30f3db85a80d69ecbc6ee6e1079)) and 102,544 BOLD ([tx](https://etherscan.io/tx/0x9559d5b8f1c69ca8658a116788e45e73e5f9fa1d5fc9cb135688c75adb573df4)). Nearly all of the second gain (102,468 BOLD) was rETH Stability Pool yield that compounded into the strategy's deposit when the vault added debt ([tx](https://etherscan.io/tx/0x769e35aa9d69a9a156382cf4fd02da55df9cbfdf9f6c880fbc9e7b31a26e18fc), [tx](https://etherscan.io/tx/0x7267a4c8e2bcabdff42385aca23b6f23b7f7d9da9aed165c726ac847c5d7c993)). Liquity credits Stability Pool yield from borrower interest and fees. This report did not attribute the gains to specific troves (`TODO`). The vault processed 33,580 BOLD of gains on November 22, which ysyBOLD reported the same day ([tx](https://etherscan.io/tx/0x0a4589588e09cc35e1be477b2a333fb6d6644ee25c9586d9774c8580acaee6c1)). On November 25 the vault processed the rest, including the rETH strategy's 104,798 BOLD ([tx](https://etherscan.io/tx/0x4fae097259483fc49419c42a2a4d02926d6cf2a083409ada4431ed2a2a82840f)), and ysyBOLD reported a 112,983 yBOLD gain ([tx](https://etherscan.io/tx/0xb0e92b075a724e2815d0311a9c69fea3101e47425a4649ed5dd4bb247cf4a518)). These one-off gains, unlocked over 3 days, explain the elevated 30-day yield. All reports since November 19 had zero loss, and every vault gain since then reached ysyBOLD.
 - **Security incidents:** none known for yBOLD or ysyBOLD.
 - **Liquity V2 incidents:** a Stability Pool issue in the original Liquity V2 deployment led to a **redeployment and relaunch on May 19, 2025** ([Liquity blog](https://www.liquity.org/blog/stability-pool-issue), [relaunch](https://www.liquity.org/blog/liquity-v2-redeployment)). yBOLD launched on the redeployed contracts.
-- **Liquity V2 TVL:** $67.2M on November 19, 2026, down from a $180.0M peak on October 7, 2025 ([DeFiLlama](https://defillama.com/protocol/liquity-v2), `fetch_defillama_tvl.py liquity-v2`). All three branches have `shutdownTime() = 0` (not shut down).
-- **Concentration:** ysyBOLD holds 97.3% of yBOLD. The distribution of ysyBOLD holders was not enumerated (`TODO`: top-holder breakdown).
+- **Liquity V2 TVL:** $59.7M on December 1, 2026, down from a $180.0M peak on October 7, 2025 ([DeFiLlama](https://defillama.com/protocol/liquity-v2), `fetch_defillama_tvl.py liquity-v2`). All three branches have `shutdownTime() = 0` (not shut down).
+- **Concentration:** ysyBOLD holds 99.0% of yBOLD. The distribution of ysyBOLD holders was not enumerated (`TODO`: top-holder breakdown).
 
 ## Funds Management
 
@@ -306,7 +311,7 @@ Each strategy deposits BOLD into one Liquity V2 Stability Pool. Interest is clai
 
 ### Collateralization
 
-- **Backing at the snapshot:** ysyBOLD held 7,407,855.86 yBOLD. An `eth_call` from the staker at the pinned block redeemed that yBOLD for 7,407,855.86 BOLD with `max_loss = 0`. This verifies coverage for the staker's position at that block. [Snapshot block](https://etherscan.io/block/26450218) · [yBOLD vault](https://etherscan.io/address/0x9F4330700a36B29952869fac9b33f45EEdd8A3d8)
+- **Backing at the snapshot:** ysyBOLD held 7,516,281.22 yBOLD. An `eth_call` from the staker at the pinned block redeemed that yBOLD for 7,516,281.22 BOLD with `max_loss = 0`. This verifies coverage for the staker's position at that block. [Snapshot block](https://etherscan.io/block/26532218) · [yBOLD vault](https://etherscan.io/address/0x9F4330700a36B29952869fac9b33f45EEdd8A3d8)
 - **Collateral quality:**
   - BOLD is backed by overcollateralized ETH, wstETH and rETH Troves.
   - Stability Pool deposits are first-loss capital for liquidations. They burn BOLD and receive collateral at a liquidation discount.
@@ -323,45 +328,56 @@ Each strategy deposits BOLD into one Liquity V2 Stability Pool. Interest is clai
 
 ## Liquidity Risk
 
-- **Primary exit:** ysyBOLD `redeem` → yBOLD `redeem` → BOLD. Both calls can be bundled. The underlying yBOLD redemption leg returned 7,407,855.86 BOLD at the snapshot with `max_loss = 0`. [Snapshot block](https://etherscan.io/block/26450218)
+- **Primary exit:** ysyBOLD `redeem` → yBOLD `redeem` → BOLD. Both calls can be bundled. The underlying yBOLD redemption leg returned 7,516,281.22 BOLD at the snapshot with `max_loss = 0`. [Snapshot block](https://etherscan.io/block/26532218)
 - **After a liquidation:** the withdrawal queue can draw from other strategies when one branch has less live BOLD than its stored debt. A redemption can revert if the queue runs out of withdrawable BOLD or the realized loss exceeds the caller's limit. The default three-argument yBOLD `redeem` accepts losses, so specify `max_loss` explicitly when quoting an exit. [Vault implementation](https://etherscan.io/address/0xd8063123bba3b480569244ae66bfe72b6c84b00d#code)
 - **Brain or ySafe can block the BOLD leg** by forcing an empty withdrawal queue (see Critical Permission Paths).
 - **Exit asset:** BOLD. The direct exit ends in BOLD. Converting BOLD into USDC or into Liquity collateral is a separate step with its own cost, measured below.
 
 **BOLD → USDC.** Venues were found through the Curve API and DeFiLlama pool listings, then checked onchain. Material venues:
 
-- Curve [BOLD/USDC](https://etherscan.io/address/0xEFc6516323FbD28e80B85A497B65A86243a54B3E) StableSwap-NG, holding 5.70M BOLD and 3.95M USDC;
+- Curve [BOLD/USDC](https://etherscan.io/address/0xEFc6516323FbD28e80B85A497B65A86243a54B3E) StableSwap-NG, holding 3.98M BOLD and 10.23M USDC at the snapshot;
 - Uniswap v4 BOLD/USDC 0.05% (no hooks), pool ID [`0x5d0e…f893`](https://app.uniswap.org/explore/pools/ethereum/0x5d0ed52610c76d7bf729130ce7ddc0488b2f4bd0a0db1f12adbe6a32deaff893);
 - Uniswap v3 [BOLD/USDC 0.05%](https://etherscan.io/address/0x1E4DBb639eBBF725fd243A6190dF5440eE38740E).
 
 The other BOLD pools are small or not USD exits:
 
-- Curve [BOLD/LUSD](https://etherscan.io/address/0x7ED17e037B7d88A8270c89B3aFA9C38e5218F12b): 1M BOLD returned 403,274 LUSD.
+- Curve [BOLD/LUSD](https://etherscan.io/address/0x7ED17e037B7d88A8270c89B3aFA9C38e5218F12b): 1M BOLD returned 647,246 LUSD.
 - Curve [BOLD/avUSD](https://etherscan.io/address/0xc3b723b0dAE2Df9668F876236a1922f72Bcb438d): ~$128k TVL.
 - Uniswap v4 ETH/BOLD: ~$338k TVL.
 
-Quotes are executable outputs at block 26,450,218 on a local fork. They come from Curve `get_dy`, Uniswap [QuoterV2](https://etherscan.io/address/0x61fFE014bA17989E743c5F6cB21bF9697530B21e) and [V4Quoter](https://etherscan.io/address/0x52F0E24D1c21C8A0cB1e5a5dD6198556BD9E1203). "Best split" allocates the order across the three venues in 100k BOLD steps and treats them as independent, with no arbitrage between legs.
+Quotes are executable outputs at the snapshot block on a local fork. They come from Curve `get_dy`, Uniswap [QuoterV2](https://etherscan.io/address/0x61fFE014bA17989E743c5F6cB21bF9697530B21e) and [V4Quoter](https://etherscan.io/address/0x52F0E24D1c21C8A0cB1e5a5dD6198556BD9E1203). "Best split" allocates the order across the three venues in 100k BOLD steps and treats them as independent, with no arbitrage between legs. A negative loss means BOLD traded above 1 USDC.
 
 | BOLD sold | Curve alone (USDC) | Uniswap v4 alone | Uniswap v3 alone | Best split (USDC) | Loss vs 1:1 |
 |----------:|-------------------:|-----------------:|-----------------:|------------------:|------------:|
-| 1,000,000 | 997,292 | 997,367 | 658,264 (pool exhausted) | 997,873 | 0.21% |
-| 2,000,000 | 1,990,959 | 1,991,402 | 658,264 | 1,994,711 | 0.26% |
-| 5,000,000 | 3,918,195 | 2,112,518 (exhausted) | 658,264 | 4,972,124 | 0.56% |
-| 6,000,000 | — | — | — | 5,939,698 | 1.01% |
-| 7,400,000 (≈ staker position) | 3,941,813 (7,407,856 BOLD) | 2,112,519 | 658,264 | 6,662,005 | 9.97% |
+| 1,000,000 | 1,002,901 | 1,003,524 | 872,317 (pool exhausted) | 1,003,601 | −0.36% |
+| 2,000,000 | 2,004,197 | 2,006,697 | 872,317 | 2,006,879 | −0.34% |
+| 5,000,000 | 5,001,847 | 5,003,666 | 872,317 | 5,013,687 | −0.27% |
+| 7,500,000 (≈ staker position) | 7,504,380 (7,516,281 BOLD) | 5,147,602 (7,516,281 BOLD) | 872,317 | 7,513,641 | −0.18% |
+| 11,000,000 | — | — | — | 11,004,637 | −0.04% |
 
-About $5M of BOLD converts to USDC within 0.6%. Above ~$6M the three pools run out of USDC, so selling the full staker position at once loses ~10%. `TODO`: LP concentration of the Curve and Uniswap v4 pools (liquidity may be removable).
+At the snapshot BOLD traded slightly above 1 USDC. The full staker position, and up to 11M BOLD, converted to USDC at or above par. The Curve pool alone absorbed the full position at 0.16% below par.
+
+**Depth under stress (November 19, 2026, [block 26,450,218](https://etherscan.io/block/26450218)).** The same method the day after the sBOLD exploit gave much less depth. At that block the Curve pool held 5.70M BOLD and 3.95M USDC.
+
+| BOLD sold | Curve alone (USDC) | Best split (USDC) | Loss vs 1:1 |
+|----------:|-------------------:|------------------:|------------:|
+| 1,000,000 | 997,292 | 997,873 | 0.21% |
+| 5,000,000 | 3,918,195 | 4,972,124 | 0.56% |
+| 6,000,000 | — | 5,939,698 | 1.01% |
+| 7,400,000 | 3,941,813 (7,407,856 BOLD) | 6,662,005 | 9.97% |
+
+On November 19 the three pools could pay out at most ~6.7M USDC, so selling the full staker position at once lost ~10%. Depth recovered within a week. `TODO`: LP concentration of the Curve and Uniswap v4 pools (liquidity may be removable).
 
 **BOLD → collateral (Liquity redemption).** [`CollateralRegistry.getRedemptionRateForRedeemedAmount`](https://etherscan.io/address/0xf949982B91C8c61e952B3bA942cbbfaef5386684#readContract) at the snapshot. The rate assumes the whole amount is redeemed in one call. Proceeds are paid in WETH, wstETH and rETH, not USD.
 
 | BOLD redeemed | Redemption fee |
 |--------------:|---------------:|
-| 100,000 | 1.25% |
-| 1,000,000 | 4.23% |
-| 5,000,000 | 17.46% |
-| 7,407,856 | 25.43% |
+| 100,000 | 0.89% |
+| 1,000,000 | 4.34% |
+| 5,000,000 | 19.69% |
+| 7,516,281 | 29.35% |
 
-Selling on secondary markets cost less than redemption at every size quoted.
+Selling on secondary markets cost less than redemption at every size quoted, on both dates.
 
 - **Secondary markets for ysyBOLD/yBOLD:** not inventoried (`TODO`). Redemption is direct, so they aren't needed.
 
@@ -388,12 +404,12 @@ Selling on secondary markets cost less than redemption at every size quoted.
 
 | Capability and target | Current holder / control path | Safeguards | Assets exposed |
 |-----------------------|-------------------------------|------------|----------------|
-| Grant yBOLD roles after a Role Manager handoff | Brain 3-of-6 can call `removeVault` on the Role Manager. This nominates the fixed `chad()` address, ySafe 6-of-9, which can accept role administration and grant vault roles. | Both Safes are required on the immediate path. Neither handoff step has a delay. | All yBOLD principal (7.61M BOLD) through control of strategies and accounting |
-| Add a strategy to yBOLD (`add_strategy`) and allocate debt (`update_debt`) | Timelock currently holds ADD_STRATEGY. Brain, ySafe, Security and the Debt Allocator hold DEBT_MANAGER. | Scheduled path has a 7-day delay and Brain/ySafe cancellation. Role Manager handoff gives ySafe an immediate route. | All yBOLD principal (7.61M BOLD) |
+| Grant yBOLD roles after a Role Manager handoff | Brain 3-of-6 can call `removeVault` on the Role Manager. This nominates the fixed `chad()` address, ySafe 6-of-9, which can accept role administration and grant vault roles. | Both Safes are required on the immediate path. Neither handoff step has a delay. | All yBOLD principal (7.59M BOLD) through control of strategies and accounting |
+| Add a strategy to yBOLD (`add_strategy`) and allocate debt (`update_debt`) | Timelock currently holds ADD_STRATEGY. Brain, ySafe, Security and the Debt Allocator hold DEBT_MANAGER. | Scheduled path has a 7-day delay and Brain/ySafe cancellation. Role Manager handoff gives ySafe an immediate route. | All yBOLD principal (7.59M BOLD) |
 | Replace yBOLD Accountant (`set_accountant`) | Timelock currently holds ACCOUNTANT_MANAGER. ySafe can acquire the role through the handoff. | The current Accountant caps fees at the gain. Vault v3.0.4 has no independent gain-based cap on fees returned by a replacement. The staker continues to call its original immutable `ACCOUNTANT`. | Accrued yield, future yield, and depositor share value through fee dilution |
-| Force-revoke a strategy with debt (`force_revoke_strategy`) | **ySafe 6-of-9** directly, or the Timelock | No delay for ySafe. The vault writes off the strategy's debt and removes it from the withdrawal queue. Recovery requires subsequent vault action. | Up to all 7.61M BOLD of recorded debt across the three strategies |
+| Force-revoke a strategy with debt (`force_revoke_strategy`) | **ySafe 6-of-9** directly, or the Timelock | No delay for ySafe. The vault writes off the strategy's debt and removes it from the withdrawal queue. Recovery requires subsequent vault action. | Up to all 7.59M BOLD of recorded debt across the three strategies |
 | Restrict yBOLD exits (`set_withdraw_limit_module`) | **ySafe 6-of-9** directly | No delay. Module is unset at the snapshot. | Redemption access for all yBOLD depositors, including ysyBOLD |
-| Block yBOLD exits through the queue: `set_use_default_queue(true)` plus `set_default_queue([])` | **Brain 3-of-6** (role `0x3972` includes QUEUE_MANAGER), also ySafe | No delay. With idle at 0, redemptions can draw only from idle BOLD. On a fork at the snapshot block, a 1 BOLD redemption reverted with `insufficient assets in vault`, including when the caller supplied its own queue. ySafe can restore the queue. Any DEBT_MANAGER (Security, Debt Allocator, Brain, ySafe) can pull debt to idle with `update_debt`. On the fork this restored 2.31M BOLD of exits for the WETH strategy. Brain can also redeploy idle BOLD. | Redemption access to all 7.61M BOLD of yBOLD principal, including the BOLD leg of ysyBOLD exits. ysyBOLD → yBOLD stays open. |
+| Block yBOLD exits through the queue: `set_use_default_queue(true)` plus `set_default_queue([])` | **Brain 3-of-6** (role `0x3972` includes QUEUE_MANAGER), also ySafe | No delay. With idle at 0, redemptions can draw only from idle BOLD. On a fork at the snapshot block, a 1 BOLD redemption reverted with `insufficient assets in vault`, including when the caller supplied its own queue. ySafe can restore the queue. Any DEBT_MANAGER (Security, Debt Allocator, Brain, ySafe) can pull debt to idle with `update_debt`. On the fork this restored 3.76M BOLD of exits for the WETH strategy. Brain can also redeploy idle BOLD. | Redemption access to all 7.59M BOLD of yBOLD principal, including the BOLD leg of ysyBOLD exits. ysyBOLD → yBOLD stays open. |
 | Change strategy deposit access and loss health checks relevant to Sherlock H-2 | **Brain 3-of-6** (`management` of each strategy) | No timelock. Requires unrecovered liquidation collateral for the documented dilution risk. | Recoverable value of burned BOLD and liquidation proceeds. Unsold collateral was zero at the snapshot. |
 | Remove the auction floor: `setMinAuctionPriceBps(0)` | **Brain 3-of-6** | No timelock. Start price is still oracle-based; anyone can buy (MEV competition) | Unsold liquidation collateral |
 | Redirect yBOLD fees via `Accountant.setFeeRecipient` | **Brain 3-of-6** (`feeManager`) | No timelock. The recipient may change and return to ysyBOLD within one transaction. | Accrued fee shares and future yield. Brain used this authority to take 131,316 yBOLD, which it redeemed to K3's sBOLD recovery address on November 23, 2026. |
@@ -403,7 +419,7 @@ Selling on secondary markets cost less than redemption at every size quoted.
 
 **Weakest credible path to material loss:**
 
-- **ySafe alone can write off recorded debt and interrupt principal recovery immediately.** ySafe 6-of-9 held FORCE_REVOKE_MANAGER at the snapshot. Each forced revocation can remove a strategy's full debt from vault accounting, while its assets remain in the strategy until recovered. The three strategies accounted for all 7.61M BOLD of vault debt. [Vault implementation](https://etherscan.io/address/0xd8063123bba3b480569244ae66bfe72b6c84b00d#code)
+- **ySafe alone can write off recorded debt and interrupt principal recovery immediately.** ySafe 6-of-9 held FORCE_REVOKE_MANAGER at the snapshot. Each forced revocation can remove a strategy's full debt from vault accounting, while its assets remain in the strategy until recovered. The three strategies accounted for all 7.59M BOLD of vault debt. [Vault implementation](https://etherscan.io/address/0xd8063123bba3b480569244ae66bfe72b6c84b00d#code)
 - **Brain and ySafe together can gain immediate authority over all deployed principal.** The Role Manager permits Brain to initiate the handoff to ySafe. The vault lets the accepted role manager assign strategy and accountant roles. The BORG guard was in blacklist mode and had no policy against calls to either contract at the snapshot. [Role Manager source](https://etherscan.io/address/0xb3bd6B2E61753C311EFbCF0111f75D29706D9a41#code) · [Vault implementation](https://etherscan.io/address/0xd8063123bba3b480569244ae66bfe72b6c84b00d#code) · [BORG guard](https://etherscan.io/address/0xe1c90a1f8a9553b31110dd6feead76e79a6ed419#code)
 - **Brain alone can block every yBOLD principal exit immediately.** As QUEUE_MANAGER, the 3-of-6 Safe can force an empty default queue. Idle BOLD was 0 at the snapshot, so every yBOLD redemption reverts until ySafe restores the queue or a DEBT_MANAGER pulls debt to idle. This blocks exits but does not move funds. [Vault implementation](https://etherscan.io/address/0xd8063123bba3b480569244ae66bfe72b6c84b00d#code)
 - **Brain alone can put liquidation recovery and fee shares at risk immediately.** The 3-of-6 Safe controls the strategy loss and deposit settings, auction floor, and Accountant fee recipient. Liquidation proceeds include collateral acquired with deposited BOLD. The snapshot's zero unsold collateral is a point-in-time observation. [Deployed strategy source](https://etherscan.io/address/0xc5e7D3F76a03006540f17668A0267C668FFb5b75#code) · [Accountant source](https://etherscan.io/address/0x53acEBB9470Cfc9D231075154f5dcF1586A4c6fa#code)
@@ -418,7 +434,7 @@ Selling on secondary markets cost less than redemption at every size quoted.
 
 | Dependency | Criticality | Notes |
 |------------|-------------|-------|
-| **Liquity V2 (BOLD + Stability Pools)** | Critical: 100% of funds | Immutable protocol. 4 audit firms, a Cantina contest and Certora formal verification. Relaunched May 2025 after a Stability Pool issue. TVL $67.2M. yBOLD is ~50% of all Stability Pool deposits |
+| **Liquity V2 (BOLD + Stability Pools)** | Critical: 100% of funds | Immutable protocol. 4 audit firms, a Cantina contest and Certora formal verification. Relaunched May 2025 after a Stability Pool issue. TVL $59.7M. yBOLD is ~53% of all Stability Pool deposits |
 | **Liquity price feeds (Chainlink-based)** | High: auctions only | Set the auction floor and start price. A stale or wrong feed can pause sales (floor too high) or underprice them (floor too low) |
 | **ETH / wstETH / rETH** | High | Trove collateral; also what the Stability Pools receive on liquidation |
 | **Auction buyers (MEV / solvers)** | Medium | Collateral conversion relies on outside buyers taking the auctions above the 95% floor |
@@ -479,7 +495,7 @@ Selling on secondary markets cost less than redemption at every size quoted.
                          │ yBOLD Vault v3.0.4            │  stored PPS = 1.0 at snapshot
                          │ deposit gate: OnLossDepositLimit (PPS < 1 → 0)
                          └───┬────────────┬───────────┬──┘
-                       45.5% │      30.3% │     24.2% │   (strategy deposits are allowlisted)
+                       35.2% │      49.5% │     15.3% │   (strategy deposits are allowlisted)
                  ┌───────────▼──┐ ┌───────▼──────┐ ┌──▼───────────┐
                  │ wstETH SP    │ │ WETH SP      │ │ rETH SP      │  LiquityV2SPStrategy v3.0.4
                  │ strategy     │ │ strategy     │ │ strategy     │  lossLimit 0, healthcheck on
@@ -509,18 +525,18 @@ Governance: ySafe 6/9 ──propose/execute──▶ Timelock (7d) ──ADD_STR
 - **Strategy safeguards against Sherlock H-2.** At the snapshot, strategies restricted deposits to their allowlists and blocked net-loss reports. The vault's below-par deposit gate and the staker's profit unlock operate at their own layers.
 - **Zero reported losses** across 1,258 vault reports and 329 staker reports over ~18 months. ysyBOLD PPS rose 10.4% since launch.
 - **Onchain accounting and fixed implementations.** Strategy deposits, withdrawals, loans offset by Liquity, and auction collateral can be reconciled against stored balances.
-- **Full-size BOLD exit at the snapshot.** The staker's 7,407,855.86 yBOLD redeemed for the same amount of BOLD in the pinned call with zero loss tolerance. About 5M BOLD could then be sold for USDC within 0.6% across Curve and Uniswap.
+- **Full-size exit at the snapshot.** The staker's 7,516,281.22 yBOLD redeemed for the same amount of BOLD in the pinned call with zero loss tolerance. Up to 11M BOLD could then be sold for USDC at or above par across Curve and Uniswap.
 
 ### Key Risks
 
 - **Brain can relax strategy safeguards without a delay.** Sherlock H-2 was marked "won't fix". Brain can open strategy deposits and relax loss-report checks. The collateral at risk includes value received in exchange for burned depositor BOLD.
 - **Brain can redirect accrued fee shares and future yield.** It diverted 131,316 yBOLD of fees before the snapshot and restored ysyBOLD as fee recipient within the same transaction. On November 23, 2026 it paid the matching 131,316 BOLD to K3's sBOLD recovery address. Yearn attributed the fees to the attacker's borrowing and said deposits and normal returns were unaffected. The authority to divert fees remains. [Distribution transaction](https://etherscan.io/tx/0x27bd72f9a183359b68b2c313a1f145e03d3bb7539069eb43ffee367cdbf2a677) · [Recovery transaction](https://etherscan.io/tx/0xff9abbc9b96b93e21c568477434bb5cfffb1bdc2ca6caec90743c93fab4f0c10)
-- **Single-protocol dependency:** 100% in Liquity V2 Stability Pools, which are first-loss capital for liquidations. Liquity V2 needed a redeployment in 2025 and its TVL has fallen from $180M to $67M.
-- **Concentration in Liquity:** yBOLD is ~50% of all Stability Pool BOLD and ~25% of BOLD supply (68.5% of the rETH pool). A large yBOLD exit materially shrinks Liquity's liquidation capacity.
+- **Single-protocol dependency:** 100% in Liquity V2 Stability Pools, which are first-loss capital for liquidations. Liquity V2 needed a redeployment in 2025 and its TVL has fallen from $180M to $60M.
+- **Concentration in Liquity:** yBOLD is ~53% of all Stability Pool BOLD and ~29% of BOLD supply (72.3% of the rETH pool, close to the 75% reassessment trigger). A large yBOLD exit materially shrinks Liquity's liquidation capacity.
 - **Collateral sales rely on outside buyers.** Auctions floor at 95% of the Liquity oracle. In fast markets sales may stall (floor too high) or clear below market (floor stale and low). Brain can lower the floor without a timelock.
 - **Deployed code differs from the audited code:** the live strategies, Accountant and staker include post-contest changes (auction pricing, oracle handling) that were reviewed only internally.
-- **Small TVL:** ~$7.4M.
-- **Limited BOLD → USD depth:** the three USDC pools could pay out at most ~6.7M USDC at the snapshot. Selling the full staker position at once loses ~10%, and redeeming it through Liquity costs 25.43%.
+- **Small TVL:** ~$7.6M.
+- **BOLD → USD depth is volatile.** On November 19, the day after the sBOLD exploit, the three USDC pools could pay out at most ~6.7M USDC, and selling a position of the staker's size lost ~10%. Depth recovered within a week. Redeeming the full position through Liquity costs ~29% and pays out ETH collateral.
 
 ### Critical Risks
 
@@ -565,11 +581,11 @@ Governance: ySafe 6/9 ──propose/execute──▶ Timelock (7d) ──ADD_STR
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
-**Score: 2.0/5.**
+**Score: 1.5/5.**
 
 - **Withdrawal to BOLD (score 1):** instant and 1:1. The staker's full yBOLD position redeemed to BOLD at par in the zero-loss snapshot simulation.
-- **Conversion to USD (score 2):** the best split across Curve, Uniswap v4 and Uniswap v3 absorbed 5M BOLD at 0.56% and 6M at 1.01%. That matches the ">$5M, <1%" tier, not the ">$10M, <0.5%" tier.
-- **Full-size exit:** selling the full 7.4M position at once loses ~10% because the pools run out of USDC. Redeeming the full amount through Liquity costs a 25.43% fee and pays out ETH collateral.
+- **Conversion to USD (score 1 at the snapshot):** the best split across Curve, Uniswap v4 and Uniswap v3 absorbed the full 7.5M position, and up to 11M BOLD, at or above par. That meets the ">$10M, <0.5%" tier.
+- **+0.5 for depth that did not hold under stress:** on November 19 the same method lost 1.01% at 6M and ~10% at 7.4M, because the pools ran out of USDC. Redeeming the full position through Liquity costs a ~29% fee and pays out ETH collateral.
 - **Other factors:** liquidation collateral can delay recovery of BOLD, and the withdrawal queue depends on available strategy liquidity.
 
 #### Category 5: Operational Risk (Weight: 5%)
@@ -583,9 +599,9 @@ Governance: ySafe 6/9 ──propose/execute──▶ Timelock (7d) ──ADD_STR
 | Audits & Historical | 2.75 | 20% | 0.550 |
 | Centralization & Control | 3.167 | 30% | 0.950 |
 | Funds Management | 1.75 | 30% | 0.525 |
-| Liquidity Risk | 2.0 | 15% | 0.300 |
+| Liquidity Risk | 1.5 | 15% | 0.225 |
 | Operational Risk | 1.0 | 5% | 0.050 |
-| **Final Score** | | | **2.38/5.0** |
+| **Final Score** | | | **2.30/5.0** |
 
 No optional modifiers apply: under 2 years live and under $500M TVL.
 
@@ -599,13 +615,13 @@ No optional modifiers apply: under 2 years live and under $500M TVL.
 | 3.50–4.49 | Elevated Risk | Limited approval, strict limits |
 | 4.50–5.00 | High Risk | Not recommended |
 
-**Final Risk Tier: Low Risk (2.38/5.0)**
+**Final Risk Tier: Low Risk (2.30/5.0)**
 
 ---
 
 ## Reassessment Triggers
 
-- **Time-based:** every 6 months (May 2027).
+- **Time-based:** every 6 months (June 2027).
 - **Configuration-based:** any role-manager handoff, vault role change, withdrawal-limit module or withdrawal-queue change, Accountant replacement or fee recipient change. Reassess changes to strategy deposit access, health checks, auction pricing, yBOLD's deposit-limit module, and ysyBOLD's profit unlock period.
 - **TVL-based:** yBOLD TVL changes by more than ±50% (from ~7.6M BOLD), or yBOLD's share of any Stability Pool exceeds 75%.
 - **Incident-based:** any reported loss on yBOLD or ysyBOLD, a Liquity V2 branch shutdown, a BOLD depeg above 2%, any update to K3's sBOLD analysis that also applies to yBOLD, or any finding against CoW relayer approvals or the Auction's `isValidSignature`.
@@ -614,4 +630,4 @@ No optional modifiers apply: under 2 years live and under $500M TVL.
 
 | Date | Score | Notes |
 | --- | --- | --- |
-| November 19, 2026 | 2.38 | Initial assessment at block 26,450,218. The score reflects immediate principal write-off, role-handoff and withdrawal-queue powers, and Brain's fee authority. Liquidity is 2.0: BOLD redemption is instant, and BOLD → USDC depth is about $5M within 0.6%. Includes the November 23, 2026 payment of 131,316 BOLD to the sBOLD recovery address. |
+| December 1, 2026 | 2.30 | Initial assessment at block 26,532,218. The score reflects immediate principal write-off, role-handoff and withdrawal-queue powers, and Brain's fee authority. Liquidity is 1.5: BOLD redemption is instant, and BOLD → USDC depth exceeded $10M at par on December 1 but fell to ~$6M within 1% on November 19. Includes the November 23, 2026 payment of 131,316 BOLD to the sBOLD recovery address. |

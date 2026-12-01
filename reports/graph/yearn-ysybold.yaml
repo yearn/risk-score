@@ -43,17 +43,17 @@ nodes:
 
   # Strategies
   - id: strat-wsteth
-    label: Liquity V2 wstETH SP (45.5%)
+    label: Liquity V2 wstETH SP (35.2%)
     address: "0x3589b93CaDb464b6E1974Cc9fc0c9be698Ee49a5"
     category: strategy
     note: Deposits are allowlisted and yBOLD owns all shares at the snapshot. Loss limit and profit unlock are both zero. Collateral is sold through a dedicated Dutch auction.
   - id: strat-weth
-    label: Liquity V2 WETH SP (30.3%)
+    label: Liquity V2 WETH SP (49.5%)
     address: "0xc5e7D3F76a03006540f17668A0267C668FFb5b75"
     category: strategy
     note: Deposits are allowlisted and yBOLD owns all shares at the snapshot. Loss limit and profit unlock are both zero. Collateral is sold through a dedicated Dutch auction.
   - id: strat-reth
-    label: Liquity V2 rETH SP (24.2%)
+    label: Liquity V2 rETH SP (15.3%)
     address: "0x6ED566B76838A08d04cBd6323231B08a2eC69005"
     category: strategy
     note: Deposits are allowlisted and yBOLD owns all shares at the snapshot. Loss limit and profit unlock are both zero. Collateral is sold through a dedicated Dutch auction.
@@ -80,17 +80,17 @@ nodes:
     label: Liquity V2 wstETH Stability Pool
     address: "0x9502b7c397E9aa22FE9dB7EF7DAF21cD2AEBe56B"
     category: dependency
-    note: yBOLD holds ~52.7% of pool BOLD at the November 19, 2026 snapshot.
+    note: yBOLD holds ~45.5% of pool BOLD at the December 1, 2026 snapshot.
   - id: sp-weth
     label: Liquity V2 WETH Stability Pool
     address: "0x5721cbbd64fc7Ae3Ef44A0A3F9a790A9264Cf9BF"
     category: dependency
-    note: yBOLD holds ~39.4% of pool BOLD at the November 19, 2026 snapshot.
+    note: yBOLD holds ~55.7% of pool BOLD at the December 1, 2026 snapshot.
   - id: sp-reth
     label: Liquity V2 rETH Stability Pool
     address: "0xd442E41019B7F5C4dD78F50dc03726C446148695"
     category: dependency
-    note: yBOLD holds ~68.5% of pool BOLD at the November 19, 2026 snapshot.
+    note: yBOLD holds ~72.3% of pool BOLD at the December 1, 2026 snapshot.
   - id: bold
     label: BOLD (Liquity V2)
     address: "0x6440f144b7e50D6a8439336510312d2F54beB01D"
@@ -147,31 +147,31 @@ edges:
   - from: ysybold
     to: ybold
     kind: deposits-into
-    label: "holds 97.3% of yBOLD"
+    label: "holds 99.0% of yBOLD"
   - from: ybold
     to: strat-wsteth
     kind: allocates-to
-    label: "45.5%"
+    label: "35.2%"
   - from: ybold
     to: strat-weth
     kind: allocates-to
-    label: "30.3%"
+    label: "49.5%"
   - from: ybold
     to: strat-reth
     kind: allocates-to
-    label: "24.2%"
+    label: "15.3%"
   - from: strat-wsteth
     to: sp-wsteth
     kind: deposits-into
-    label: "3.46M BOLD"
+    label: "2.67M BOLD"
   - from: strat-weth
     to: sp-weth
     kind: deposits-into
-    label: "2.31M BOLD"
+    label: "3.76M BOLD"
   - from: strat-reth
     to: sp-reth
     kind: deposits-into
-    label: "1.85M BOLD"
+    label: "1.16M BOLD"
   - from: strat-wsteth
     to: auction-wsteth
     kind: routes-through
