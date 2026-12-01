@@ -121,7 +121,11 @@ Strategies go through Yearn's [risk scoring framework](https://github.com/yearn/
 ### Bug Bounty
 
 - **Yearn (Immunefi):** active, max payout $200,000 — [immunefi.com/bug-bounty/yearnfinance](https://immunefi.com/bug-bounty/yearnfinance/scope/). The listed scope includes the three Yearn components this vault is built from: the [v3.0.4 Vault Factory](https://etherscan.io/address/0x770D0d1Fb036483Ed4AbB6d53c1C88fb277D812F), the [v3.0.4 Tokenized Strategy](https://etherscan.io/address/0xD377919FA87120584B21279a491F82D5265A139c) and the [Accountant](https://etherscan.io/address/0x5A74Cb32D36f2f517DB6f7b0A0591e09b22cDE69). The `FlexLenderStrategy` code and Flex's contracts do not appear among the listed assets, and the program excludes contracts not directly supported by Yearn, so the Flex-specific logic behind 81.0% of debt has no bounty coverage.
-- **Flex:** none (see [Flex report](./flex.md#bug-bounty-if-applicable)).
+- **Flex — [Mantis](https://mantis.inverse.finance/bounties/flex/flex)**, published November 18, 2026 (after this report's snapshot). Rewards: **critical $20K–$200K, high $5K–$20K**.
+  - **Scope:** Flex-owned code in `flex-contracts` and `flex-allocator`, "including the allocator strategies and exit router" — which covers this vault's three `FlexLenderStrategy` instances and the `FlexExitRouter`.
+  - **Exclusions:** shared Yearn code and findings that depend on an administrator using existing privileges.
+  - **Status:** at the December 1, 2026 page read the program shows **"Paused — Not accepting new reports"**.
+  - **Known issue (medium):** a Lender redemption scans at most 1,000 Troves and can burn more shares than the collateral it auctions. The collateral minimum that guards against it exists only on Flex's newer strategies and router, not on this vault's. No market this vault funds has more than 10 Troves, so it is not reachable today. Details are in the [Flex report](./flex.md#bug-bounty-if-applicable).
 - **Sky (Immunefi):** active, max payout $10,000,000 — [immunefi.com/bug-bounty/sky](https://immunefi.com/bug-bounty/sky/).
 
 ### On-Chain Complexity
@@ -153,7 +157,7 @@ Each `FlexLenderStrategy` deposits USDC into one Flex Lender and reports `idle +
 
 Market CRs are pledged collateral over interest-accrued debt, from the Flex report's Trove walk at the same block. Because the vault owns essentially every Lender share, it is the entire lender side of all three Flex USDC markets.
 
-Flex-side parameters that affect this vault but are not under Yearn's control are set by Flex's governance contract (a 3-of-5 Safe with no timelock, in which the Flex developer holds two of the three required signatures): each Lender's performance fee (10% today), keeper, deposit limit and shutdown, market endorsement, and the ysyBOLD oracle's depeg floor. That contract cannot seize Lender assets or borrower collateral. See the [Flex report](./flex.md#governance).
+Flex-side parameters that affect this vault but are not under Yearn's control are set by Flex's governance contract (a 3-of-5 Safe with no timelock whose independent control is unconfirmed; Yearn's Strategist MultiSig became one of its five owners on November 8, 2026, after this report's snapshot, but is not needed for a quorum): each Lender's performance fee (10% today), keeper, deposit limit and shutdown, market endorsement, and the ysyBOLD oracle's depeg floor. That contract cannot seize Lender assets or borrower collateral. See the [Flex report](./flex.md#governance).
 
 **Reporting dependency:** `FlexLenderStrategy._harvestAndReport()` reverts while the strategy's last redemption auction is unsettled, so this vault cannot book profit or loss from that leg until the auction clears.
 
@@ -221,6 +225,21 @@ The vault uses the **standard Yearn V3 governance pattern** through the Yearn Ro
 
 **Flex governance is outside this layer.** Flex's own governance contract controls the Lenders the vault lends into and cannot be overridden by any Yearn role. It is scored here as a dependency, not as vault governance.
 
+### Critical Permission Paths and Weakest Link
+
+Roles were read at block 26285921 with `roles(address)` on the vault, `management()` / `emergencyAdmin()` on the strategies, `getThreshold()` on each Safe, and `getExecutors()` on the [`TimelockExecutor`](https://etherscan.io/address/0xF8f60BF9456A6e0141149Db2DD6f02C60da5779B), which lists only Brain. Every holder below is a Safe or a contract; no EOA holds a vault or strategy role.
+
+| Capability and target | Current holder / control path | Safeguards | Assets exposed |
+|-----------------------|-------------------------------|------------|----------------|
+| Add a strategy or change the accountant (`add_strategy`, `set_accountant`) | [Timelock](https://etherscan.io/address/0x88ba032be87d5eF1FbE87336B7090767F367BF73) (bitmask `143`); Daddy is the sole proposer | 7-day delay; Daddy 6-of-9 to propose | All $1,118,643 |
+| Write off a strategy's debt (`force_revoke_strategy`), revoke or reorder strategies | [Daddy](https://etherscan.io/address/0xFEB4acf3df3cDEA7399794D0869ef76A6EfAff52) (`16374`) | 6-of-9 Safe; **no timelock** | Debt of the revoked strategy, up to $604,550 (largest leg), booked as loss |
+| Move debt between approved strategies, set queue, deposit limit, profit unlock | [Brain](https://etherscan.io/address/0x16388463d60FFE0661Cf7F1f31a7D658aC790ff7) (`14706`), [Security](https://etherscan.io/address/0xe5e2Baf96198c56380dDD5E992D7d1ADa0e989c0) (`8384`), [debt allocator](https://etherscan.io/address/0x1e9eB053228B1156831759401dE0E115356b8671) (`96`) | 3-of-6 / 4-of-7 Safes; **no timelock**; only the four approved strategies | Allocation only; funds stay in Yearn, Sky or Flex |
+| Force a Lender redemption (`FlexLenderStrategy.forceFreeFunds(_amount, _minOut)`), shut down a strategy | Brain as `management` of all four strategies (no `emergencyAdmin` set) | 3-of-6 Safe; **no timelock**; `_minOut` covers only atomically delivered USDC, no collateral minimum | Each Flex leg; collateral sold in one-day Dutch auctions floored at 99% of oracle value |
+| Lender fee, keeper, deposit limit, shutdown; market endorsement; ysyBOLD depeg floor | Flex [`Daddy`](https://etherscan.io/address/0x4e8341C77c94cCE982AB96d92BB28D69f4638290) owned by the [Flex 3-of-5 Safe](https://etherscan.io/address/0x687b82dA9753C9db280d4D9aBD7BCAC022Ef3B67) | No timelock; `performanceFee` capped at 50% of profit; Lenders have no `_emergencyWithdraw` | Yield on all three Flex legs; the ysyBOLD floor affects the 18.0% ysyBOLD leg's collateral valuation |
+| Market oracles and TroveManager parameters | None: immutable clones; only the ysyBOLD oracle has a switch (above) | Code | — |
+
+**Weakest credible path to material loss: Brain (3-of-6 Safe, no timelock).** As `management` of the three Flex strategies, Brain can force Lender redemptions that auction borrower collateral with no collateral minimum. Losses are bounded by the 99% auction floor and land on this vault as sole lender; no path lets Brain take funds. **Daddy (6-of-9)** is comparably placed: it can instantly `force_revoke_strategy` and write off a Flex leg's debt as a vault loss. The **Flex 3-of-5 Safe** controls only yield-side Lender parameters and the ysyBOLD oracle floor. No EOA or Safe below three signers holds a fund-moving, loss-reporting or oracle path, so the total-centralization gate is not triggered.
+
 ### Programmability
 
 - Vault PPS, deposits and withdrawals are onchain and programmatic.
@@ -231,7 +250,7 @@ The vault uses the **standard Yearn V3 governance pattern** through the Yearn Ro
 
 | Dependency | Criticality | Notes |
 |---|---|---|
-| **Flex** (three markets) | Critical | 81.0% of debt. ~5.5-month-old protocol, six audits, no bug bounty, governance by a 3-of-5 Safe with no timelock in which the developer holds two keys (effectively developer plus one signer), pseudonymous team. Markets are isolated but share code and governance. [Flex report](./flex.md) score 2.62/5.0 (Medium Risk) |
+| **Flex** (three markets) | Critical | 81.0% of debt. ~5.5-month-old protocol, six audits, a Mantis bug bounty launched November 18, 2026 and paused by December 1, governance by a 3-of-5 Safe with no timelock whose independent control is unconfirmed, pseudonymous team. Markets are isolated but share code and governance. [Flex report](./flex.md) score 2.62/5.0 (Medium Risk) |
 | **Flex collateral chains** | High | yvUSD (54.0% leg; [assessed](./yearn-yvusd.md), 2.46/5.0); ysyBOLD → yBOLD → Liquity V2 BOLD (18.0% leg; unassessed); yvcrvUSD-2 → Curve crvUSD (9.0% leg; unassessed). Two of these are priced off single Curve pool EMAs |
 | **Sky / sUSDS** | Medium | 19.0% of debt; blue-chip. [Sky USDS report](./sky-usds.md) score 1.30/5.0 |
 | **Sky PSM / Uniswap V3 fallback** | Low | USDC ↔ USDS conversion for the Sky leg |
@@ -242,7 +261,7 @@ The vault uses the **standard Yearn V3 governance pattern** through the Yearn Ro
 - **Vault operator:** Yearn — established since 2020, named Daddy signers, BORG legal wrapper ([YIP-87](https://gov.yearn.fi/t/yip-87-convert-ychad-eth-into-a-borg/14540)).
 - **Underlying operator:** Flex's team is pseudonymous with no legal entity; its risks page denies the admin powers its governance contract holds (see [Flex report](./flex.md#operational-risk)).
 - **Documentation:** Yearn V3 docs are comprehensive. Neither Yearn nor Flex documents this vault's exit path through the `FlexExitRouter` for end users, and neither yearn.fi nor Flex's interface offers it.
-- **Incident response:** Yearn's demonstrated process and $200K bug bounty cover the vault layer; Flex has no bounty or documented incident process.
+- **Incident response:** Yearn's demonstrated process and $200K bug bounty cover the vault layer. Flex has no documented incident process; its Mantis bounty (November 18, 2026) was paused by December 1.
 
 ## Monitoring
 
@@ -319,7 +338,7 @@ Verified against [`yearn/monitoring-scripts-py`](https://github.com/yearn/monito
 
 #### Category 1: Audits & Historical Track Record (Weight: 20%)
 
-**Subcategory A: Audits** — Yearn V3 has three top-firm audits and a $200K Immunefi bounty covering the vault factory, TokenizedStrategy and accountant this vault uses; Flex, which holds 81.0% of debt, has six reviews (two Dedaub) but no bug bounty, and the Flex strategy logic is outside Yearn's listed scope. → **2**
+**Subcategory A: Audits** — Yearn V3 has three top-firm audits and a $200K Immunefi bounty covering the vault factory, TokenizedStrategy and accountant this vault uses; Flex, which holds 81.0% of debt, has six reviews (two Dedaub). Its Mantis bounty, which covers the Flex strategies, was launched after the snapshot and is paused, and neither bounty pays above the rubric's >$200K bar. → **2**
 
 **Subcategory B: Historical Track Record** — ~5.5 months in production with ~$1.12M TVL: the rubric's 3–6 months / <$10M row. → **4**
 
