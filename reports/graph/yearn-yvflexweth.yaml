@@ -87,7 +87,7 @@ nodes:
     address: "0x687b82dA9753C9db280d4D9aBD7BCAC022Ef3B67"
     category: governance
     note: >-
-      Owns Flex's Daddy contract (developer holds two of the five keys), which is the Lender's management and
+      Owns Flex's Daddy contract (independent control unconfirmed; Yearn SMS one of five owners since November 8, 2026), which is the Lender's management and
       performance-fee recipient, with no timelock. Cannot be overridden by any Yearn role.
 
   # Dependencies
