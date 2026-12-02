@@ -152,14 +152,15 @@ nodes:
     category: infra
     note: >-
       Endorsed October 29, 2026. One Trove carries all $249,655 of debt against 258,437 siUSD ($285,244) —
-      backing CR 114.26%.
+      backing CR 114.26%. The borrower is yvUSD's InfinifiFlexLooperStrategy (8.0x leverage).
   - id: tm-wsteth
     label: TroveManager — wstETH/WETH (104% MCR)
     address: "0x5fF405CC51705D609F7F2CCc2Bb36a66675938fC"
     category: infra
     note: >-
       Endorsed November 8, 2026 with ETH-looping parameters (MCR 104%, max-penalty 102%, fee 0.5–2%). 638.87
-      wstETH (798.97 WETH) against 719.10 WETH — backing CR 111.11%; one Trove holds 99.7% of debt.
+      wstETH (798.97 WETH) against 719.10 WETH — backing CR 111.11%. 99.7% of debt is yvWETH-2's
+      LidoFlexLooperStrategy (~10x leverage), so Yearn lends and borrows in this market.
   - id: tm-stcusd
     label: TroveManager — stcUSD/USDC (unfunded)
     address: "0x29e3962CB7a153bFB79c2a5b4466121422154ff9"
@@ -281,8 +282,8 @@ nodes:
     category: dependency
     note: >-
       Collateral of the yvWETH-2 market: 4,904.96 WETH, of which the market holds ~7.2%. 51.1% wstETH→USDS
-      lender-borrower accumulator into yvUSD, 25.9% yvWETH-1, 21.3% 7.9x wstETH/WETH Spark looper. Not assessed
-      in this repository.
+      lender-borrower accumulator into yvUSD, 25.9% yvWETH-1, 21.3% 7.9x wstETH/WETH Spark looper, 1.6% a
+      wstETH/WETH looper that borrows from Flex's wstETH market. Not assessed in this repository.
   - id: dep-ysybold
     label: ysyBOLD (Staked yBOLD)
     address: "0x23346B04a7f55b8760E5860AA5A77383D63491cD"
@@ -328,6 +329,16 @@ nodes:
     address: "0x182863131F9a4630fF9E27830d945B1413e347E8"
     category: dependency
     note: Destination of yvFlexUSDC's non-Flex leg.
+  - id: looper-siusd
+    label: yvUSD siUSD/USDC Flex Looper
+    address: "0x763907dF6CE37BAEf1b7EAf7E67E43Ac59578568"
+    category: dependency
+    note: yvUSD strategy (added November 24, 2026) that borrows the siUSD market's entire $249,655 of debt at 8.0x leverage.
+  - id: looper-wsteth
+    label: yvWETH-2 wstETH/WETH Flex Looper
+    address: "0xFEDBE4377C42365b2349f85869e8464d15bA704b"
+    category: dependency
+    note: yvWETH-2 strategy (added November 24, 2026) that borrows 717.03 WETH from the wstETH market at ~10x leverage.
   - id: dep-usdc
     label: USDC (borrow token)
     address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
@@ -393,6 +404,10 @@ edges:
   - { from: tm-yvweth, to: dep-yvweth2, kind: deposits-into, label: "yvWETH-2 collateral, 114.31% CR" }
   - { from: tm-siusd, to: dep-siusd, kind: deposits-into, label: "siUSD collateral, 114.26% CR" }
   - { from: tm-wsteth, to: dep-wsteth, kind: deposits-into, label: "wstETH collateral, 111.11% CR (MCR 104%)" }
+  - { from: looper-siusd, to: tm-siusd, kind: routes-through, label: "borrower: $249,655 (100% of debt)" }
+  - { from: looper-wsteth, to: tm-wsteth, kind: routes-through, label: "borrower: 717.03 WETH (99.7% of debt)" }
+  - { from: dep-yvusd, to: looper-siusd, kind: allocates-to, label: "$34,594 (0.27%)" }
+  - { from: dep-yvweth2, to: looper-wsteth, kind: allocates-to, label: "79.46 WETH (1.6%)" }
   - { from: dep-yvweth2, to: dep-yvusd, kind: routes-through, label: "accumulator lends borrowed USDS into yvUSD" }
   - { from: dep-yvcrvusd, to: dep-curve-crvusd, kind: routes-through, label: "crvUSD" }
   - { from: dep-ysybold, to: dep-liquity-bold, kind: deposits-into, label: "ysyBOLD → yBOLD → BOLD" }
