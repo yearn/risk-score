@@ -127,7 +127,10 @@ The `FlexLenderStrategy` deposits WETH into the `ysWETH` Lender and reports `idl
 
 **Same-party lending and borrowing.** The 2-of-7 Safe that holds 3.2% of yvFlexWETH also borrows 53.92 WETH (17.4% of market debt) at 110.18% CR. The arrangement is visible onchain; whose Safe it is is not publicly attributed.
 
-**What a lender loss requires.** Collateral and debt are both WETH-denominated, so ordinary ETH price moves do not change Trove CRs; only the yvWETH-2 share price does. Liquidation at the 110% MCR leaves ~10% of collateral above debt, with a liquidation fee of 0.5–5%. The vault loses principal only if yvWETH-2's PPS falls faster than liquidation and auction can clear — roughly a 10% drop for the lowest Troves, less if auctions clear below the 99% floor price.
+**What a lender loss requires.** Collateral and debt are both WETH-denominated, so ordinary ETH price moves do not change Trove CRs; only the yvWETH-2 share price does. Two different mechanisms can cost lenders money:
+
+- **Liquidation bad debt.** A liquidation takes `debt × (1 + fee)` in collateral, with the fee rising linearly from 0.5% at the 110% MCR to 5% at the 105% max-penalty CR. A Trove is underwater, and its shortfall is socialized to the Lender, once collateral is worth less than `debt × (1 + fee)` ([`trove_manager.vy`](https://github.com/flexmeow/flex-contracts/blob/ac0835f47e8cf7a3b3e7db2dbe3ac5cbebd5148d/src/trove_manager.vy#L1078-L1143)). With the fee schedule, that boundary is exactly **105% CR**. For the lowest Trove at the snapshot (110.15%), a yvWETH-2 PPS fall of **`1 − 105/110.15 ≈ 4.7%`** can start producing bad debt, assuming unchanged debt and no earlier liquidation. The 0.0631 WETH protocol fee reserve absorbs the first of it. yvWETH-2's PPS moves in discrete steps when its strategies report, and a loss is booked immediately, so a single loss report can carry Troves through the 105–110% band before anyone can liquidate.
+- **Redemption-auction execution.** When this vault exits through `FlexExitRouter`, borrower collateral is sold in one-day Dutch auctions floored at 99% of oracle value. That discount (up to ~1%) falls on the exiting holder as an undelivered amount booked against that withdrawal, not on the Lender's remaining holders.
 
 ### Collateral: yvWETH-2
 
@@ -170,7 +173,7 @@ yvWETH-2 ([`0xAc37729B76db6438CE62042AE1270ee574CA7571`](https://etherscan.io/ad
 
 - **Over-collateralized, onchain, single-asset.** 112.21% backing in yvWETH-2, a yield-bearing WETH vault, against WETH debt. Running near the 110% MCR is the intended looping design for alike assets.
 - **Collateral quality is the weak point.** yvWETH-2 is itself leveraged (Spark lender-borrowers into yvUSD, a 7.94x looper), unassessed in this repository, and only ~11% liquid through its standard queue.
-- **Small buffer.** 27.2% of debt is within 0.5% of liquidation; the protocol fee reserve is 0.063 WETH.
+- **Small buffer.** 27.2% of debt is within 0.5% of liquidation, the lowest Trove is ~4.7% of yvWETH-2 PPS above the 105% bad-debt line, and the protocol fee reserve is 0.063 WETH.
 
 ### Provability
 
@@ -278,7 +281,7 @@ Existing coverage: Yearn's generic Large Flows and timelock monitors (the vault 
 
 ### Critical Risks
 
-- None identified. A yvWETH-2 impairment beyond ~10% would socialize bad debt to this vault after Flex's small fee reserve — the designed loss path of a CDP lender, but here concentrated on one market and one collateral.
+- None identified. A yvWETH-2 PPS fall of about 4.7% from the snapshot, if it outran liquidation, would start to socialize bad debt to this vault after Flex's small fee reserve — the designed loss path of a CDP lender, but here concentrated on one market and one collateral.
 
 ---
 
