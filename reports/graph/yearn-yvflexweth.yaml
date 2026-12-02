@@ -18,7 +18,7 @@ nodes:
     address: "0xfaC55fAFD0b55BFb8dD41F735EfCc195adA9891F"
     category: vault
     note: >-
-      Yearn V3 vault (v3.1.0) holding 310.31 WETH, 100% in the Flex yvWETH-2/WETH Lender. maxWithdraw is 0;
+      Yearn V3 vault (v3.1.0) holding 310.61 WETH, 100% in the Flex yvWETH-2/WETH Lender. maxWithdraw is 0;
       exits go through the FlexExitRouter, which neither yearn.fi nor Flex's interface calls. 96.8% of shares
       are held by the Yearn yETH Recovery Vault.
 
@@ -28,9 +28,9 @@ nodes:
     address: "0xd7a540ba3626c0aa66e7DB4088971d0CD64695B6"
     category: dependency
     note: >-
-      Yearn V3 WETH vault (2,433 WETH) owned 34.1% by the yETHRecoveryVault claim wrapper, 33.3% by the Yearn
+      Yearn V3 WETH vault (2,435 WETH) owned 34.2% by the yETHRecoveryVault claim wrapper, 33.3% by the Yearn
       Treasury and 32.5% by yChad. The wrapper is its accountant and takes 100% of profit until yETH claimants
-      reach the target PPS. Also holds 490 WETH of yvWETH-2 directly.
+      reach the target PPS. Also holds 491 WETH of yvWETH-2 directly.
 
   # Strategy
   - id: strat-flex
@@ -96,7 +96,7 @@ nodes:
     address: "0x0d57098e501D68905fC4B0A3397f7D4Aa4889E36"
     category: dependency
     note: >-
-      Lends to 8 Troves: 310.53 WETH of debt against 318.95 yvWETH-2 (348.43 WETH), backing CR 112.21%.
+      Lends to 10 Troves: 310.89 WETH of debt against 324.73 yvWETH-2 (355.38 WETH), backing CR 114.31%.
       Expanded in the Flex graph.
   - id: exit-router
     label: FlexExitRouter
@@ -104,33 +104,47 @@ nodes:
     category: dependency
     note: Async exit through Flex redemption auctions; the undelivered portion is booked as the withdrawer's loss.
   - id: yvweth2
-    label: yvWETH-2 (collateral, 3,985 WETH)
+    label: yvWETH-2 (collateral, 4,905 WETH)
     address: "0xAc37729B76db6438CE62042AE1270ee574CA7571"
     category: dependency
     note: >-
-      Sole collateral and price input of the market. Yearn V3 vault: 62.8% Spark wstETH→USDS lender-borrower
-      accumulator (withdraw limit 0), 26.1% 7.94x wstETH/WETH Spark looper (outside the default queue), 11.0%
-      Spark WETH→USDS lender-borrower. Not assessed in this repository.
+      Sole collateral and price input of the market. Yearn V3 vault: 51.1% Spark wstETH→USDS lender-borrower
+      accumulator (withdraw limit 0), 25.9% yvWETH-1, 21.3% 6.59x wstETH/WETH Spark looper and 1.6% ~10x Flex
+      wstETH/WETH looper (both outside the default queue). Not assessed in this repository.
   - id: lb-wsteth
     label: Spark wstETH/USDS (yvUSD) Lender Borrower
     address: "0x41cfE42D221a591C6308Dcea419015Ba8570B380"
     category: dependency
-    note: 2,006.66 wstETH collateral, 3.137M USDS borrowed into yvUSD; LTV 59.36% vs 84% liquidation threshold.
+    note: 2,008.55 wstETH collateral, 2.511M USDS borrowed into yvUSD; LTV 59.31% vs 84% liquidation threshold.
   - id: lb-weth
     label: Spark WETH/USDS (yvUSD) Lender Borrower
     address: "0x5E8A9Acd00AdCED69b30D36929CbF7D4d4F9AE1F"
     category: dependency
-    note: 439.97 WETH collateral, 563,896 USDS borrowed into yvUSD; LTV 60.77% vs 86% liquidation threshold.
+    note: Defunded since November 10, 2026; still in yvWETH-2's default queue.
   - id: looper
     label: wstETH/WETH Spark Looper
     address: "0x68A14629cb07c74259f481382fE8b6cFD8970121"
     category: dependency
-    note: 7.94x leverage (target 8.0x, max 8.5x); LTV 87.41% vs 93% liquidation threshold.
+    note: 6.59x leverage (target 8.0x, max 8.5x); LTV 84.82% vs 93% liquidation threshold.
+  - id: flex-looper
+    label: wstETH/WETH Flex Looper (yvWETH-2)
+    address: "0xFEDBE4377C42365b2349f85869e8464d15bA704b"
+    category: dependency
+    note: >-
+      yvWETH-2 strategy added November 24, 2026. Borrows 717.03 WETH from Flex's wstETH/WETH market at ~10x
+      leverage; that market is funded by yvWETH-1.
+  - id: strat-flex-wsteth
+    label: Flex wstETH/WETH Lender strategy (0%)
+    address: "0x7f33b05c34F7384A325436263F24500679Cc76C4"
+    category: strategy
+    note: >-
+      Approved on yvFlexWETH on November 24, 2026 with a 10,000 WETH max_debt; no debt and not in the default
+      queue. Brain or the debt allocator can fund it without a further timelock.
   - id: yvusd
     label: yvUSD
     address: "0x696d02Db93291651ED510704c9b286841d506987"
     category: dependency
-    note: Receives ~3.70M USDS lent by yvWETH-2's two lender-borrowers.
+    note: Receives ~2.51M USDS lent by yvWETH-2's wstETH lender-borrower.
 
 edges:
   - { from: role-manager, to: yvflexweth, kind: controls, label: "role_manager" }
@@ -148,14 +162,16 @@ edges:
   - { from: flex-daddy-safe, to: lender, kind: holds-role, label: "via Daddy: management + performanceFeeRecipient" }
 
   - { from: yeth-recovery, to: yvflexweth, kind: deposits-into, label: "96.8% of shares" }
-  - { from: yeth-recovery, to: yvweth2, kind: deposits-into, label: "490 WETH direct" }
+  - { from: yeth-recovery, to: yvweth2, kind: deposits-into, label: "491 WETH direct" }
   - { from: yvflexweth, to: strat-flex, kind: allocates-to, label: "100%" }
   - { from: yvflexweth, to: strat-yvweth1, kind: allocates-to, label: "1 wei" }
+  - { from: yvflexweth, to: strat-flex-wsteth, kind: allocates-to, label: "0 (approved)" }
   - { from: strat-flex, to: lender, kind: deposits-into, label: "WETH → ysWETH" }
-  - { from: lender, to: yvweth2, kind: routes-through, label: "collateral & oracle, 112.21% CR" }
-  - { from: yvweth2, to: lb-wsteth, kind: allocates-to, label: "62.8% (via wstETH accumulator)" }
-  - { from: yvweth2, to: looper, kind: allocates-to, label: "26.1%" }
-  - { from: yvweth2, to: lb-weth, kind: allocates-to, label: "11.0%" }
-  - { from: lb-wsteth, to: yvusd, kind: deposits-into, label: "3.137M USDS" }
-  - { from: lb-weth, to: yvusd, kind: deposits-into, label: "563,896 USDS" }
+  - { from: lender, to: yvweth2, kind: routes-through, label: "collateral & oracle, 114.31% CR" }
+  - { from: yvweth2, to: lb-wsteth, kind: allocates-to, label: "51.1% (via wstETH accumulator)" }
+  - { from: yvweth2, to: looper, kind: allocates-to, label: "21.3%" }
+  - { from: yvweth2, to: flex-looper, kind: allocates-to, label: "1.6%" }
+  - { from: yvweth2, to: strat-yvweth1, kind: allocates-to, label: "25.9%" }
+  - { from: yvweth2, to: lb-weth, kind: allocates-to, label: "0% (defunded)" }
+  - { from: lb-wsteth, to: yvusd, kind: deposits-into, label: "2.511M USDS" }
   - { from: exit-router, to: strat-flex, kind: routes-through, label: "setProceedsReceiver — async exit" }
