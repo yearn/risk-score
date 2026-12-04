@@ -169,12 +169,12 @@ nodes:
   label: RockawayX Morpho V2 — LIQUID (3.1%)
   category: strategy
   address: '0x149fC03599bE3B8eb9d24cDA01C83C69cF3F1980'
-  note: Reports zero liquidity(); does not add to redemption-hook capacity.
+  note: liquidity() is zero because Vault V2 maxWithdraw always returns zero. Does not add to redemption-hook capacity.
 - id: rockawayx-vault
   label: RockawayX USDC Yield (Morpho VaultV2)
   category: dependency
   address: '0xE0181090c22579B6A217f1522cbf8c9f1F0C1965'
-  note: $2.00M position in a $33.03M vault; maxWithdraw zero; curator controls TODO.
+  note: $2.00M of a $33.03M vault. Owner/curator 4/8 Safe; 88% of supply is Morpho Blue against PT-reUSD. Cap increases take 3 days; allocators are EOAs with no timelock.
 - id: rate-manager
   label: RWAEscrowRateManager
   category: infra
@@ -190,7 +190,7 @@ nodes:
   label: Re Protocol reUSD
   category: dependency
   address: '0x5086bf358635B81D8C47C66d1C8b9E567Db70c72'
-  note: Reinsurance-backed deposit token underlying the PT; reserves and redemption terms TODO.
+  note: Underlying of the Pendle PT and of 88% of the RockawayX vault. Existing assessment 3.45 (September 23, 2026); not re-verified December 3.
 - id: stcusd
   label: Cap stcUSD
   category: dependency
@@ -566,3 +566,23 @@ edges:
 - from: rockawayx
   to: rockawayx-vault
   kind: deposits-into
+- from: rockawayx-vault
+  to: re-protocol
+  kind: deposits-into
+  label: 88% of vault lent against PT-reUSD
+- from: multisig
+  to: gdadf
+  kind: controls
+  label: MANUAL_REBALANCER externalCall; no timelock
+- from: multisig
+  to: mfone
+  kind: controls
+  label: MANUAL_REBALANCER externalCall; no timelock
+- from: multisig
+  to: new-silver-senior
+  kind: controls
+  label: MANUAL_REBALANCER externalCall; no timelock
+- from: multisig
+  to: jetstream
+  kind: controls
+  label: MANUAL_REBALANCER externalCall; no timelock
