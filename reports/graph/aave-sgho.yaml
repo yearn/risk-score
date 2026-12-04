@@ -32,17 +32,17 @@ nodes:
     label: GSM USDC (Gsm4626)
     address: "0x3A3868898305f04beC7FEa77BecFf04C13444112"
     category: strategy
-    note: 1 USDC = 1 GHO after waEthUSDC share conversion; exit inventory exhausted (≈0.035 USDC); 15 bps buy fee
+    note: 1 USDC = 1 GHO after waEthUSDC share conversion; exit inventory ≈81,810 GHO; exposure cap 10M shares (≈11.96M GHO); 15 bps buy fee
   - id: gsm-usdt
     label: GSM USDT (Gsm4626)
     address: "0x882285E62656b9623AF136Ce3078c6BdCc33F5E3"
     category: strategy
-    note: Fallback GHO exit — 29.35M waEthUSDT shares ≈ 34.60M USDT; exits to USDT; 10 bps buy fee
+    note: Fallback GHO exit — 20.75M waEthUSDT shares ≈ 24.59M USDT; cap 50M shares; 10 bps buy and 10 bps sell
   - id: gho-reserve
     label: GHO Reserve (GSM Facilitator)
     address: "0x54C58157DeF387A880AE62332D1445f03adbE7E9"
     category: strategy
-    note: Pre-minted GHO pool drawn by GSMs (275.45M GHO)
+    note: Pre-minted GHO pool drawn by GSMs (285.32M GHO)
 
   # === Infra ===
   - id: sgho-proxy-admin
@@ -50,10 +50,15 @@ nodes:
     address: "0xc15700631020eba02317964550365b95a9a28adb"
     category: infra
   - id: oracle-swap-freezer
-    label: Oracle Swap Freezer
+    label: Oracle Swap Freezer (USDC)
     address: "0x6e51936e0ED4256f9dA4794B536B619c88Ff0047"
     category: infra
-    note: Chainlink-based auto-freeze on USDC depeg
+    note: Chainlink-based auto-freeze on GSM USDC
+  - id: oracle-swap-freezer-usdt
+    label: Oracle Swap Freezer (USDT)
+    address: "0x733AB16005c39d07FD3D9d1A350AA6768D10125b"
+    category: infra
+    note: Chainlink-based auto-freeze on GSM USDT
 
   # === Governance ===
   - id: aave-executor-l1
@@ -70,7 +75,7 @@ nodes:
     label: GHO Risk Council (2-of-3 Safe)
     address: "0x8513e6F37dBc52De87b166980Fa3F50639694B60"
     category: governance
-    note: Signers are Aave Labs, LlamaRisk, and TokenLogic nested Safes — same set as the AFC Safe
+    note: 2-of-3 since Nov 18 2026 over 0x2B99…B1cA (2-of-5), 0x0341…8e3c (2-of-4), and TokenLogic; no longer the AFC's Safes
   - id: protocol-guardian
     label: Aave Protocol Guardian
     address: "0x2CFe3ec4d5a6811f4B8067F0DE7e47DfA938Aa30"
@@ -80,18 +85,18 @@ nodes:
     label: GHO GSM Steward
     address: "0xD1E856a947CdF56b4f000ee29d34F5808E0A6848"
     category: governance
-    note: CONFIGURATOR on GSMs (rate-limited); GSM USDC buy fee 10→15 bps 2026-09-17
+    note: CONFIGURATOR on GSMs (rate-limited); USDC cap cut 2026-12-02; USDT sell fee 10 bps since 2026-10-28
   - id: afc-safe
     label: Aave Finance Committee Safe (2-of-3)
     address: "0x22740deBa78d5a0c24C58C740e3715ec29de1bFa"
     category: governance
-    note: Operates all sGho yield top-ups — 2.584M GHO in 12 discretionary transfers; same signer set as the Risk Council
+    note: Operates all sGho yield top-ups — 3.956M GHO in 15 transfers; signer set no longer matches the Risk Council
 
   - id: aave-collector
     label: Aave Collector (DAO Treasury)
     address: "0x464C71f6c2F760DdA6093dCB91C24c39e5d6e18c"
     category: governance
-    note: Source of sGho yield GHO since Aug 2026; AFC spends via a GHO allowance
+    note: Source of sGho yield GHO since Aug 2026; AFC allowance 4.043M GHO, not sGho-only
 
   # === External dependencies ===
   - id: dep-waEthUSDC
@@ -156,6 +161,10 @@ edges:
     label: GHO spender allowance
   - from: oracle-swap-freezer
     to: gsm-usdc
+    kind: holds-role
+    label: SWAP_FREEZER (auto)
+  - from: oracle-swap-freezer-usdt
+    to: gsm-usdt
     kind: holds-role
     label: SWAP_FREEZER (auto)
 
