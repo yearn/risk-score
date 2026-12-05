@@ -1,0 +1,1274 @@
+{
+  "headers": {
+    "ethereum": {
+      "block": 26563090,
+      "hash": "0x89dd8237519479ead22102d25618af750272e61e25228c6d5a7beb954b61670a",
+      "timestamp": "2026-12-05T09:31:11+00:00"
+    },
+    "base": {
+      "block": 66363481,
+      "hash": "0x0357b30e8d3ce265643c340d76992321e04f107d438b3af6cd79a2d6865ca1c7",
+      "timestamp": "2026-12-05T09:31:11+00:00"
+    }
+  },
+  "reads": {
+    "ethereum:token totalSupply()": [
+      "12612043163138709686350796"
+    ],
+    "ethereum:token legacyTotalSupply()": [
+      "73706224604596237305"
+    ],
+    "ethereum:token nav()": [
+      "1000000000000000000"
+    ],
+    "ethereum:token isUnderCollateral()": [
+      0
+    ],
+    "ethereum:token poolManager()": [
+      "211423938825693448399933394321721215640038001956"
+    ],
+    "ethereum:token getMarkets()": [
+      32,
+      2,
+      "726330175714135941764069406682033110407748398240",
+      "983329190930135433410733727600637031439446827919"
+    ],
+    "ethereum:token getRebalancePools()": [
+      32,
+      4,
+      "883901420484962315050904924139344623564045691319",
+      "23366839375174942554896262417374612499490612869",
+      "1057010092980343766450411190240405524936003004232",
+      "423417660249215613726337019009081197392007954466"
+    ],
+    "ethereum:token stableReserve()": [
+      0,
+      0,
+      6
+    ],
+    "ethereum:config oracle()": [
+      "358383405071027047678353717131702494278919476218"
+    ],
+    "ethereum:config isBorrowAllowed()": [
+      1
+    ],
+    "ethereum:config isRedeemAllowed()": [
+      0
+    ],
+    "ethereum:config isFundingEnabled()": [
+      0
+    ],
+    "ethereum:oracle getPrice()": [
+      1,
+      "1000351008808305309"
+    ],
+    "ethereum:oracle curvePool()": [
+      "457271077224279983689786678276111054286702491167"
+    ],
+    "ethereum:oracle maxDePegPriceDeviation()": [
+      2000000000000000
+    ],
+    "ethereum:oracle maxUpPegPriceDeviation()": [
+      2000000000000000
+    ],
+    "ethereum:oracle Chainlink_USDC_USD_Spot()": [
+      "65133049028257255963309892915560308522676175098508264737976619873590243883584"
+    ],
+    "ethereum:peg getFxUSDPrice()": [
+      "1000560356051601986"
+    ],
+    "ethereum:peg priceThreshold()": [
+      "998000000000000000"
+    ],
+    "ethereum:manager getRedeemFeeRatio()": [
+      5000000
+    ],
+    "ethereum:manager getFlashLoanFeeRatio()": [
+      100000
+    ],
+    "ethereum:manager getLiquidationExpenseRatio()": [
+      100000000
+    ],
+    "ethereum:manager getHarvesterRatio()": [
+      1000000
+    ],
+    "ethereum:manager configuration()": [
+      "129594242669184006750718148843610381603888480909"
+    ],
+    "ethereum:fxsp totalSupply()": [
+      "25420973008828361069691514"
+    ],
+    "ethereum:fxsp totalYieldToken()": [
+      "8132974524651497469538685"
+    ],
+    "ethereum:fxsp totalStableToken()": [
+      17581213540138
+    ],
+    "ethereum:fxsp instantRedeemFeeRatio()": [
+      "10000000000000000"
+    ],
+    "ethereum:fxsp redeemCoolDownPeriod()": [
+      3600
+    ],
+    "ethereum:fxsave totalAssets()": [
+      "24248547976319900007056686"
+    ],
+    "ethereum:fxsave getHarvesterRatio()": [
+      100000
+    ],
+    "ethereum:stethoracle getPrice()": [
+      "1389536616167310452347",
+      "1385896677486948189465",
+      "1389659334339526620830"
+    ],
+    "ethereum:stethoracle owner()": [
+      "596728890885511538338660101251760516152097564186"
+    ],
+    "ethereum:stethoracle pendingOwner()": [
+      0
+    ],
+    "ethereum:wbtcoracle getPrice()": [
+      "44354226784000000000000",
+      "44354226784000000000000",
+      "44450970794946739486681"
+    ],
+    "ethereum:wbtcoracle owner()": [
+      "596728890885511538338660101251760516152097564186"
+    ],
+    "ethereum:wbtcoracle pendingOwner()": [
+      0
+    ],
+    "ethereum:stethshortoracle oracle()": [
+      "70568008506750964580700387329914782744460962811"
+    ],
+    "ethereum:wbtcshortoracle oracle()": [
+      "1026393051675557998701193715917019356944690471824"
+    ],
+    "ethereum:timelock getMinDelay()": [
+      259200
+    ],
+    "ethereum:admin owner()": [
+      "596728890885511538338660101251760516152097564186"
+    ],
+    "ethereum:adapter owner()": [
+      "220931766982032117101770998172988471169838906303"
+    ],
+    "ethereum:adapter endpoint()": [
+      "149950853274462145569822531066857990848566424204"
+    ],
+    "ethereum:adapter token()": [
+      "47623275267787457129852187705239150503060166902"
+    ],
+    "ethereum:treasury1 collateralRatio()": [
+      "18360065265851402626"
+    ],
+    "ethereum:treasury2 collateralRatio()": [
+      "95434898898568090175"
+    ],
+    "ethereum:stethpool priceOracle()": [
+      "70568008506750964580700387329914782744460962811"
+    ],
+    "ethereum:stethpool getDebtRatioRange()": [
+      100000000000000,
+      "855000000000000000"
+    ],
+    "ethereum:stethpool getRebalanceRatios()": [
+      "880000000000000000",
+      25000000
+    ],
+    "ethereum:stethpool getLiquidateRatios()": [
+      "950000000000000000",
+      40000000
+    ],
+    "ethereum:stethpool getTotalRawCollaterals()": [
+      "4509564915367667838979"
+    ],
+    "ethereum:stethpool getMaxRedeemRatioPerTick()": [
+      200000000
+    ],
+    "ethereum:stethpool poolInfo": [
+      "500000000000000000000000",
+      "3605963186854410017787",
+      "4509564915367667838995",
+      "150000000000000000000000000",
+      "4322800870741217029290261"
+    ],
+    "ethereum:stethpool shortCap": [
+      "500000000000000000"
+    ],
+    "ethereum:wbtcpool priceOracle()": [
+      "1026393051675557998701193715917019356944690471824"
+    ],
+    "ethereum:wbtcpool getDebtRatioRange()": [
+      100000000000000,
+      "855000000000000000"
+    ],
+    "ethereum:wbtcpool getRebalanceRatios()": [
+      "880000000000000000",
+      25000000
+    ],
+    "ethereum:wbtcpool getLiquidateRatios()": [
+      "950000000000000000",
+      40000000
+    ],
+    "ethereum:wbtcpool getTotalRawCollaterals()": [
+      "268906643307664331186"
+    ],
+    "ethereum:wbtcpool getMaxRedeemRatioPerTick()": [
+      200000000
+    ],
+    "ethereum:wbtcpool poolInfo": [
+      3000000000000,
+      26890664376,
+      "268906643307664331241",
+      "200000000000000000000000000",
+      "8289168586172888060823230"
+    ],
+    "ethereum:wbtcpool shortCap": [
+      "500000000000000000"
+    ],
+    "ethereum:stethshort priceOracle()": [
+      "194987132972980219615168808733137793125277608657"
+    ],
+    "ethereum:stethshort getDebtRatioRange()": [
+      "90909090909090909",
+      "875000000000000000"
+    ],
+    "ethereum:stethshort getRebalanceRatios()": [
+      "900000000000000000",
+      25000000
+    ],
+    "ethereum:stethshort getLiquidateRatios()": [
+      "950000000000000000",
+      40000000
+    ],
+    "ethereum:stethshort getTotalRawCollaterals()": [
+      "20147401800508298882965"
+    ],
+    "ethereum:stethshort getMaxRedeemRatioPerTick()": [
+      200000000
+    ],
+    "ethereum:stethshort poolInfo": [
+      "1000000000000000000000000000",
+      "20147401800508298882965",
+      "1000000000000000000000000",
+      "6770037689985014676"
+    ],
+    "ethereum:wbtcshort priceOracle()": [
+      "531925918738761425745973717306803516543340007018"
+    ],
+    "ethereum:wbtcshort getDebtRatioRange()": [
+      "90909090909090909",
+      "875000000000000000"
+    ],
+    "ethereum:wbtcshort getRebalanceRatios()": [
+      "900000000000000000",
+      25000000
+    ],
+    "ethereum:wbtcshort getLiquidateRatios()": [
+      "950000000000000000",
+      40000000
+    ],
+    "ethereum:wbtcshort getTotalRawCollaterals()": [
+      "59382051339318452246466"
+    ],
+    "ethereum:wbtcshort getMaxRedeemRatioPerTick()": [
+      200000000
+    ],
+    "ethereum:wbtcshort poolInfo": [
+      "1000000000000000000000000000",
+      "59382051339318452246466",
+      "1000000000000000000000000",
+      "680198717480497777"
+    ],
+    "ethereum:wstETH bal manager": [
+      "3601037651065227000129"
+    ],
+    "ethereum:wstETH bal wstethstrategy": [
+      0
+    ],
+    "ethereum:wstETH bal reserve": [
+      "18308364306555276221"
+    ],
+    "ethereum:wstETH bal treasury1": [
+      "3392194128523165850"
+    ],
+    "ethereum:WBTC bal manager": [
+      26835501663
+    ],
+    "ethereum:WBTC bal reserve": [
+      66016178
+    ],
+    "ethereum:sfrxETH bal treasury2": [
+      "58618473181502373895"
+    ],
+    "ethereum:USDC bal usdcstrategy": [
+      0
+    ],
+    "ethereum:token bal adapter": [
+      "39177002204000000000000"
+    ],
+    "ethereum:token bal reserve": [
+      "1309676444781436447747"
+    ],
+    "ethereum:wsteth Aave alloc": [
+      "1445676928659453157306883572219880060006341080520",
+      "100000000000000000000000"
+    ],
+    "ethereum:usdc Aave alloc": [
+      "1188265481137638537106591331627370217833457221711",
+      100000000000000
+    ],
+    "ethereum:fxSP held by fxSAVE": [
+      0
+    ],
+    "ethereum:op getThreshold()": [
+      6
+    ],
+    "ethereum:op nonce()": [
+      806
+    ],
+    "ethereum:op modules": [
+      64,
+      1,
+      0
+    ],
+    "ethereum:emergency getThreshold()": [
+      3
+    ],
+    "ethereum:emergency nonce()": [
+      470
+    ],
+    "ethereum:emergency modules": [
+      64,
+      1,
+      0
+    ],
+    "ethereum:fxsaveadmin getThreshold()": [
+      6
+    ],
+    "ethereum:fxsaveadmin nonce()": [
+      225
+    ],
+    "ethereum:fxsaveadmin modules": [
+      64,
+      1,
+      0
+    ],
+    "ethereum:token DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:token MIGRATOR_ROLE 0x33636d49fbefbe798e15e7f356e8dbef543cc708": [
+      1
+    ],
+    "ethereum:manager DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:manager 0x97667070c54ef182b0f5858b034beac1b6f3089aa2d3188bb1e8929f4fa9b929 0x33636d49fbefbe798e15e7f356e8dbef543cc708": [
+      1
+    ],
+    "ethereum:manager HARVESTER_ROLE 0x11e91bb6d1334585aa37d8f4fde3932c7960b938": [
+      1
+    ],
+    "ethereum:manager ASSET_MANAGER_ROLE 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:manager ASSET_MANAGER_ROLE 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:manager ASSET_MANAGER_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:manager EMERGENCY_ROLE 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:manager EMERGENCY_ROLE 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:manager EMERGENCY_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:manager DEBT_REDUCER_ROLE 0xf32ffd90133c7ec15e1519b9f7de8143310961ac": [
+      1
+    ],
+    "ethereum:shortmanager DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:shortmanager HARVESTER_ROLE 0x11e91bb6d1334585aa37d8f4fde3932c7960b938": [
+      1
+    ],
+    "ethereum:shortmanager DEBT_REDUCER_ROLE 0x2ac0a3b5cb25d6071f05e9729922261bdf8e7cb4": [
+      1
+    ],
+    "ethereum:shortmanager 0xfd96ca7a6c7f01e5a66091060058768505cfa54b5c8d0a65e34a4850c3466568 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:shortmanager 0xfd96ca7a6c7f01e5a66091060058768505cfa54b5c8d0a65e34a4850c3466568 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:shortmanager EMERGENCY_ROLE 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:shortmanager EMERGENCY_ROLE 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:shortmanager EMERGENCY_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:shortmanager ASSET_MANAGER_ROLE 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:shortmanager ASSET_MANAGER_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:config DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:fxsp DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:fxsp ASSET_MANAGER_ROLE 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:fxsp ASSET_MANAGER_ROLE 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:fxsp ASSET_MANAGER_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:fxsp NO_INSTANT_REDEEM_FEE_ROLE 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:fxsp NO_INSTANT_REDEEM_FEE_ROLE 0x33636d49fbefbe798e15e7f356e8dbef543cc708": [
+      1
+    ],
+    "ethereum:fxsp NO_INSTANT_REDEEM_FEE_ROLE 0x4ef75e307f7edbf0462c679192c1ff7e911c389a": [
+      0
+    ],
+    "ethereum:fxsp NO_INSTANT_REDEEM_FEE_ROLE 0x547090eb068220b3da1f7b611ef21723caa4121e": [
+      1
+    ],
+    "ethereum:fxsp NO_INSTANT_REDEEM_FEE_ROLE 0xa0fb1b11cca5871fb0225b64308e249b97804e99": [
+      1
+    ],
+    "ethereum:fxsp NO_INSTANT_REDEEM_FEE_ROLE 0xc40549aa1d05c30af23a1c4a5af6ba11fcafe23f": [
+      1
+    ],
+    "ethereum:fxsp NO_INSTANT_REDEEM_FEE_ROLE 0xfc08757c505ea28709df66e54870fb6de09f0c5e": [
+      1
+    ],
+    "ethereum:fxsave DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:fxsave DEFAULT_ADMIN_ROLE 0xa0fb1b11cca5871fb0225b64308e249b97804e99": [
+      1
+    ],
+    "ethereum:fxsave CLAIM_FOR_ROLE 0x33636d49fbefbe798e15e7f356e8dbef543cc708": [
+      1
+    ],
+    "ethereum:peg DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:peg BUYBACK_ROLE 0x4215f2014239cf0e1a8617b31fcaf88aac6e4779": [
+      1
+    ],
+    "ethereum:peg BUYBACK_ROLE 0x87d5e4caaf4358a4337c10859c7107c7aef4f8ce": [
+      1
+    ],
+    "ethereum:peg STABILIZE_ROLE 0x4215f2014239cf0e1a8617b31fcaf88aac6e4779": [
+      1
+    ],
+    "ethereum:peg STABILIZE_ROLE 0x87d5e4caaf4358a4337c10859c7107c7aef4f8ce": [
+      1
+    ],
+    "ethereum:wstethstrategy DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:wstethstrategy HARVESTER_ROLE 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:wstethstrategy HARVESTER_ROLE 0x4215f2014239cf0e1a8617b31fcaf88aac6e4779": [
+      1
+    ],
+    "ethereum:usdcstrategy DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:timelock 0x5f58e3a2316349923ce3780f8d587db2d72378aed66a8261c916544fa6846ca5 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:timelock 0xb09aa5aeb3702cfd50b6b62bc4532604938f21248a27a1d5ca736082b6819cc1 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:timelock 0xfd643c72710c63c0180259aba6b2d05451e3591a24e58b62239378085726f783 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:timelock 0xd8aa0f3194971a2a116679f7c2090f6939c8d4e01a2a8d7e41d55e5351469e63 0x0000000000000000000000000000000000000000": [
+      1
+    ],
+    "ethereum:timelock 0xd8aa0f3194971a2a116679f7c2090f6939c8d4e01a2a8d7e41d55e5351469e63 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:stethpool DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:stethpool EMERGENCY_ROLE 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:stethpool EMERGENCY_ROLE 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:stethpool EMERGENCY_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:stethpool 0xb5f18962f4b945f1dfca310315a44ecb028f13305dbe26cbb91f87756e6651e1 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:wbtcpool DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:wbtcpool EMERGENCY_ROLE 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:wbtcpool EMERGENCY_ROLE 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:wbtcpool EMERGENCY_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:wbtcpool 0xb5f18962f4b945f1dfca310315a44ecb028f13305dbe26cbb91f87756e6651e1 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:stethshort DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:stethshort 0xb5f18962f4b945f1dfca310315a44ecb028f13305dbe26cbb91f87756e6651e1 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:stethshort EMERGENCY_ROLE 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:stethshort EMERGENCY_ROLE 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:stethshort EMERGENCY_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:wbtcshort DEFAULT_ADMIN_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:wbtcshort 0xb5f18962f4b945f1dfca310315a44ecb028f13305dbe26cbb91f87756e6651e1 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:wbtcshort EMERGENCY_ROLE 0x26b2ec4e02ebe2f54583af25b647b1d619e67bbf": [
+      1
+    ],
+    "ethereum:wbtcshort EMERGENCY_ROLE 0x28c921adac4c1072658eb01a28da06b5f651ef62": [
+      1
+    ],
+    "ethereum:wbtcshort EMERGENCY_ROLE 0x68863fb8855b04509a835082478d6e3d0be4e61a": [
+      1
+    ],
+    "ethereum:oracle timelock admin": [
+      1
+    ],
+    "ethereum:fxsave claim role admin": [
+      0
+    ],
+    "ethereum:fxsave admin role admin": [
+      0
+    ],
+    "ethereum:curve balance 0": [
+      4495514169360
+    ],
+    "ethereum:curve balance 1": [
+      "2507627906145516539368058"
+    ],
+    "ethereum:curve EMA": [
+      "1000560356051601986"
+    ],
+    "ethereum:curve quote 500000": [
+      500144414214
+    ],
+    "ethereum:curve quote 1000000": [
+      1000153825464
+    ],
+    "ethereum:curve quote 4000000": [
+      3991823050249
+    ],
+    "ethereum:curve quote 8000000": [
+      4493989430181
+    ],
+    "ethereum:adapter peer": [
+      "486514442755418683849481015285175744504788566725"
+    ],
+    "ethereum:adapter delegate": [
+      "220931766982032117101770998172988471169838906303"
+    ],
+    "ethereum:adapter receive": [
+      "1097078545272114497385743159917791006428063868098",
+      0
+    ],
+    "ethereum:adapter send": [
+      "1068621660469040624750876984766184661057551916257"
+    ],
+    "base:basesafe getThreshold()": [
+      3
+    ],
+    "base:basesafe nonce()": [
+      81
+    ],
+    "base:basesafe modules": [
+      64,
+      1,
+      0
+    ],
+    "base:oft owner()": [
+      "393297819855398163497836522897867879744658462418"
+    ],
+    "base:oft totalSupply()": [
+      "39177002204000000000000"
+    ],
+    "base:oft endpoint()": [
+      "149950853274462145569822531066857990848566424204"
+    ],
+    "base:oft peer": [
+      "916238378945200497485571430742333051228663096376"
+    ],
+    "base:oft delegate": [
+      "393297819855398163497836522897867879744658462418"
+    ],
+    "base:oft receive": [
+      "1136328108023020909231209155313681819027271863215",
+      0
+    ],
+    "base:oft send": [
+      "1034443328834490796162936905884736725570180930978"
+    ],
+    "ethereum:adapter receive uln": [
+      32,
+      480,
+      32,
+      20,
+      3,
+      3,
+      1,
+      192,
+      320,
+      3,
+      "505913114883389964537966759808282253869911909227",
+      "945454396689900775354038719020967613164967627685",
+      "1218474969151483259879501088131047628738634893260",
+      3,
+      "319758320467718985087514669580600134269318001165",
+      "809941285377515806196706335467091777618260249380",
+      "941946746972354238280725835966052103187845202637"
+    ],
+    "base:oft send uln": [
+      32,
+      480,
+      32,
+      20,
+      3,
+      3,
+      1,
+      192,
+      320,
+      3,
+      "902145489532280981850452705127312305362273217573",
+      "1171587247132123171585022388083954566542806300406",
+      "1218474969151483259879501088131047628738634893260",
+      3,
+      "486874347815153242463605185079967067718120262471",
+      "809941285377515806196706335467091777618260249380",
+      "957440037316338078381726028888023383394571586969"
+    ],
+    "ethereum:wstethstrategy totalSupply()": [
+      0
+    ],
+    "ethereum:usdcstrategy totalSupply()": [
+      10417967234507
+    ],
+    "ethereum:stethshort creditNote()": [
+      "709772849965463978117708443312704293427164016730"
+    ],
+    "ethereum:wbtcshort creditNote()": [
+      "1018214850665703592955512459914721993863028662214"
+    ],
+    "ethereum:fxsp event holder 4ef75e307f7edbf0462c679192c1ff7e911c389a": [
+      0
+    ],
+    "ethereum:fxsp event holder 61b09116d341c6cc45513f29fe3b6c13fe3699a3": [
+      1
+    ],
+    "ethereum:fxsp event holder 653172a371b5fee2e4ab8ba365691fa78364a398": [
+      1
+    ],
+    "ethereum:fxsp event holder aa43b07e3c82d01ab10e92415245356a5e0b6b51": [
+      1
+    ],
+    "ethereum:fxsp event holder 5904bfe5d9d96b57c98aaa935337e7aa228ed528": [
+      1
+    ],
+    "ethereum:fxsp event holder a56da9bb528fedf8379b02e95fbbdad34d45846f": [
+      1
+    ],
+    "ethereum:stethshort creditNote totalSupply()": [
+      "6770037689985014676"
+    ],
+    "ethereum:wbtcshort creditNote totalSupply()": [
+      68020067
+    ]
+  },
+  "proxySlots": {
+    "token": {
+      "implementation": "0x000000000000000000000000f729422d68c2cf00574fb5712972454cf402a9b1",
+      "admin": "0x0000000000000000000000009b54b7703551d9d0ced177a78367560a8b2edda4"
+    },
+    "manager": {
+      "implementation": "0x000000000000000000000000a70dddb8ddd06b1c26061d998e041748b18ecf85",
+      "admin": "0x0000000000000000000000009b54b7703551d9d0ced177a78367560a8b2edda4"
+    },
+    "shortmanager": {
+      "implementation": "0x00000000000000000000000073a7b27308f2c8b3769fb88734f561c23a4afb66",
+      "admin": "0x0000000000000000000000009b54b7703551d9d0ced177a78367560a8b2edda4"
+    },
+    "fxsp": {
+      "implementation": "0x0000000000000000000000009cfefd90d4c8428d4cbac9baaa6d52c6ba7897f9",
+      "admin": "0x0000000000000000000000009b54b7703551d9d0ced177a78367560a8b2edda4"
+    },
+    "fxsave": {
+      "implementation": "0x000000000000000000000000e4031e271809d20074e4bef1caeefec5f710e8a6",
+      "admin": "0x0000000000000000000000009b54b7703551d9d0ced177a78367560a8b2edda4"
+    },
+    "config": {
+      "implementation": "0x00000000000000000000000067a94c63689cda730e99491d29e56acd247e5430",
+      "admin": "0x0000000000000000000000009b54b7703551d9d0ced177a78367560a8b2edda4"
+    },
+    "peg": {
+      "implementation": "0x00000000000000000000000017e2e8ca0b35aa750771e000d1e926417b97f29d",
+      "admin": "0x0000000000000000000000009b54b7703551d9d0ced177a78367560a8b2edda4"
+    },
+    "stethpool": {
+      "implementation": "0x00000000000000000000000025739865593fa498e92d91e62019dbc051bdc993",
+      "admin": "0x0000000000000000000000009b54b7703551d9d0ced177a78367560a8b2edda4"
+    },
+    "wbtcpool": {
+      "implementation": "0x00000000000000000000000025739865593fa498e92d91e62019dbc051bdc993",
+      "admin": "0x0000000000000000000000009b54b7703551d9d0ced177a78367560a8b2edda4"
+    },
+    "stethshort": {
+      "implementation": "0x000000000000000000000000fa525154c6371e9d46570b44c7328e6cc3e7cc47",
+      "admin": "0x0000000000000000000000009b54b7703551d9d0ced177a78367560a8b2edda4"
+    },
+    "wbtcshort": {
+      "implementation": "0x000000000000000000000000fa525154c6371e9d46570b44c7328e6cc3e7cc47",
+      "admin": "0x0000000000000000000000009b54b7703551d9d0ced177a78367560a8b2edda4"
+    },
+    "oracle": {
+      "implementation": "0x00000000000000000000000012be1e1e1f4632f68a78e0ea0247d7e3c2dbc8aa",
+      "admin": "0x0000000000000000000000009b54b7703551d9d0ced177a78367560a8b2edda4"
+    }
+  },
+  "newFxsaveEvents": 642,
+  "newRoleEvents": [
+    {
+      "address": "0x65c9a641afceb9c0e6034e558a319488fa0fa3be",
+      "topics": [
+        "0xf6391f5c32d9c69d2a47ea670b442974b53935d1edc7fd64eb21e047a839171b",
+        "0x522a3e82a506d706a025772fecc3caa3af4986c00ba0d31cb2fa5d31b66b296d",
+        "0x0000000000000000000000004ef75e307f7edbf0462c679192c1ff7e911c389a",
+        "0x00000000000000000000000068863fb8855b04509a835082478d6e3d0be4e61a"
+      ],
+      "data": "0x",
+      "blockNumber": "0x19031c2",
+      "transactionHash": "0x350107f2d0a696160797b555cf13e9c3786156c8ddc9989033cae4a5c4674ddc",
+      "transactionIndex": "0xed",
+      "blockHash": "0x152d19fdbb28b8afe5e78ce56f1cf13556603617f16fe6d7e0639a6bbeb242e5",
+      "logIndex": "0x240",
+      "blockTimestamp": "0x6ad6252f",
+      "removed": false
+    },
+    {
+      "address": "0x65c9a641afceb9c0e6034e558a319488fa0fa3be",
+      "topics": [
+        "0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d",
+        "0x522a3e82a506d706a025772fecc3caa3af4986c00ba0d31cb2fa5d31b66b296d",
+        "0x00000000000000000000000061b09116d341c6cc45513f29fe3b6c13fe3699a3",
+        "0x00000000000000000000000068863fb8855b04509a835082478d6e3d0be4e61a"
+      ],
+      "data": "0x",
+      "blockNumber": "0x19031c2",
+      "transactionHash": "0x350107f2d0a696160797b555cf13e9c3786156c8ddc9989033cae4a5c4674ddc",
+      "transactionIndex": "0xed",
+      "blockHash": "0x152d19fdbb28b8afe5e78ce56f1cf13556603617f16fe6d7e0639a6bbeb242e5",
+      "logIndex": "0x242",
+      "blockTimestamp": "0x6ad6252f",
+      "removed": false
+    },
+    {
+      "address": "0x65c9a641afceb9c0e6034e558a319488fa0fa3be",
+      "topics": [
+        "0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d",
+        "0x522a3e82a506d706a025772fecc3caa3af4986c00ba0d31cb2fa5d31b66b296d",
+        "0x000000000000000000000000653172a371b5fee2e4ab8ba365691fa78364a398",
+        "0x00000000000000000000000068863fb8855b04509a835082478d6e3d0be4e61a"
+      ],
+      "data": "0x",
+      "blockNumber": "0x19450ab",
+      "transactionHash": "0x074adcb35aee1606e88d20a2383841ab085744fb0a28c5caa270f5823ddf0126",
+      "transactionIndex": "0xc7",
+      "blockHash": "0x86541aedb8ba22e6d7343317c79e915969ed5f7ed7d09f96e51875282f912547",
+      "logIndex": "0x2ae",
+      "blockTimestamp": "0x6b07bf93",
+      "removed": false
+    },
+    {
+      "address": "0x65c9a641afceb9c0e6034e558a319488fa0fa3be",
+      "topics": [
+        "0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d",
+        "0x522a3e82a506d706a025772fecc3caa3af4986c00ba0d31cb2fa5d31b66b296d",
+        "0x000000000000000000000000aa43b07e3c82d01ab10e92415245356a5e0b6b51",
+        "0x00000000000000000000000068863fb8855b04509a835082478d6e3d0be4e61a"
+      ],
+      "data": "0x",
+      "blockNumber": "0x19450ab",
+      "transactionHash": "0x074adcb35aee1606e88d20a2383841ab085744fb0a28c5caa270f5823ddf0126",
+      "transactionIndex": "0xc7",
+      "blockHash": "0x86541aedb8ba22e6d7343317c79e915969ed5f7ed7d09f96e51875282f912547",
+      "logIndex": "0x2b0",
+      "blockTimestamp": "0x6b07bf93",
+      "removed": false
+    },
+    {
+      "address": "0x65c9a641afceb9c0e6034e558a319488fa0fa3be",
+      "topics": [
+        "0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d",
+        "0x522a3e82a506d706a025772fecc3caa3af4986c00ba0d31cb2fa5d31b66b296d",
+        "0x0000000000000000000000005904bfe5d9d96b57c98aaa935337e7aa228ed528",
+        "0x00000000000000000000000068863fb8855b04509a835082478d6e3d0be4e61a"
+      ],
+      "data": "0x",
+      "blockNumber": "0x19450ab",
+      "transactionHash": "0x074adcb35aee1606e88d20a2383841ab085744fb0a28c5caa270f5823ddf0126",
+      "transactionIndex": "0xc7",
+      "blockHash": "0x86541aedb8ba22e6d7343317c79e915969ed5f7ed7d09f96e51875282f912547",
+      "logIndex": "0x2b2",
+      "blockTimestamp": "0x6b07bf93",
+      "removed": false
+    },
+    {
+      "address": "0x65c9a641afceb9c0e6034e558a319488fa0fa3be",
+      "topics": [
+        "0x2f8788117e7eff1d82e926ec794901d17c78024a50270940304540a733656f0d",
+        "0x522a3e82a506d706a025772fecc3caa3af4986c00ba0d31cb2fa5d31b66b296d",
+        "0x000000000000000000000000a56da9bb528fedf8379b02e95fbbdad34d45846f",
+        "0x00000000000000000000000068863fb8855b04509a835082478d6e3d0be4e61a"
+      ],
+      "data": "0x",
+      "blockNumber": "0x19450ab",
+      "transactionHash": "0x074adcb35aee1606e88d20a2383841ab085744fb0a28c5caa270f5823ddf0126",
+      "transactionIndex": "0xc7",
+      "blockHash": "0x86541aedb8ba22e6d7343317c79e915969ed5f7ed7d09f96e51875282f912547",
+      "logIndex": "0x2b4",
+      "blockTimestamp": "0x6b07bf93",
+      "removed": false
+    }
+  ],
+  "description": "December 5 public read-only snapshot. ABI result words use integer base units. Large integers are represented as decimal strings. Safe owner addresses are represented by owner-set hashes.",
+  "contracts": {
+    "token": "0x085780639CC2cACd35E474e71f4d000e2405d8f6",
+    "manager": "0x250893CA4Ba5d05626C785e8da758026928FCD24",
+    "shortmanager": "0xaCDc0AB51178d0Ae8F70c1EAd7d3cF5421FDd66D",
+    "config": "0x16b334f2644cc00b85DB1A1efF0C2C395e00C28d",
+    "fxsp": "0x65C9A641afCEB9C0E6034e558A319488FA0FA3be",
+    "fxsave": "0x7743e50F534a7f9F1791DdE7dCD89F7783Eefc39",
+    "peg": "0x50562fe7e870420F5AAe480B7F94EB4ace2fcd70",
+    "timelock": "0x68863fb8855b04509a835082478D6E3D0bE4E61a",
+    "admin": "0x9b54b7703551d9d0ced177a78367560a8b2edda4",
+    "stethoracle": "0x0C5C61025f047cB7e3e85852dC8eAFd7b9a4Abfb",
+    "wbtcoracle": "0xb3c90e64EB6f456A5F5C17Aa99b6aecA6f4a6390",
+    "stethpool": "0x6ecfa38fee8a5277b91efda204c235814f0122e8",
+    "wbtcpool": "0xab709e26fa6b0a30c119d8c55b887ded24952473",
+    "curve": "0x5018BE882DccE5E3F2f3B0913AE2096B9b3fB61f",
+    "op": "0x26B2ec4E02ebe2F54583af25b647b1D619e67BbF",
+    "emergency": "0x28c921adAC4c1072658eB01a28DA06b5F651eF62",
+    "adapter": "0xA07d8cc424421cC2bce0544a65481376f010A438",
+    "wstethstrategy": "0xFd3A6540e21D0E285f88FBFd904883B23e08F5C8",
+    "usdcstrategy": "0xd023Aac0e2D46c93d4c6e8e2A449bF2d4687804f",
+    "fxsaveadmin": "0xa0fb1b11cca5871fb0225b64308e249b97804e99",
+    "stethshort": "0x25707b9e6690b52c60ae6744d711cf9c1dfc1876",
+    "wbtcshort": "0xa0cc8162c523998856d59065faa254f87d20a5b0",
+    "stethshortoracle": "0x222786833b5fd5eE21532d8b576391bAbeFdAAd1",
+    "wbtcshortoracle": "0x5d2c6215555B36889ef235c6d5cCDE22E9964e6a",
+    "oracle": "0x3eC677Ba393f2257ED0E1d37aA8442EB7F0953Fa",
+    "oft": "0x55380fe7A1910dFf29A47B622057ab4139DA42C5",
+    "basesafe": "0x44E4158d93ACCf19F7B97a28B88A26DfF3c3D6d2",
+    "endpoint": "0x1a44076050125825900e736c501f859c50fE728c"
+  },
+  "fxsavePendingRedemptions": {
+    "pendingOwners": 39,
+    "maturedOwners": 38,
+    "maturedFxspShares": "445811799659877581216570",
+    "maturedFxusdWei": "142629316673427031516266",
+    "maturedUsdcMicro": 308324643804,
+    "method": "Apply requests and claims after October to the verified October owner set; confirm each lockedProxy and redeemRequests at December block. Estimate pro-rata outputs at snapshot exchange ratios.",
+    "requests": {
+      "0x19f184b42f59ec220d11bfee1096465fd2e0c4b5": {
+        "requestTx": "0xede03c326aecd40b8014aadeeb288ef9ddc08e021de3569dfdcb87b60533ff3f",
+        "proxy": "0x63323f85b01e4126d9366e39b620fbe5165cd7dc",
+        "fxspShares": "7752434526603825851",
+        "unlockAt": 1749189155
+      },
+      "0xe3137ad66f739c0e6df4753e4a6a9665bc50ae9f": {
+        "requestTx": "0x4009264a8b90f496aff54273ee090a90f75f85c0fcb5e7ba5350fa9566c7cbfd",
+        "proxy": "0x9956a213d14d4fdb2a87bac86c630ff4c9dc0c16",
+        "fxspShares": "101618630549256926",
+        "unlockAt": 1749545483
+      },
+      "0x28ef7b4252ac35266f5a16af86046356ce60fad0": {
+        "requestTx": "0x1c4666b328c12b78413e15abfb8c8041b41564b0615d13d77eb4d05f06c51e8c",
+        "proxy": "0x6497984d29638206ff4f97e5a6b1b3d150804bf3",
+        "fxspShares": "83932304022930910496",
+        "unlockAt": 1752564239
+      },
+      "0xd29c64cfeda42e90690483036987a352fa4e8306": {
+        "requestTx": "0xc064ee3cc9b163f04c80d6169e36b5455149131f6c66ef92f5d1825b6f1eee0d",
+        "proxy": "0x938ffcb3291567c6783be943006244bd9b7c45f9",
+        "fxspShares": "2994165325881766750",
+        "unlockAt": 1753240787
+      },
+      "0x81136654a5d75f0f8bc96281c5b7237813b0fe27": {
+        "requestTx": "0x1ab627c0e92b35f4902cc95bb10971dbca71e3366befcaea5a5a989eb6fac53c",
+        "proxy": "0x4498fa1de334b85985b42f2c3da2515cc6142247",
+        "fxspShares": "997949292749673639533",
+        "unlockAt": 1753767851
+      },
+      "0xcedebd491fa205c97a9bde76a6ecba13ada31243": {
+        "requestTx": "0x83ae4b48410161928b5c29fe80c3545f37b905e6378665ccb2926e0e68da5312",
+        "proxy": "0xf12aef0b498ff2d6012df20d0fd874910d6f90f5",
+        "fxspShares": "394373981229923256685",
+        "unlockAt": 1754207147
+      },
+      "0x9f47991b8963b1f77fc1d7508919e6072ced318a": {
+        "requestTx": "0xee192a85bdf4b63458b362867d21675b3d6ef4aa42628e0064b4c36612ceb8ba",
+        "proxy": "0x8d13b7dea675314af6c90dce87bcd671723d33c3",
+        "fxspShares": "10807293718059891717",
+        "unlockAt": 1755597839
+      },
+      "0x6b3fd65d4f21ae54793a3436b904fe6b8297aa4c": {
+        "requestTx": "0x453637482fe58898eb34be29029b11b6133822af9b38af39a5d7d58398c81116",
+        "proxy": "0x785eed2e138883d232893e1847bef6b4f5baf0aa",
+        "fxspShares": "16511119595252202834919",
+        "unlockAt": 1757415287
+      },
+      "0x18f026e51e8ee579557a63e3e1caf177afc9eaa6": {
+        "requestTx": "0xcf950109e30e9c00c2cf3392779cfd5c772ba1a14a9bc393d21713bcdccf2301",
+        "proxy": "0xf73454a4e28c3af07222481470eaa7fdea02a4fd",
+        "fxspShares": "506541676650075225207",
+        "unlockAt": 1758281387
+      },
+      "0xf36693a2c461b4bcb7a015dc5db86de64ed873b3": {
+        "requestTx": "0x1511ba2fe465de84f0adf986a4c517b318a979c0dce08eea7c388fc79231ea45",
+        "proxy": "0xd0f35bd03bb0d09ca257edc731a53cfdcdc45fd5",
+        "fxspShares": "105843077594747899904",
+        "unlockAt": 1760807939
+      },
+      "0x032419e602e2aeee537e91d867938354e5274d5b": {
+        "requestTx": "0xd093ec838de63115110a3e749d8e533185b67d2c2596352210c90f09e58f47e2",
+        "proxy": "0x5256580d1ae476de8b47e36b793ccb0c0f34380b",
+        "fxspShares": "10006165384668865645",
+        "unlockAt": 1761815435
+      },
+      "0x4bf1e6471ae826a1ffac3f5e8d23ade47a6c69bb": {
+        "requestTx": "0xb85b631702c5f71dd6013dd2508637c57456657e27527c96192ac7f81ae79f7e",
+        "proxy": "0xf70f0f77ddf205d2f5688b5bf41dd2f11cc504b6",
+        "fxspShares": "7863884661607350960",
+        "unlockAt": 1761907943
+      },
+      "0x00484026cc9b84acfbdc011978c7a8d97a59b220": {
+        "requestTx": "0xd6268ac78a29db6af4e7b1fa3a995f4b9342a286d4f13974c50e385d4672069d",
+        "proxy": "0x1712849cdeee22fabef6fce0d505b135b11f5ebb",
+        "fxspShares": "8084655357590537259323",
+        "unlockAt": 1763708147
+      },
+      "0xaba7adcade9754304e558970089af59824135bdc": {
+        "requestTx": "0x2484cb92d38c1bf3aaa57689899f75e2a5776d15654cc08c17e7eba0fc1e45d5",
+        "proxy": "0x3f586a31dde670c62d9662834a3f22c962cedf80",
+        "fxspShares": "9978569438122598011",
+        "unlockAt": 1764054167
+      },
+      "0x54cd90567d11ca52d030df724ef2e1250aaea97c": {
+        "requestTx": "0x3e68be7b957d340c2f11ecd62e958083d3faaf4ef915d99571619e086ab21362",
+        "proxy": "0xc334795e2d449790b5faf39e9008354c4f4ef1bb",
+        "fxspShares": "77148647156353028809",
+        "unlockAt": 1764840995
+      },
+      "0x38a93e70b0d8343657f802c1c3fdb06ac8f8fe99": {
+        "requestTx": "0x11f294da808efe1901db285364ffcbe454d2149abfa971cd1423ba8890a01bd8",
+        "proxy": "0x88fe2b61c82c86dd461ad4b4f86c5e0a638b1d98",
+        "fxspShares": "10691796724293455736",
+        "unlockAt": 1765284407
+      },
+      "0xbb5a794bd453fc664d4b720a359c6236cb026b17": {
+        "requestTx": "0x2928d724d996017d5b2645e55709060e9f4c43d79c8f5deb520028b207c85819",
+        "proxy": "0xb53e7418e658995f0c606477870999f405f4e224",
+        "fxspShares": "1078278929559540115",
+        "unlockAt": 1765451675
+      },
+      "0x5fd6b51613a475f6e80c0e4e8169c84aa71d90f3": {
+        "requestTx": "0x73f0974d237ce2bce1a67c49241c1451e020a1327995bd56fe666ed09068e40d",
+        "proxy": "0x3dddb68194543441c20e5a05ce7fb78b10eb1bb6",
+        "fxspShares": "30582717427243880",
+        "unlockAt": 1768094615
+      },
+      "0x4a9ae3ba9453770dd11f790ba4ac7e630a59f2b9": {
+        "requestTx": "0x7c41fde43db0d19637e4e0038cebdd39fdc81021a6ff99fb158155b8ba9fec02",
+        "proxy": "0x9e7c4bd43c2e12187647df34ab4f733e5fb0b1b2",
+        "fxspShares": "362744367156204765246",
+        "unlockAt": 1768488899
+      },
+      "0x217f79c13279ac743e906018560a0c0757f6cf9c": {
+        "requestTx": "0xc51acd9bfb4bc2637a46223831f83960ea345edac37d4deaaa5c8e2e5dc942f4",
+        "proxy": "0x712a09047ecee4e37e220cfe03c51256fdc98608",
+        "fxspShares": "2434672717434775609",
+        "unlockAt": 1770423815
+      },
+      "0xdc1330ef8dc913c39bd29f9523418eeeacef03d6": {
+        "requestTx": "0x70f0a0baf07f64d976e3d26d44a9be3cd77438d99acb13945b68a64af7ec0f23",
+        "proxy": "0x052a38bb6b117dab76ce96b1e963a83a4580d664",
+        "fxspShares": "94053636967741724349",
+        "unlockAt": 1771889903
+      },
+      "0x9ece79369e159069b2f794f7b20a608986243d04": {
+        "requestTx": "0x0e55553ab7e00c4d0914a91e3115eecdc9c2b929a8bc340fc23df3e4a1d80e58",
+        "proxy": "0x2003809465a174b6d1b152c7e2221db841200dbb",
+        "fxspShares": "51919428797639651791",
+        "unlockAt": 1776222815
+      },
+      "0x61b4f7087a9aa04e583a190b5451735fa7d9a77d": {
+        "requestTx": "0x2e01b9ddd3b3c2318c55a5ef98003c2cb13abecf5325f2a16f3219210ef71ee7",
+        "proxy": "0xb0677226db57a9af4272bbef04a0dee9dcd26c51",
+        "fxspShares": "50277477546488219467",
+        "unlockAt": 1795254815
+      },
+      "0x55f06392b218c64c506fa5a73e30e22605243e21": {
+        "requestTx": "0x6168c284d7bd3e2ebed478c68bd253b7cfc59f7248c9e26bd4f837cca1456fa0",
+        "proxy": "0x1bba46aee1875a0b0a698b8b8db4b234cd0f1f06",
+        "fxspShares": "544611388605013782",
+        "unlockAt": 1780591223
+      },
+      "0x5afed6b5de5949b6d2f364dd610caea7ecf5626a": {
+        "requestTx": "0x9348165b24889f32ceda252a626eda28edd04daad0e38b01c8a08e92e6dfe10a",
+        "proxy": "0x450802787f0edf5e58e8ebc02c5e21c5c6118474",
+        "fxspShares": "5635038347785444641938",
+        "unlockAt": 1781045063
+      },
+      "0x4088bb91794eedc95fecfe789b8526eb15f37875": {
+        "requestTx": "0xfcf42a1c441d3cf1d69c3ecaecd6172169aa9be58944961f5d56d55959c3afa4",
+        "proxy": "0xdd088444a0ae0c79285a739a1c3d7193ca768623",
+        "fxspShares": "21000294122279838261",
+        "unlockAt": 1782754715
+      },
+      "0x5bc81274740a73d33ec8539182c326b8b58004c2": {
+        "requestTx": "0xdf95668607b1f1df26e845b75fca1a30ab15d2a19c731fe250a7ca5aecfe01ff",
+        "proxy": "0xf649401f9eaea84eff713e4a8cef79eeba187309",
+        "fxspShares": "494857043470167754847",
+        "unlockAt": 1784199779
+      },
+      "0x696cec82cef6fcd51bcdfd5b62767ed0d8c1c8eb": {
+        "requestTx": "0x5bb967ca61c405b386ed5d8ba42761c81975c23b537d4aba67524e6be06b2d90",
+        "proxy": "0x2eac4bd10c7bbe94d73193d6a11d75da730d3696",
+        "fxspShares": "299225524219507312526",
+        "unlockAt": 1785613367
+      },
+      "0x6479b617aa31485a833df045d3edf3f7fdf3c970": {
+        "requestTx": "0x30689e7f459c10de452d71e3cfee0fb3c7e592f9b22eff324d04fd45f907b66f",
+        "proxy": "0x74650033cfe4b8551dc07cd26c52eb7f926fbec7",
+        "fxspShares": "1450873914713729962",
+        "unlockAt": 1789611611
+      },
+      "0xad0f19ba6735cb7f6669a07b6600b5cc14ab9c3a": {
+        "requestTx": "0x680d1fb3c3ce6de161f15411baff22386f598c0cdc22263ac7c99af8068b46b8",
+        "proxy": "0x6a2e53f27c9e72fbf1b8aada2ad0192f29ee9034",
+        "fxspShares": "611986845817178403",
+        "unlockAt": 1787214863
+      },
+      "0x0b02f6c9fc6d49e537cfa5b3283758f9c8ba4046": {
+        "requestTx": "0x71f91119f3e4c136a9400dcc14f336e6693de20034d0cecf25ff89ca8d235e6f",
+        "proxy": "0x4baa4fa35afd9c6395c5823f5751fcb4189ac8da",
+        "fxspShares": "110738614492792961",
+        "unlockAt": 1789716527
+      },
+      "0xa83fc939af055906e2e51741159f1ad3fd031fad": {
+        "requestTx": "0xa19dec45347f81a76f9ab557fb8d1f0a892e1387ce7701db1e15bd08364ee703",
+        "proxy": "0x4f741b5701f3f3ca9103bb3004f83a8cf00f9ca5",
+        "fxspShares": "7414156787730759437",
+        "unlockAt": 1789939499
+      },
+      "0x32fb1743426f37d40d0d50a30cdda1b158e6ba24": {
+        "requestTx": "0x72bb82f8f48d5f95e514af349f7d7072635c496e1ad1851e71dd2c354f520ff5",
+        "proxy": "0xeceb5b5ce630e0048ad140754bf9fd54d6bff41b",
+        "fxspShares": "247002046208603299",
+        "unlockAt": 1792077887
+      },
+      "0x495ff52f3a7a020ef33097ba530ca11da8c65ada": {
+        "requestTx": "0x7e80f36f3467b133460793166499ce5a11c65dd3c08d3f84d06ae85d78d22bbb",
+        "proxy": "0x32e399fe1854ec3d1ce66b1c5d8719e861fa2978",
+        "fxspShares": "1087290476028221753",
+        "unlockAt": 1795711751
+      },
+      "0xa56da9bb528fedf8379b02e95fbbdad34d45846f": {
+        "requestTx": "0x3ed60f9c041d2dbc340623b897089d6eabfd614ef4db1985dde593f168dcb204",
+        "proxy": "0xd0349da20ccfc6422936624e146bde5ea993d0ca",
+        "fxspShares": "404918528141334706811354",
+        "unlockAt": 1796404859
+      },
+      "0xd3649ed5226b275e1c36f38326d4be0e0a32bf3c": {
+        "requestTx": "0x93bffb80bccc8af369d00617ac30c956467481f468e1ba572673e3b9a2789075",
+        "proxy": "0x48ba78dbec3e1023dead9ee64b908052c90cb631",
+        "fxspShares": "2803638231109529730983",
+        "unlockAt": 1796444195
+      },
+      "0xafceef5a95b46f381536c727ca1b0ac4dbba9cd2": {
+        "requestTx": "0x84613157c570e331edd36a094b1093dfe1f64f27f43b3cc6e13697cb7bab32cb",
+        "proxy": "0xc41208e73b49267e25be252b68fe70e0c0916cae",
+        "fxspShares": "2803638231109529730983",
+        "unlockAt": 1796451083
+      },
+      "0x6959acde06dfa9c3d98b1f30ecc9920edf7ca9a6": {
+        "requestTx": "0xca48bea054e825dc6d2f1f69eea9626f7f43c1a7e4cd10f3fd8ac32303ecf018",
+        "proxy": "0xbc99c520546a8a2689e59cff9c18f2c133e20b7c",
+        "fxspShares": "1440108881164092109152",
+        "unlockAt": 1796461187
+      },
+      "0xdd6835c55bc2d4a6ddb168b956e4cf1a3a66e621": {
+        "requestTx": "0x0ce30d283a75d002de8deca366078a3b3a1e173990c9a29fa9fb4b8eb90969f2",
+        "proxy": "0x152c3f430e85061679c6da01442dc84c8d1707ce",
+        "fxspShares": "41978860695093809424228",
+        "unlockAt": 1796465471
+      }
+    }
+  },
+  "safeOwnerSets": {
+    "op": {
+      "count": 9,
+      "sha256": "5246c3204639dc417e2764c4e3ee501d14d0548e687150ede8c871de3e376983",
+      "matchOctober": true
+    },
+    "emergency": {
+      "count": 4,
+      "sha256": "d31d3e028b4d8811b48a2d8d7722b6782b40df88da73a0a1dbe7134de0bcb933",
+      "matchOctober": true
+    },
+    "fxsaveadmin": {
+      "count": 9,
+      "sha256": "5246c3204639dc417e2764c4e3ee501d14d0548e687150ede8c871de3e376983",
+      "matchOctober": true
+    },
+    "basesafe": {
+      "count": 4,
+      "sha256": "828b8d04e9cda3a4c2481e6e7eeeec9e72aa738b42b71d351572ea98a8d48a76",
+      "matchOctober": true
+    }
+  },
+  "curveApi": {
+    "source": "https://api.curve.finance/v1/getPools/ethereum/factory-stable-ng",
+    "generatedTimeMs": 1796463096002,
+    "secondaryPools": [
+      {
+        "address": "0x74345504Eaea3D9408fC69Ae7EB2d14095643c5b",
+        "name": "GHO/fxUSD",
+        "usdTotal": 84220.6904230251
+      },
+      {
+        "address": "0x16b54e3aC8e3ba088333985035b869847e36E770",
+        "name": "eUSD/fxUSD",
+        "usdTotal": 3253.7983926917886
+      },
+      {
+        "address": "0x27cB9629aE3Ee05cb266B99cA4124EC999303c9D",
+        "name": "alUSD/fxUSD",
+        "usdTotal": 146687.3937449481
+      },
+      {
+        "address": "0xb0ef04ACE97d350E24Efa5139d2590D26a61A8Dc",
+        "name": "reUSD/fxUSD",
+        "usdTotal": 605705.611777218
+      },
+      {
+        "address": "0x138Bb0f3208bd729a561F3786DDb97BBc69e6628",
+        "name": "msUSD/fxUSD",
+        "usdTotal": 169665.14731858094
+      },
+      {
+        "address": "0x3204d754a3003cEc155e2D8F44b3b48eD60b7Cc6",
+        "name": "USDnr/fxUSD",
+        "usdTotal": 263037.55377722
+      },
+      {
+        "address": "0x851907CAC684797eee43669798D78004e269Cb5E",
+        "name": "fxUSD/frxUSD",
+        "usdTotal": 148951.19455446833
+      }
+    ]
+  },
+  "defillama": {
+    "source": "https://api.llama.fi/protocol/fx-protocol",
+    "dailyTvlUSD": {
+      "2026-10-18": 121371056,
+      "2026-10-19": 115065743,
+      "2026-10-20": 113949433,
+      "2026-10-21": 115189626,
+      "2026-10-22": 116461192,
+      "2026-10-23": 111082358,
+      "2026-10-24": 109136943,
+      "2026-10-25": 108994423,
+      "2026-10-26": 108144233,
+      "2026-10-27": 121230664,
+      "2026-10-28": 116865618,
+      "2026-10-29": 117339656,
+      "2026-10-30": 113188720,
+      "2026-10-31": 106130234,
+      "2026-11-01": 105470411,
+      "2026-11-02": 106591733,
+      "2026-11-03": 107412846,
+      "2026-11-04": 105554753,
+      "2026-11-05": 117810026,
+      "2026-11-06": 106072513,
+      "2026-11-07": 93442099,
+      "2026-11-08": 91629102,
+      "2026-11-09": 90950533,
+      "2026-11-10": 91224145,
+      "2026-11-11": 90143657,
+      "2026-11-12": 91165498,
+      "2026-11-13": 88059513,
+      "2026-11-14": 80239476,
+      "2026-11-15": 52870073,
+      "2026-11-16": 44207945,
+      "2026-11-17": 42652634,
+      "2026-11-18": 39030031,
+      "2026-11-19": 38748293,
+      "2026-11-20": 36271281,
+      "2026-11-21": 31435086,
+      "2026-11-22": 29705310,
+      "2026-11-23": 27031492,
+      "2026-11-24": 32564064,
+      "2026-11-25": 30259410,
+      "2026-11-26": 29323147,
+      "2026-11-27": 32020284,
+      "2026-11-28": 33467598,
+      "2026-11-29": 31094311,
+      "2026-11-30": 31720828,
+      "2026-12-01": 32104371,
+      "2026-12-02": 34100037,
+      "2026-12-03": 32456830,
+      "2026-12-04": 29762715,
+      "2026-12-05": 26979095
+    }
+  },
+  "verificationLimits": [
+    "Router and keeper controllers, Convex booster and gauge administration, upstream oracle dependencies and legacy V1 roles are partially covered.",
+    "Katana bridge discovery is carried forward from the October assessment.",
+    "Curve secondary liquidity uses the timestamp of the API response, not the pinned block."
+  ]
+}
