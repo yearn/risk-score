@@ -1,11 +1,11 @@
 # Protocol Risk Assessment: Centrifuge JAAA
 
 - **Assessment Date:** May 28, 2026 (Updated: October 26, 2026)
-- **Snapshot:** Ethereum block 26,278,888 (2026-10-26 19:14 UTC) unless otherwise stated
+- **Snapshot:** Ethereum block [26,278,888](https://etherscan.io/block/26278888) (`0xa4a9b9339429290f5b143400997751c1641655c86b490e13ef495151e7f0c127`, 2026-10-26 19:14:35 UTC) unless otherwise stated
 - **Token:** JAAA (Janus Henderson Anemoy AAA CLO Fund Token)
 - **Chain:** Ethereum
 - **Token Address:** [`0x5a0F93D040De44e78F251b03c43be9CF317Dcf64`](https://etherscan.io/address/0x5a0F93D040De44e78F251b03c43be9CF317Dcf64)
-- **Final Score: 2.60/5.0**
+- **Final Score: 2.70/5.0**
 
 ## Overview + Links
 
@@ -17,7 +17,7 @@ The fund is brought onchain via **Centrifuge V3** (the protocol's Hub-and-Spoke 
 
 Current onchain values:
 
-- **Onchain NAV:** ~1.053739 USDC per JAAA (`AsyncRequestManager.convertToAssets()` at the snapshot block; `priceLastUpdated(vault)` = 2026-10-23 12:00 UTC, which is the price's `computedAt`. It was pushed on 2026-10-26 in [tx `0x3ac5…4b43`](https://etherscan.io/tx/0x3ac515780b253411fe2519082a81d06251708b1993bf401374db46a49dd74b43).)
+- **Onchain NAV:** ~1.053739 USDC per JAAA from `AsyncRequestManager.convertToAssets()` at the snapshot block. The Hub share price carries a `computedAt` of October 23 at 12:00 UTC. Fordefi published it on October 26. [Onchain update](https://etherscan.io/tx/0x3ac515780b253411fe2519082a81d06251708b1993bf401374db46a49dd74b43)
 - **Ethereum token supply:** ~271.88M JAAA from `totalSupply()`. [rwa.xyz](https://app.rwa.xyz/assets/JAAA) reports ~631.99M token supply and ~553.33M circulating across eight networks. The gap includes Ethereum-held balances whose sizes match the Stellar and Solana supplies. A backing relationship is inferred from those matches, not disclosed (see [External Dependencies](#external-dependencies)). It should not be read as additional fund NAV.
 - **Total cross-chain JAAA asset value:** **~$582.86M**, −0.73% over 30 days ([rwa.xyz](https://app.rwa.xyz/assets/JAAA), 2026-10-26)
 - **Centrifuge protocol TVL (DefiLlama):** no longer tracked. The [Centrifuge Protocol](https://defillama.com/protocol/centrifuge) adapter now uses `module: dummy.js` with TVL 0, and DefiLlama lists Centrifuge's products as RWA assets instead. The last recorded protocol-TVL peak was **~$1.991B** on 2026-04-24. JAAA-level AUM from rwa.xyz is used for scale below.
@@ -99,7 +99,7 @@ A separate, **freely-transferable** wrapper of the same fund — **deJAAA** ([`0
 
 Per the Centrifuge `wards` permission model (`rely(addr)` → `wards[addr]=1`), Root is the master ward on Vault, Share Token, AsyncRequestManager, Spoke, Hub, BalanceSheet, the FullRestrictions hook, etc. (all verified onchain). Root in turn is ward'd by the current `ProtocolGuardian` and the current protocol-internal contracts (current MessageProcessor / MessageDispatcher / TokenRecoverer). The **V3.0 Guardian was `Deny`'d on Root at block 24376326** ([Deny event](https://etherscan.io/tx/0x559e892f88bedd4042929ddfaa6d92225c6074ba582b9a48168db8138dc4a908)) during the V3.1 upgrade; the V3.0 ProtocolAdminSafe behind it is therefore dormant. The current 4-of-9 `ProtocolAdminSafe` (via its Guardian) is the **sole live admin path to Root** — verified onchain by checking `Root.wards()` on every governance address.
 
-Proxy/implementation review was also refreshed for the material JAAA token, vault, Root, Spoke, Hub, HubRegistry, AsyncRequestManager, BalanceSheet, and MultiAdapter. None has a nonzero EIP-1967 implementation slot; the report therefore does not attribute an undisclosed EIP-1967 proxy admin to these contracts. Safe proxies are documented separately by their live thresholds and owner sets.
+The JAAA token, vault, Root, Spoke, Hub, HubRegistry, AsyncRequestManager, BalanceSheet and MultiAdapter had zero EIP-1967 implementation slots at the snapshot. The three active Safes in the assessed authority path use Safe proxies. Their singleton is linked in the [source-verification table](#assessed-ethereum-contract-source).
 
 ### deJAAA Pool (poolId 281474976710659) — Freely-transferable wrapper
 
@@ -108,6 +108,37 @@ Proxy/implementation review was also refreshed for the material JAAA token, vaul
 | deJAAA Share Token | [`0xAAA0008C8CF3A7Dca931adaF04336A5D808C82Cc`](https://etherscan.io/address/0xAAA0008C8CF3A7Dca931adaF04336A5D808C82Cc) | ERC-20 (18 decimals) |
 | AsyncVault | [`0x4865bc9701fbd1207a7b50e2af442c7daf154c9c`](https://etherscan.io/address/0x4865bc9701fbd1207a7b50e2af442c7daf154c9c) | ERC-7540 |
 | Transfer Hook | [`0x9AAb592CAE455Afb6fC78c922f9212bC2A4f1147`](https://etherscan.io/address/0x9AAb592CAE455Afb6fC78c922f9212bC2A4f1147) | `FreelyTransferable` |
+
+### Assessed Ethereum Contract Source
+
+Blockscout exposes verified source for the live contracts below. The table retains the explorer's full and partial match labels. The Safe singleton link identifies the implementation for each active governance proxy. Scope covers the primary Ethereum JAAA share class and its live authority and messaging paths.
+
+| Contract | Explorer source | Explorer match | Proxy implementation |
+|----------|-----------------|----------------|----------------------|
+| JAAA token | [Tranche](https://eth.blockscout.com/address/0x5a0F93D040De44e78F251b03c43be9CF317Dcf64?tab=contract) | Full | — |
+| AsyncVault | [AsyncVault](https://eth.blockscout.com/address/0x4880799ee5200fc58da299e965df644fbf46780b?tab=contract) | Partial | — |
+| Transfer hook | [FullRestrictions](https://eth.blockscout.com/address/0x3C5E7B28c4fF6F0bc8d9A9587992E96401e680A7?tab=contract) | Partial | — |
+| PoolEscrow | [PoolEscrow](https://eth.blockscout.com/address/0x040170aA9AAa916c2e8135777a31f17C440BA52a?tab=contract) | Partial | — |
+| Root | [Root](https://eth.blockscout.com/address/0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f?tab=contract) | Full | — |
+| Spoke | [Spoke](https://eth.blockscout.com/address/0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB?tab=contract) | Partial | — |
+| Hub | [Hub](https://eth.blockscout.com/address/0xA4A7Bb3831958463b3FE3E27A6a160F764341953?tab=contract) | Partial | — |
+| HubRegistry | [HubRegistry](https://eth.blockscout.com/address/0x19f46D8130e610C6C0f0116EA40Fb781dEFaDE93?tab=contract) | Partial | — |
+| ShareClassManager | [ShareClassManager](https://eth.blockscout.com/address/0xaFFC269c8fe18EE9C7DDb22301AC2c2507d69BEf?tab=contract) | Partial | — |
+| AsyncRequestManager | [AsyncRequestManager](https://eth.blockscout.com/address/0xF48256AbDDf96EcDDc4B3DbD23E8C1921f9761Ae?tab=contract) | Partial | — |
+| BalanceSheet | [BalanceSheet](https://eth.blockscout.com/address/0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e?tab=contract) | Partial | — |
+| Gateway | [Gateway](https://eth.blockscout.com/address/0x19a524D03aA94ECEe41a80341537BCFCb47D3172?tab=contract) | Partial | — |
+| MultiAdapter | [MultiAdapter](https://eth.blockscout.com/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE?tab=contract) | Partial | — |
+| MessageProcessor | [MessageProcessor](https://eth.blockscout.com/address/0x97cc7e9Dafdd725Cc23B25eeBC93c4384B4Fe30A?tab=contract) | Partial | — |
+| MessageDispatcher | [MessageDispatcher](https://eth.blockscout.com/address/0xf837a22883e004f705E0D7e1deE08e295Df30B27?tab=contract) | Partial | — |
+| TokenRecoverer | [TokenRecoverer](https://eth.blockscout.com/address/0x1E70530e9555711f8DF4838Ab940b97c039B4037?tab=contract) | Partial | — |
+| LayerZero adapter | [LayerZeroAdapter](https://eth.blockscout.com/address/0xD517BC7ba17271a8D87BE7355B2523bF5c750295?tab=contract) | Partial | — |
+| Axelar adapter | [AxelarAdapter](https://eth.blockscout.com/address/0x34e904237341C3de02D4447C3fF0ca8880ca6484?tab=contract) | Partial | — |
+| CCIP adapter | [ChainlinkAdapter](https://eth.blockscout.com/address/0x39CF679Eb0Ac9075CFb5f94930A367Ba1557D955?tab=contract) | Partial | — |
+| ProtocolGuardian | [ProtocolGuardian](https://eth.blockscout.com/address/0xCEb7eD5d5B3bAD3088f6A1697738B60d829635c6?tab=contract) | Partial | — |
+| OnOfframpManager | [OnOfframpManager](https://eth.blockscout.com/address/0xf8b1e652453b3c2f0d378a0f7cdac1dee138ece7?tab=contract) | Partial | — |
+| ProtocolAdminSafe | [SafeProxy](https://eth.blockscout.com/address/0x9711730060C73Ee7Fcfe1890e8A0993858a7D225?tab=contract) | Full | [Safe singleton](https://eth.blockscout.com/address/0x41675C099F32341bf84BFc5382aF534df5C7461a?tab=contract), full match |
+| BalanceSheet Safe (2-of-7) | [SafeProxy](https://eth.blockscout.com/address/0x02ebc43f723b4b5e433fe7edb6d9475f13f75bc7?tab=contract) | Full | [Safe singleton](https://eth.blockscout.com/address/0x41675C099F32341bf84BFc5382aF534df5C7461a?tab=contract), full match |
+| BalanceSheet Safe (3-of-4) | [SafeProxy](https://eth.blockscout.com/address/0x5684d912f0eb115ff6538c680ff00a5088035bfa?tab=contract) | Full | [Safe singleton](https://eth.blockscout.com/address/0x41675C099F32341bf84BFc5382aF534df5C7461a?tab=contract), full match |
 
 ## Audits and Due Diligence Disclosures
 
@@ -166,7 +197,7 @@ Centrifuge V3 has received an unusually heavy audit cadence — **30+ engagement
 - **Peg / NAV stability:** Onchain NAV reflects fund accumulation (1.000 → 1.0537 USDC over ~16 months), consistent with an AAA-CLO floating-rate yield.
   - **Push history:** the Fordefi manager made 56 `updateSharePrice` pushes for JAAA between 2026-08-07 and 2026-10-26, normally one per weekday. Most carry a `computedAt` of 12:00 UTC on the prior pricing day; Monday pushes carry the prior Friday's noon price (67.0–72.8h old on arrival). Exceptions:
     - **Non-noon `computedAt`:** three pushes, at 2026-08-19 23:11, 2026-08-27 23:11 and 2026-09-03 23:39 UTC ([`0x6bad…`](https://etherscan.io/tx/0x6bad50d9fef24369bf6a807449931a15c3a6eebc21105a9dd4dc5aca19ac9b9b), [`0xb672…`](https://etherscan.io/tx/0xb6725b309e658170d9377a28253189dd9aa15d248af452f1db772ee71fef7f47), [`0xedec…`](https://etherscan.io/tx/0xedec3ebe9dd777688abe3620269eb207674b6be6ed0f543dd6386320731a36bc)).
-    - **97.8h-old price:** the Tuesday 2026-09-08 13:49 UTC push ([`0x303c…`](https://etherscan.io/tx/0x303c934dbbda44489fc061f5bfc8e4401588a5f24eee2bb778317334cddeeac3)) carried Friday 2026-09-04 noon pricing, after Monday 2026-09-07 (US Labor Day) passed without a price. It was the longest gap between pushes (102.5h).
+    - **Labor Day gap:** The [September 8 publication](https://etherscan.io/tx/0x303c934dbbda44489fc061f5bfc8e4401588a5f24eee2bb778317334cddeeac3) carried Friday noon pricing that was already 97.8h old. The Hub price remained continuously above 96h of age until the [September 9 publication](https://etherscan.io/tx/0x535b58b84c2abcae27b18408e51f64f9d2a24bbb9ab5fadbac9527d63239ef2e), a 35h 40m interval. The gap before the September 8 publication was 102.5h, the longest between updates.
     - **Sunday push:** 2026-10-11 19:20 UTC ([`0x75dc…`](https://etherscan.io/tx/0x75dcf65f6d0d308bb8a569a5168f1780092c777257a988abe8110cd5f0b0eb30)), carrying Friday 2026-10-09 noon pricing.
     - **Holiday treatment is inconsistent with the US bond-market calendar:** Monday 2026-10-12 (Columbus Day) *was* priced (`computedAt` 2026-10-12 12:00, pushed 2026-10-13), while Labor Day was not.
 
@@ -251,13 +282,13 @@ Other checked addresses — Hub, ProtocolAdminSafe, the former 3-of-8 pool-manag
 
 ### Provability
 
-- **Share price source:** `AsyncRequestManager.convertToAssets()` returned **1.053739 USDC/JAAA** at the snapshot block. This is a cached manager push, not a real-time onchain computation. `priceLastUpdated(vault)` records the push's `computedAt` (2026-10-23 12:00 UTC), not the push time. `ShareClassManager.pricePoolPerShare` on the Hub returns the same value and timestamp.
+- **Share price source:** The Ethereum vault quoted **1.053739 USDC/JAAA** at the snapshot. Its cached share price came from the manager's Hub update and carried a `computedAt` of October 23 at 12:00 UTC. The vault's `priceLastUpdated` returned the same timestamp at the snapshot. The getter takes the newer of the share-price and settlement-asset markers. [Request-manager source](https://github.com/centrifuge/protocol/blob/6b9d36eabee48728486f377ea2766a5cd233c555/src/vaults/AsyncRequestManager.sol#L658-L669)
 - **Who publishes the price:** The **sole current JAAA Hub manager** is Fordefi multiuser MPC wallet [`0x7bf090b9…02ec`](https://etherscan.io/address/0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec). Its EOA-like onchain form cannot reveal MPC policy, so the high approval threshold remains dependent on Centrifuge's written attestation. The former 3-of-8 Safe was removed on 2026-06-19 by [this Fordefi transaction](https://etherscan.io/tx/0xe82f7d4a7f0616bc3b792444f233e18cb55f1b05a7238d0758ef8871ce8bbfc7). Because the two managers previously had parallel, independent authority—not a co-sign or veto relationship—removing one reduces the number of principals able to exercise unbounded pool powers. It is directionally positive for compromise-path count, though it also removes an onchain-verifiable fallback and leaves the sole manager's threshold opaque.
 - **Onchain pricing infrastructure — released but not used by JAAA:** V3.2's onchain-PM suite can add accounting logic and strategy-specific circuit-breaker guards. JAAA is still uninitialized in `NAVManager`, has no `navHook`, and reads the default SimplePriceManager value.
   - **v3.3 price guards:** v3.3's `StdHubPolicy` would bound share-price drift and single jumps, and push out-of-band moves into a sentinel-vetoable timelock. It is opt-in, and it is not installed for JAAA on the live Hub.
   - **Limits even once active:** neither feature makes offchain CLO marks trustless. A bounded policy would cap how far one push can move the price, not whether the in-band mark is correct.
   - **Current state:** JAAA's canonical share price is still the Fordefi manager's unbounded Hub push.
-- **Third-party verification:** **Chronicle Labs** publishes a [Proof-of-Asset / Proof-of-Holdings dashboard for JAAA](https://chroniclelabs.org/dashboard/proofofasset/janus-henderson-anemoy-aaa-clo-fund). This is **transparency, not control**: the direct JAAA Hub price is not gated by Chronicle. Morpho's JAAA market uses a Chronicle Verified Asset Oracle adapter, but the reviewed adapter is an attestation feed rather than a dynamic deviation circuit breaker. It protects users from silently consuming a different source; it does not contractually bound Centrifuge's canonical NAV push.
+- **Third-party data publication:** [Chronicle's Proof of Asset dashboard](https://chroniclelabs.org/dashboard/proof-of-asset/janus-henderson-anemoy-aaa-clo-fund) applies technical checks to third-party fund data and disclaims auditing, attesting to or guaranteeing the underlying assets. The publication provides a comparison feed. The canonical Hub update has no Chronicle check, and the reviewed Chronicle feed used by Morpho does not enforce a deviation bound on that Hub update.
 - **Can admin mint tokens without backing?** **Yes, technically.** Root, Spoke, and BalanceSheet are direct `Tranche` wards. Fordefi can also issue through the Hub flow, while three unrestricted BalanceSheet managers (two Safes and one EOA) can reach `BalanceSheet.issue`. Fordefi can appoint more such managers without delay. Happy-path accounting expects backing, but the token itself has no reserve check or meaningful supply cap.
 - **Token recovery:** The current `TokenRecoverer` contract ([`0x1E70530e9555711f8DF4838Ab940b97c039B4037`](https://etherscan.io/address/0x1E70530e9555711f8DF4838Ab940b97c039B4037)) is ward'd on Root (verified onchain — `Root.wards()=1`; resolved via `MessageProcessor.tokenRecoverer()`) and can move tokens out of protocol contracts via auth-protected `recoverTokens` flows. The legacy V3.0 TokenRecoverer [`0x94269d…00e63`](https://etherscan.io/address/0x94269dbaba605b63321221679df1356be0c00e63) is denied (`Root.wards()=0`). Token recovery is necessary for cross-chain message-loss recovery but represents a privileged-action surface. The Guardian must `initiateRecovery` and a `disputeRecovery` window exists.
 
@@ -284,16 +315,17 @@ USDC in the JAAA PoolEscrow can leave outside approved redeem batches, via manag
 ## Liquidity Risk
 
 - **Primary exit (intended):** Daily 1:1 redemption through Anemoy at NAV, settled in stablecoins. Async — investor submits `requestRedeem`, operator processes in next daily batch, investor claims the payout. Per the current pool metadata, settlement is T+0 (10:00 ET cutoff) or T+1 (15:00 ET cutoff).
-- **Redemption capacity:** Constrained by the underlying CLO portfolio's secondary-market liquidity. AAA CLOs are relatively liquid in normal markets (large institutional buyer base) but liquidity is **historically lower than U.S. Treasuries** and can widen materially in stress (e.g. March 2020).
-- **Onchain liquidity (JAAA share):** Transfer-restricted — no DEX pools available for JAAA itself. Secondary onchain liquidity is only available via the **deJAAA** wrapper or via Aave Horizon collateral position unwinding.
-- **DeFi integrations providing secondary liquidity:**
+- **Observed settlement:** Centrifuge confirmed [93 redemptions totaling $717.3M](https://governance.aave.com/t/risk-stewards-jaaa-reserve-parameter-update-on-aave-v3-horizon-2026-10-15/25854) from October 10, 2025 through October 5, 2026. Of those, 63 settled T+0, 28 T+1, and two T+2. The largest was $326.9M (43.9% of fund AUM), settled T+2.
+- **Redemption capacity:** Settlement ultimately depends on underlying portfolio liquidity. The observed orders establish capacity under large outflows. A prolonged CLO-market dislocation remains outside that evidence.
+- **Onchain liquidity (JAAA share):** The share class is transfer-restricted. The deJAAA wrapper and lending integrations serve distinct holders and purposes. This assessment did not establish executable secondary depth or slippage for an eligible holder exiting JAAA.
+- **DeFi integrations:**
   - **Aave Horizon** (institutional market) — JAAA selected as launch collateral; reached ~$100M in first week. ([Centrifuge Q3 2025 recap](https://centrifuge.io/blog/centrifuge-q3-2025-recap))
   - **Resolv × Aave Horizon** — Up to $100M JAAA as actively-managed leveraged collateral (80% LTV). ([Centrifuge blog](https://centrifuge.io/blog/resolv-aave-centrifuge-partnership))
   - **Falcon Finance** — JAAA accepted as collateral to mint USDf. ([Falcon Finance](https://www.linkedin.com/posts/falconstable_tokenized-jaaa-when-structured-credit-becomes-activity-7433023390728454145-DFRV))
   - **3F (Morpho)** — Leveraged exposure product on JAAA. ([The Block](https://www.theblock.co/post/398686/3f-morpho-funding-leveraged-exposure-tokenized-assets))
-- **Concentration risk:** **Holder count = 33** (rwa.xyz). This remains highly concentrated and institutional. On Ethereum, an `ALMProxy` contract [`0x491edfb0b8b608044e227225c715981a30f3a44e`](https://etherscan.io/address/0x491edfb0b8b608044e227225c715981a30f3a44e) holds ~124.81M JAAA, ~46% of Ethereum supply. Its operator is not identified in this report (TODO: attribute via the ALMProxy controller). A single large redemption could materially exceed onchain settlement float, in which case Anemoy may delay or partially fulfil rather than force-sell. Any underlying CLO liquidation happens offchain through the fund and its J.P. Morgan custody/brokerage arrangement.
+- **Concentration risk:** rwa.xyz reports 33 holders. [Grove's address registry](https://github.com/grove-labs/grove-address-registry/blob/master/src/Ethereum.sol) identifies the Ethereum [Grove ALMProxy](https://etherscan.io/address/0x491edfb0b8b608044e227225c715981a30f3a44e), which held 124.81M JAAA, or 45.9% of Ethereum supply, at the snapshot. Large exits depend on fund-level liquidity, and Anemoy can delay or split fulfilment when that liquidity is insufficient.
 - **Withdrawal queue / throttle:** No explicit fixed-cap throttle on `requestRedeem`. Anemoy retains discretion to delay or partially fulfil redemptions if portfolio liquidity is insufficient (typical for open-end credit funds).
-- **Historical drawdown handling:** No stress events observed since JAAA inception in May 2025. Indirect reference points: Janus Henderson's $21B **NYSE JAAA ETF** (a separate, US-listed sibling product run by the same Global Securitized team — Centrifuge JAAA does **not** hold the NYSE ETF, only individual CLO tranches) maintained tight bid-ask in 2024–2025, which suggests the underlying AAA-CLO asset class held tight in those windows.
+- **Historical drawdown handling:** Documented orders cover large fund outflows. The settlement record leaves exit times during a prolonged market-wide CLO selloff unverified.
 - **Same-value classification:** JAAA is a yield-bearing dollar-denominated security (~5% APY). Not a stablecoin — daily mark-to-market NAV varies slightly with CLO market prices. Acceptable to apply longer exit times for the AAA-credit asset class.
 
 ## Centralization & Control Risks
@@ -319,8 +351,8 @@ USDC in the JAAA PoolEscrow can leave outside approved redeem batches, via manag
 
 - **Share-price update:** Manager-pushed (offchain → onchain), normally once per weekday. 56 pushes ran from 2026-08-07 to 2026-10-26. Typical age on arrival is 7.7–32.2h on Tuesday–Friday and 67–73h on Mondays. Exceptions are the 97.8h push after Labor Day, three late-evening `computedAt` values and one Sunday push (see Historical Track Record). PPS is therefore **stale between pushes** and admin-controlled.
 - **Issuance:** Programmatic *given* a pool-manager approval — the manager must explicitly `approveDeposits` and `issueShares` for each batch.
-- **Cross-chain:** All active multi-chain operations (issuing JAAA on Avalanche, Base, etc., recognizing redemptions, propagating prices) route through a **2-of-2** MultiAdapter quorum. Two independent adapters must deliver a matching payload before a message executes, and every configured JAAA destination is now at 2 / 2.
-  - **Base, Arbitrum, Avalanche, BNB** (JAAA's four highest-supply remote chains): **LayerZero V2 + Axelar**.
+- **Cross-chain:** The Ethereum MultiAdapter requires two matching adapter messages on each of the eight configured inbound JAAA routes. These Ethereum snapshot reads cover the Ethereum receive side. Destination-side receive settings remain unverified in this report.
+  - **Base, Arbitrum, Avalanche, BNB:** **LayerZero V2 + Axelar**.
   - **Monad, Pharos, X Layer, Arc:** LayerZero V2 + Chainlink CCIP.
 
   Failure or compromise of either single adapter does not unilaterally execute a message; failure of both temporarily breaks cross-chain settlement. Recovery flows exist via `initiateRecovery` / `disputeRecovery` on the Guardian.
@@ -328,8 +360,8 @@ USDC in the JAAA PoolEscrow can leave outside approved redeem batches, via manag
 
 ### External Dependencies
 
-- **Cross-chain messaging — 2/2 threshold on every configured route, LayerZero V2 paired with Axelar or Chainlink CCIP.**
-  - **Reads:** the [`MultiAdapter`](https://etherscan.io/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE) (live: `Gateway 0x19a5…3172 .adapter()`) was re-read per destination for the **JAAA pool specifically** — `adapters(centrifugeId, 281474976710663, i)`, `quorum`, `threshold` — at the snapshot block.
+- **Cross-chain messaging — 2/2 threshold on all eight configured routes into Ethereum, LayerZero V2 paired with Axelar or Chainlink CCIP.**
+  - **Reads:** the [`MultiAdapter`](https://etherscan.io/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE) (live: `Gateway 0x19a5…3172 .adapter()`) was read on Ethereum for each remote Centrifuge ID and the **JAAA pool specifically** — `adapters(centrifugeId, 281474976710663, i)`, `quorum`, `threshold` — at the snapshot block.
   - **Adapter identity** was taken from verified source, not from the address alone:
     - [`0xD517…0295`](https://etherscan.io/address/0xD517BC7ba17271a8D87BE7355B2523bF5c750295) is `LayerZeroAdapter`.
     - [`0x34e9…6484`](https://etherscan.io/address/0x34e904237341C3de02D4447C3fF0ca8880ca6484) is **`AxelarAdapter`** (`axelarGateway()` / `axelarGasService()`).
@@ -370,7 +402,7 @@ USDC in the JAAA PoolEscrow can leave outside approved redeem batches, via manag
     - Optional, 2-of-3: P2P, Horizen [`0x3802…F20D`](https://etherscan.io/address/0x380275805876Ff19055EA900CDb2B46a94ecF20D) and LayerZero Labs [`0x589d…236b`](https://etherscan.io/address/0x589dEDbD617e0CBcB916A9223F4d1300c294236b).
     - This is still a 4-of-5 effective quorum.
 
-- **Axelar (new named dependency).** On JAAA's four highest-supply remote chains (Base, Arbitrum, Avalanche, BNB) the second attestation comes from Axelar's proof-of-stake validator set, not from Chainlink. Chainlink CCIP remains a live dependency in parallel — Monad holds real JAAA supply behind a LayerZero + CCIP pair. The Ethereum [`AxelarGateway 0x4F44…56A5`](https://etherscan.io/address/0x4F4495243837681061C4743b74B3eEdf548D56A5) is an upgradeable proxy (`implementation() = 0x99B5…4098`) whose `governance()` is [`0x7Acb…2525`](https://etherscan.io/address/0x7Acbae6CBa67d78AAf69e47000884aE00F9B2525) and whose message authentication is delegated to `authModule() = AxelarAuthWeighted` [`0xE3B8…8AD0`](https://etherscan.io/address/0xE3B83f79Fbf01B25659f8A814945aB82186A8AD0). Unlike LayerZero there is no per-integration verifier set to inspect — the trust anchor is Axelar's stake-weighted operator quorum ([Axelarscan](https://axelarscan.io/validators) listed 49 bonded validators of 151 registered at this check). Centrifuge's 2-of-2 quorum is what keeps an Axelar compromise alone from forging a JAAA mint.
+- **Axelar (new named dependency).** On routes into Ethereum from Base, Arbitrum, Avalanche and BNB, Axelar's proof-of-stake validator set provides the second attestation. Chainlink CCIP remains a live dependency in parallel — Monad holds real JAAA supply behind a LayerZero + CCIP pair. The Ethereum [`AxelarGateway 0x4F44…56A5`](https://etherscan.io/address/0x4F4495243837681061C4743b74B3eEdf548D56A5) is an upgradeable proxy (`implementation() = 0x99B5…4098`) whose `governance()` is [`0x7Acb…2525`](https://etherscan.io/address/0x7Acbae6CBa67d78AAf69e47000884aE00F9B2525) and whose message authentication is delegated to `authModule() = AxelarAuthWeighted` [`0xE3B8…8AD0`](https://etherscan.io/address/0xE3B83f79Fbf01B25659f8A814945aB82186A8AD0). Unlike LayerZero there is no per-integration verifier set to inspect — the trust anchor is Axelar's stake-weighted operator quorum ([Axelarscan](https://axelarscan.io/validators) listed 49 bonded validators of 151 registered at this check). Centrifuge's 2-of-2 quorum is what keeps an Axelar compromise alone from forging a JAAA mint.
 - **Pool-manager control over the bridge quorum.** The 2-of-2 quorum is a pool-scoped setting, not a governance-locked one. `Hub.setAdapters` checks only `_isManager(poolId)`, and `MultiAdapter.setAdapters` accepts any adapter addresses with any `threshold ≤ quorum`. There is no adapter allowlist and no timelock (verified in [Hub](https://etherscan.io/address/0xA4A7Bb3831958463b3FE3E27A6a160F764341953#code) and [MultiAdapter](https://etherscan.io/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE#code) source). The Fordefi manager exercised this power on 2026-08-13, 2026-09-17 and 2026-09-30, as shown above.
   - **Consequence:** a compromised manager could install its own adapter at 1 / 1 on any JAAA route and forge inbound messages for the pool. This is an additional route to the manager's existing unbounded issuance power, not a new principal.
   - **Effective bridge security:** for JAAA it is therefore *min(LayerZero + Axelar/CCIP quorum, Fordefi MPC)*.
@@ -401,10 +433,10 @@ USDC in the JAAA PoolEscrow can leave outside approved redeem batches, via manag
 
 The most consequential signals for JAAA risk are (a) governance Safe actions, (b) the daily NAV push and pool-manager state, and (c) protocol-wide pause/upgrade state. Monitor at least daily for items 1–3; weekly for 4–5.
 
-1. **NAV freshness** — call `AsyncRequestManager.priceLastUpdated(vault)` on [`0xF48256AbDDf96EcDDc4B3DbD23E8C1921f9761Ae`](https://etherscan.io/address/0xF48256AbDDf96EcDDc4B3DbD23E8C1921f9761Ae) with the JAAA AsyncVault address. `priceLastUpdated` stores the push's `computedAt`, not the push time.
+1. **NAV freshness** — Track the Ethereum Spoke's [`markersPricePoolPerShare(poolId, scId)`](https://etherscan.io/address/0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB#readContract) and use its first return value as the timestamp of the share price consumed on Ethereum. Track Hub publications separately through `ShareClassManager.UpdatePricePoolPerShare` to distinguish a late publication from propagation delay. The vault's `priceLastUpdated` can mask share-price staleness because it uses the newer of the share and asset markers.
    - **Observed ages:** at push time, ages were 7.7–32.2h on Tuesday–Friday and 67–73h on Mondays.
-   - **Freshness breaches:** **treat price age > 96 hours as a freshness breach.** In the 2026-08-07 → 2026-10-26 window this occurred once: the Labor Day gap, when age reached 97.8h at the 2026-09-08 push and was >96h for ~1.8h beforehand. With no published fund calendar, a holiday is not a pre-cleared exception; confirm each breach with Anemoy.
-   - **Missed pushes:** alert if two consecutive weekdays pass without an `updateSharePrice` push. Intraday push times vary (two weekday pushes landed after 18:00 UTC), and one Monday (2026-10-12) had no push because its price arrived on the preceding Sunday.
+   - **Freshness breaches:** Alert at **price age >96h** and record when the price becomes fresh again. The August 7–October 26 **Hub** history has three intervals above 96h: [August 18](https://etherscan.io/tx/0x9327dad2197c8c5d19b6b86d221b410a0f8333b9924f455d73ca3ddcf2824cd8) (16m 35s), [September 7–9](https://etherscan.io/tx/0x535b58b84c2abcae27b18408e51f64f9d2a24bbb9ab5fadbac9527d63239ef2e) (35h 39m 46s), and [October 26](https://etherscan.io/tx/0x3ac515780b253411fe2519082a81d06251708b1993bf401374db46a49dd74b43) (46m 23s), all UTC. The September 8 publication remained stale on arrival. This history met both frequency and duration conditions in the report's reassessment trigger. Measure vault-side intervals from Spoke markers.
+   - **Missed pushes:** Alert if two consecutive weekdays pass without a Hub price update. Intraday publication times vary. The Sunday October 11 push published the prior Friday's price.
    - **Non-standard timestamps:** flag any `computedAt` that is not 12:00 UTC (three occurrences, all ~23:00 UTC). Compare `convertToAssets(vault, 1e6)` against rwa.xyz NAV daily; divergence > 0.5% warrants investigation. Also alert on any single push moving the price by > 0.25%. The largest move from 2026-08-07 to 2026-10-26 was −0.068%.
 
 2. **JAAA share supply vs. PoolEscrow + fund NAV** — `IERC20(JAAA).totalSupply()` should track Anemoy's published fund NAV (offchain). PoolEscrow USDC balance [`0x040170aA9AAa916c2e8135777a31f17C440BA52a`](https://etherscan.io/address/0x040170aA9AAa916c2e8135777a31f17C440BA52a) ≠ total backing — it is operational float only. Sudden unexplained supply changes (no corresponding `requestDeposit`/`requestRedeem` activity) are a critical red flag.
@@ -516,7 +548,7 @@ Parallel deRWA wrapper pool (poolId 281474976710659):
 
 ### Appendix: Investor Deposit Flow (ERC-7540 async)
 
-The deposit path is **two-phase**: (1) the investor locks the subscription stablecoin (USDC / AUSD / USDT) into PoolEscrow and registers a pending request, (2) on the next batch, the sole Fordefi Hub manager sets a price and approves/issues against that price. Steps 1–3 are user-initiated; steps 4–7 are pool-manager-initiated; step 8 is again user-initiated. On Ethereum, Hub→Spoke calls execute synchronously. On non-Hub chains, the leg is bridged through the verified **2-of-2** MultiAdapter configuration (LayerZero V2 + Axelar or Chainlink CCIP, depending on the chain).
+The deposit path is **two-phase**: (1) the investor locks the subscription stablecoin (USDC / AUSD / USDT) into PoolEscrow and registers a pending request, (2) on the next batch, the sole Fordefi Hub manager sets a price and approves/issues against that price. Steps 1–3 are user-initiated; steps 4–7 are pool-manager-initiated; step 8 is again user-initiated. On Ethereum, Hub→Spoke calls execute synchronously. On non-Hub chains, the leg is bridged through the configured cross-chain adapters. This snapshot verifies the **2-of-2** MultiAdapter configuration for inbound messages to Ethereum.
 
 ```
 INVESTOR DEPOSIT — ERC-7540 ASYNC FLOW (JAAA on Ethereum)
@@ -561,7 +593,7 @@ INVESTOR DEPOSIT — ERC-7540 ASYNC FLOW (JAAA on Ethereum)
 │  → MessageDispatcher 0xf837…30B27 .sendNotifyPricePoolPerShare           │
 │      • chainId == localCentrifugeId  → SYNCHRONOUS:                     │
 │           Spoke 0xEC35…525aB .updatePricePoolPerShare(...)              │
-│           → AsyncRequestManager.priceLastUpdated set                    │
+│           → Spoke share-price marker updated                          │
 │           → convertToAssets() now returns new NAV immediately           │
 │      • else → async cross-chain adapter                                 │
 ╰──────────────────────────────────────────────────────────────────────────╯
@@ -661,19 +693,19 @@ Centrifuge JAAA remains more concentrated than the NYSE ETF: 36 positions, a 5.2
 - **Heavy and ongoing audit cadence:** 30+ V3 engagements in ~20 months from Cantina/Spearbit, yAudit/Electisec, Sherlock, BurraSec, xmxanuel, Recon and Certora formal verification, plus a Sherlock public contest — far above the median for tokenized-RWA protocols. Active Cantina bug bounty with $250k Critical payout.
 - **Institutional-grade offchain stack:** Janus Henderson (subadvisor), Anemoy (BVI-regulated manager), J.P. Morgan (custodian/traditional broker), Trident Trust (administrator), MHA Cayman (auditor), and Circle (crypto custody).
 - **Best-in-class collateral class for tokenized RWA:** AAA-rated floating-rate CLO tranches — top of the credit stack, low historical loss rates, large institutional secondary market.
-- **Material onchain protection:** 48h Root timelock, Guardian pause (no delay), a single live 4-of-9 ProtocolAdminSafe (the legacy V3.0 4-of-8 path is `Deny`'d on Root at block 24376326), and a **2-of-2 MultiAdapter cross-chain quorum on every configured JAAA route**. LayerZero V2 is paired with Axelar on Base/Arbitrum/Avalanche/BNB and with Chainlink CCIP on Monad/Pharos/X Layer/Arc. The quorum is pool-manager-configurable (see Key Risks).
-- **Independent third-party attestation:** [Chronicle Labs publishes a Proof-of-Asset / Proof-of-Holdings dashboard for JAAA](https://chroniclelabs.org/dashboard/proofofasset/janus-henderson-anemoy-aaa-clo-fund), giving an out-of-band cryptographic attestation of NAV and underlying holdings — uncommon for tokenized RWA funds and meaningfully strengthens Provability.
+- **Material onchain protection:** 48h Root timelock, Guardian pause (no delay), a single live 4-of-9 ProtocolAdminSafe (the legacy V3.0 4-of-8 path is `Deny`'d on Root at block 24376326), and a **2-of-2 MultiAdapter quorum on all eight configured inbound routes to Ethereum**. LayerZero V2 is paired with Axelar on Base/Arbitrum/Avalanche/BNB and with Chainlink CCIP on Monad/Pharos/X Layer/Arc. The quorum is pool-manager-configurable (see Key Risks).
+- **Fund-data publication:** The dated pool holdings and administrator NAV provide visibility into the offchain book. [Chronicle's dashboard](https://chroniclelabs.org/dashboard/proof-of-asset/janus-henderson-anemoy-aaa-clo-fund) publishes technically checked third-party data for comparison.
 - **Significant institutional adoption:** Grove ($1B initial seed), Aave Horizon (~$100M in first week), Falcon Finance, 3F/Morpho — demonstrates real demand and provides secondary liquidity routes via the deJAAA wrapper.
 
 ### Key Risks
 
 - **The sole Fordefi pool manager has unbounded NAV-push authority.** It can set NAV to any value and add another Hub manager without an onchain bound or timelock. Removing the former Safe reduced independent compromise paths because the old authorities were parallel, but the remaining MPC threshold is not independently visible onchain.
-- **NAV is admin-pushed, not onchain-derived, and the planned guardrails are not yet active for JAAA.** Underlying CLOs are offchain. Chronicle improves transparency, and Morpho uses Chronicle's attested feed, but neither bounds the canonical JAAA Hub price at the protocol contract level. Centrifuge v3.3's `StdHubPolicy` (price drift/jump bounds, timelocked out-of-policy actions with sentinel veto) shipped on 2026-09-29. It is opt-in and not installed for JAAA on the live Hub.
+- **NAV is admin-pushed, not onchain-derived, and the planned guardrails are not yet active for JAAA.** Underlying CLOs are offchain. Chronicle improves transparency, and Morpho uses Chronicle's published feed, but neither bounds the canonical JAAA Hub price at the protocol contract level. Centrifuge v3.3's `StdHubPolicy` (price drift/jump bounds, timelocked out-of-policy actions with sentinel veto) shipped on 2026-09-29. It is opt-in and not installed for JAAA on the live Hub.
 - **Mint-without-backing is technically possible through multiple routes.** Root, Spoke, and BalanceSheet are direct token wards; Fordefi can issue through Hub, and three unrestricted BalanceSheet managers (two Safes, one EOA) can call its pool-scoped issuance route. The same three managers can also force-transfer any holder's JAAA via `transferSharesFrom`.
 - **PoolEscrow float can be withdrawn outside redemptions.** Unrestricted BalanceSheet managers can call `BalanceSheet.withdraw` to any receiver. `TransferOnly` mode bypasses escrow reservations, and a simulation swept the full 3,718,009.78 USDC at the snapshot block. Fordefi can appoint new BalanceSheet managers via `Hub.updateBalanceSheetManager` with no timelock.
 - **Pool manager controls the bridge quorum.** `Hub.setAdapters` lets the Fordefi manager replace any JAAA route's adapter set with arbitrary addresses and any threshold, without a timelock. The 2-of-2 LayerZero + Axelar/CCIP quorum is therefore no stronger than the manager key.
 - **Opaque escrow EOAs for non-Centrifuge chains.** ~83.5M Ethereum JAAA (~31% of Ethereum supply) sits in two EOAs whose balances match the Stellar (labelled escrow) and Solana supplies. Any backing relationship is inferred, and their control and the Solana mechanism are not publicly attested.
-- **Highly concentrated holder base.** rwa.xyz reports 33 holders and ~$582.86M asset value. One `ALMProxy` holds ~46% of Ethereum supply. A single institutional redemption can still exceed onchain float and force delayed fulfilment or offchain CLO sales.
+- **Highly concentrated holder base.** rwa.xyz reports 33 holders and ~$582.86M asset value. Grove's ALMProxy held 45.9% of Ethereum supply at the snapshot. A single institutional redemption can still exceed onchain float and force delayed fulfilment or offchain CLO sales.
 - **Multiple offchain trust principals — with a Trident dual-role concentration.** Failure or adversarial action by Anemoy, Janus Henderson, J.P. Morgan, Trident Trust, or the BVI regulatory environment is existential for holders. Trident remains both fund administrator and KYC/AML provider.
 - **Continuous code change.** V3.1 went live in Feb 2026. V3.2 (Jul 2026) and V3.3 (Sep 2026) are released but not yet activated for JAAA, so a substantial migration (Spoke split, BalanceSheet removal, `ShareTokenRegistrar` re-warding the token) is still ahead.
 - **Pool manager signer identities not publicly disclosed.** Standard for institutional-RWA, but reduces verifiability of "who can move my money."
@@ -693,9 +725,11 @@ Centrifuge JAAA remains more concentrated than the NYSE ETF: 36 positions, a 5.2
 
 ### Critical Risk Gates
 
+- [x] **Unverified contract source** — PASS. The [source-verification table](#assessed-ethereum-contract-source) links verified explorer source for the assessed Ethereum JAAA contracts, distinguishes full and partial matches, and records the active Safe proxies' verified singleton.
+
 - [x] **No audit** — PASS → not triggered (30+ audits from multiple top firms).
-- [x] **Unverifiable reserves** — PASS → not triggered. Reserves are offchain but verifiable through a chain of regulated attestation.
-- [x] **Total centralization** — PASS → not triggered. Root remains controlled by a 4-of-9 ProtocolAdminSafe behind a 48h timelock + Guardian pause. JAAA's sole Hub manager is a high-threshold Fordefi MPC per Centrifuge's attestation, not an asserted single-key wallet. The opaque policy and unbounded pool powers remain reflected in Governance and Programmability scores.
+- [x] **Unverifiable reserves** — PASS. The [issuer factsheet](https://gateway.pinata.cloud/ipfs/QmcWwvqnoUkH1bMYktnMdEywmUkUeK3PPex2i763zVNUmm), [dated holdings disclosure](https://ipfs.centrifuge.io/ipfs/bafkreihnac3pa5qpp2f2xfdpd5qp2xxmdimajkvkduokn6ue7bmacufq5m), and fund-admin NAV provide a transparent offchain reporting path with named custody, administration and audit providers. A signed custody statement and a same-date reconciliation of assets, liabilities and share supply were unavailable for this review.
+- [x] **Total centralization** — PASS at the protocol level. Root's live admin path uses a 4-of-9 Safe. The single registered JAAA Hub manager uses a multiparty Fordefi policy according to Centrifuge. Its threshold is unverified onchain. The direct BalanceSheet EOA and 2-of-7 Safe have powerful pool-scoped roles that increase the Governance score.
 
 ### Category Scores
 
@@ -727,32 +761,32 @@ Centrifuge JAAA remains more concentrated than the NYSE ETF: 36 positions, a 5.2
 
 - One live ProtocolAdminSafe (4-of-9) behind a 48h Root timelock + Guardian Zodiac delay (docs cite ~24h, not verified onchain). V3.0 Guardian denied on Root at block 24376326 — no dual-Safe issue.
 - Pool Manager (Hub-level) has **one registered principal**: Fordefi multiuser MPC `0x7bf090b9…`, treated as multi-party threshold control per Centrifuge's attestation. Removing the former 3-of-8 Safe reduced parallel attack paths but also removed independently verifiable onchain threshold/redundancy.
-- Privileged roles (mint, freeze, force-cancel, recover) exist but are gated through the timelocked Root or the pool manager. Critical actions (Root upgrade) are timelocked; routine actions (price push) are not.
+- The 48h Root delay applies to protocol-level administration. The JAAA Hub manager can appoint BalanceSheet managers, change allowlist settings and replace bridge adapters and thresholds immediately. An EOA and two Safes have unrestricted BalanceSheet roles, including share issuance and authority over settlement float.
 
-→ **Subcategory A: 3.0** — the 4-of-9 protocol governance and 48h Root delay are unchanged. The manager removal is directionally positive on compromise-path count, but not enough to lower Governance below 3.0: the sole manager's threshold is still offchain-attested, and its price, batch, allowlist, and manager-delegation actions remain untimelocked.
+→ **Subcategory A: 4.0** — Pool-level managers can change JAAA configuration and control funds without a timelock. The EOA and 2-of-7 Safe fit the weaker-controls end of the rubric. The 4-of-9 Safe and Root timelock provide stronger controls for protocol-level administration.
 
 **Subcategory B: Programmability**
 
 - **NAV/price is admin-controlled with no contract-level bounds.** The sole Fordefi manager can set JAAA NAV to any value. `ShareClassManager.updateSharePrice` checks only share-class existence and `computedAt <= block.timestamp`; there is no upper bound, deviation cap, per-epoch limit, or timelock.
-- **Transparency layer exists:** [Chronicle Labs publishes a Proof-of-Asset / Proof-of-Holdings dashboard for JAAA](https://chroniclelabs.org/dashboard/proofofasset/janus-henderson-anemoy-aaa-clo-fund) with independent attestation of NAV and holdings. Chronicle does not gate the price push, but a drift between the published onchain price and Chronicle's attested NAV would be detectable.
+- **Price comparison:** Fund-admin NAV and [Chronicle's published fund data](https://chroniclelabs.org/dashboard/proof-of-asset/janus-henderson-anemoy-aaa-clo-fund) provide visibility into the valuation. The manager's Hub update remains unconstrained by these publications.
 - **Released but inactive guardrails:** the previously announced pool-management timelock, price circuit breaker and volume-based circuit breaker shipped in [v3.3.0](https://github.com/centrifuge/protocol/releases/tag/v3.3.0) on 2026-09-29 as `StdHubPolicy` + `Supervisor` + `BridgeCircuitBreaker`. They are opt-in per pool and **not active for JAAA**: the live Hub has no policy hook, and Fordefi still calls `updateSharePrice` directly. The Reassessment Triggers section captures the conditions for re-scoring.
 - **Bridge quorum is manager-configurable:** `Hub.setAdapters` lets the pool manager replace JAAA's adapter set and threshold without a timelock.
 - Issuance/redemption is async — the pool manager approves batches at prices the manager itself sets (`approveDeposits/approveRedeems → issueShares/revokeShares`), not fully programmatic.
 - Onchain accounting layer (BalanceSheet) is programmatic; underlying valuation is not. JAAA is not routed through the V3.2 SimplePriceManager / NAVManager (`navHook(poolId) = 0x0`), so the only price input is the manager push.
 - No transparency on parameter changes beyond raw onchain events; no public preview/queue of price updates before they land.
 
-→ **Subcategory B: 3.5** (unchanged; v3.3 guardrails are not live for JAAA) — the *rate-setting operation* is admin-controlled with no programmatic guardrails (row-5 territory on the "admin-controlled rate" axis), but Chronicle's independent NAV/holdings attestation softens the "no transparency" side of the rubric — there is now an external observer publishing what the NAV *should* be.
+→ **Subcategory B: 3.5** — Issuance and redemption use programmatic accounting and cash flows after batch approval. NAV calculation is offchain, and the manager sets the canonical price without bounds. Issuer reporting provides visibility into the fund valuation.
 
 **Subcategory C: External Dependencies**
 
-- **Cross-chain:** **2-of-2 MultiAdapter quorum on every configured JAAA route.** LayerZero V2 is paired with **Axelar** on Base, Arbitrum, Avalanche and BNB, and with Chainlink CCIP on Monad, Pharos, X Layer and Arc. The LayerZero leg uses 15 confirmations and a 4-of-5 effective DVN quorum on every route. X Layer and Arc ran LayerZero-only at 1 / 1 until 2026-09-30. Because the pool manager can reconfigure adapters (see Programmability), the quorum's protection is bounded by the manager key.
+- **Cross-chain:** **2-of-2 MultiAdapter quorum on all eight configured inbound routes to Ethereum.** LayerZero V2 is paired with **Axelar** on Base, Arbitrum, Avalanche and BNB, and with Chainlink CCIP on Monad, Pharos, X Layer and Arc. The LayerZero leg uses 15 confirmations and a 4-of-5 effective DVN quorum on those inbound routes. X Layer and Arc ran LayerZero-only at 1 / 1 until 2026-09-30. Because the pool manager can reconfigure adapters (see Programmability), the quorum's protection is bounded by the manager key.
 - **Non-Centrifuge chains:** Ethereum EOAs hold JAAA balances matching the Stellar (~4.86M, labelled escrow) and Solana (~78.66M, unlabelled) supplies. A backing relationship is inferred, not disclosed, and control of the EOAs is not publicly attested.
 - **Stablecoin settlement:** USDC, AUSD and USDT are accepted subscription / redemption assets (current pool metadata).
 - **Offchain stack:** Janus Henderson sub-advisor, Anemoy issuer, J.P. Morgan custody/brokerage, Trident Trust admin+KYC (dual role), and MHA Cayman audit.
 
-→ **Subcategory C: 2.5** — 2-of-2 cross-chain quorums with top-tier providers on every configured route, plus multi-stablecoin settlement, keep onchain-dependency concentration moderate. The score is held above 2.0 by three factors: the Trident Trust dual-role concentration (see Provability), the opaque Solana/Stellar-matching EOAs (inferred backing), and the fact that bridge security is ultimately bounded by the pool manager's adapter-setting power, which Governance and Programmability already penalize.
+→ **Subcategory C: 2.5** — 2-of-2 cross-chain quorums with established providers on the Ethereum receive side, plus multi-stablecoin settlement, keep onchain-dependency concentration moderate. The score is held above 2.0 by three factors: the Trident Trust dual-role concentration (see Provability), the opaque Solana/Stellar-matching EOAs (inferred backing), and the fact that bridge security is ultimately bounded by the pool manager's adapter-setting power, which Governance and Programmability already penalize.
 
-**Centralization Score = (3.0 + 3.5 + 2.5) / 3 ≈ 3.00**
+**Centralization Score = (4.0 + 3.5 + 2.5) / 3 ≈ 3.33**
 
 #### Category 3: Funds Management (Weight: 30%)
 
@@ -768,23 +802,23 @@ Centrifuge JAAA remains more concentrated than the NYSE ETF: 36 positions, a 5.2
 **Subcategory B: Provability**
 
 - Reserves are **primarily offchain**. Onchain Tools verify only that the pool manager has pushed a price, not that the price reflects true NAV.
-- Reporting: Trident Trust Cayman computes NAV **daily** and the pool manager pushes it through `Hub.updateSharePrice`. The public dynamic metadata lists 36 CLO positions totaling ~$577.33M (priced 2026-09-22), while rwa.xyz reports ~$582.86M total asset value. Chronicle supplies an independent attestation view, but does not gate the direct Hub update.
-- **Independent third-party attestation:** [Chronicle Labs publishes a Proof-of-Asset / Proof-of-Holdings dashboard for JAAA](https://chroniclelabs.org/dashboard/proofofasset/janus-henderson-anemoy-aaa-clo-fund) with cryptographic attestation of NAV and holdings, sourced with direct access to the fund administrator. This is a meaningful improvement over typical TradFi-RWA pattern, where the only verification is the administrator's own publication.
-- Verification: regulated administrator + auditor + Chronicle independent attestation.
+- Reporting: Trident Trust Cayman computes NAV daily and the pool manager publishes it through the Hub. September 22 pool metadata lists 36 CLO positions totaling ~$577.33M in invested assets. rwa.xyz reports ~$582.86M of asset value on October 26. The holdings list excludes cash and uses a different valuation date.
+- [Chronicle](https://chroniclelabs.org/dashboard/proof-of-asset/janus-henderson-anemoy-aaa-clo-fund#disclaimer) technically checks third-party data and disclaims auditing or attesting to the underlying assets.
+- Verification relies on published holdings, administrator-calculated NAV and named fund service providers. A same-date custody-to-share reconciliation was unavailable for this review.
 
-→ **Subcategory B: 2.5** — Chronicle's independent onchain attestation moves this above row-3 ("manual reporting by admins") toward row 2 ("third-party attestation; trusted custodian"). The remaining gap to a clean 2 is that Chronicle's attestation is informational — it doesn't gate the actual onchain price push.
+→ **Subcategory B: 3.0** — Admin-published NAV and position-level disclosure give visibility into a primarily offchain portfolio. The evidence fits row 3. Chronicle's technical checks do not establish independent verification of custody.
 
-**Funds Management Score = (3.0 + 2.5) / 2 = 2.75**
+**Funds Management Score = (3.0 + 3.0) / 2 = 3.00**
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
 - **Direct redemption:** Daily through Anemoy, NAV-based, stablecoin-settled. Async — T+0 (10:00 ET cutoff) or T+1 (15:00 ET cutoff) per current metadata; full settlement subject to fund-level liquidity.
-- **Liquidity depth:** Aave Horizon position-unwind, Falcon Finance, 3F/Morpho provide secondary exit routes.
-- **Large holder impact:** With 33 holders, ~$582.86M asset value and one `ALMProxy` holding ~46% of Ethereum supply, a $50M+ redemption remains plausible and can exceed onchain settlement float.
-- **Stress behavior:** Untested through any market dislocation since launch (May 2025). AAA CLOs would historically widen but remain saleable in stress.
-- Best fit: row 3 ("Market-based or short queues; >$1M, 1-3% slippage; 3-7 days for full exit") with a yield-bearing-asset exception (longer exit times acceptable).
+- **Observed primary exit:** Centrifuge confirmed [93 redemptions totaling $717.3M](https://governance.aave.com/t/risk-stewards-jaaa-reserve-parameter-update-on-aave-v3-horizon-2026-10-15/25854) from October 10, 2025 through October 5, 2026. Of those, 63 settled T+0, 28 T+1, and two T+2. The largest was $326.9M (43.9% of fund AUM), settled T+2.
+- **Large holder impact:** The largest documented exit was paid in two business days. Grove's concentration and the limited cash held in PoolEscrow still leave large exits dependent on fund-level liquidity.
+- **Secondary depth and stress:** Executable JAAA exit depth, stressed slippage and settlement times during a prolonged CLO-market dislocation remain unverified.
+- The documented settlement times and direct redemption fit the row-2 exit criteria. Unverified secondary market depth and stressed exit capacity warrant an intermediate score.
 
-**Score: 3.0** — adequate for normal flows; concentration and untested stress behavior keep it from a 2.
+**Score: 2.5** — Strong observed redemption throughput with remaining uncertainty about stressed exits.
 
 #### Category 5: Operational Risk (Weight: 5%)
 
@@ -802,18 +836,18 @@ Centrifuge JAAA remains more concentrated than the NYSE ETF: 36 positions, a 5.2
 | Category | Score | Weight | Weighted |
 |----------|-------|--------|----------|
 | Audits & Historical | 1.75 | 20% | 0.35 |
-| Centralization & Control | 3.00 | 30% | 0.90 |
-| Funds Management | 2.75 | 30% | 0.825 |
-| Liquidity Risk | 3.0 | 15% | 0.45 |
+| Centralization & Control | 3.33 | 30% | 1.00 |
+| Funds Management | 3.00 | 30% | 0.90 |
+| Liquidity Risk | 2.5 | 15% | 0.375 |
 | Operational Risk | 1.5 | 5% | 0.075 |
-| **Final Score** | | | **2.60/5.0** |
+| **Final Score** | | | **2.70/5.0** |
 
 **Optional Modifiers:**
 
 - Protocol live >2 years with no incidents: **not eligible** (V3 is ~15 months old).
 - TVL maintained >$500M for >1 year: **not demonstrated** at the JAAA level (asset value fell to ~$437.9M in May 2026; currently ~$582.86M). No modifier applied.
 
-**Final Score: 2.60/5.0** — unchanged. The October 26, 2026 refresh focused on oracle/NAV. Centrifuge shipped the planned pool-management guardrails in v3.3.0 (`StdHubPolicy` price drift/jump bounds, timelocked out-of-policy actions with sentinel veto, `BridgeCircuitBreaker`), but they are opt-in and **not installed for JAAA**. The sole Fordefi MPC still pushes an unbounded canonical NAV directly to the V3.1 Hub. The observed NAV path is stable: 56 pushes, largest move −0.068%. The one freshness breach was a 97.8h-old price after Labor Day. Every configured cross-chain route is now 2-of-2. The newly documented powers do not change the score-driving concern, because they extend powers already penalized: the manager can reset adapter sets, BalanceSheet managers can force-transfer and withdraw PoolEscrow float, Fordefi can appoint such managers, and Solana/Stellar-matching balances sit in EOAs. Activating v3.3's policy for JAAA with meaningful deviation bounds is the clearest path to a lower Programmability score.
+**Final Score: 2.70/5.0** — The weighting uses the unrounded Centralization & Control score (10/3). Governance is 4.0 for immediate pool-level authority and Provability is 3.0 for the limits of offchain reporting. The settlement record supports Liquidity 2.5. The live V3.1 Hub used manager-pushed NAV, its 56 updates included three intervals above 96 hours of age, and the v3.3 guardrails were inactive.
 
 ### Risk Tier
 
@@ -824,6 +858,7 @@ Centrifuge JAAA remains more concentrated than the NYSE ETF: 36 positions, a 5.2
 | **2.50–3.49** | **Medium Risk** | Approved with enhanced monitoring |
 | **3.50–4.49** | **Elevated Risk** | Limited approval, strict limits |
 | **4.50–5.00** | **High Risk** | Not recommended |
+| **N/A** | **Not Rated** | Terminal — do not use (exploited or wound down) |
 
 **Final Risk Tier: Medium Risk**
 
@@ -832,12 +867,12 @@ Centrifuge JAAA remains more concentrated than the NYSE ETF: 36 positions, a 5.2
 ## Reassessment Triggers
 
 - **Time-based:** Reassess in **6 months**, or earlier on any subsequent V3.x major release or JAAA migration.
-- **TVL-based:** Reassess if aggregate JAAA NAV moves by **±30%** within a 30-day window, or if Centrifuge protocol TVL drops below $500M.
+- **AUM-based:** Reassess if reported JAAA fund AUM changes by **30% or more** within 30 days. Use the same source and reporting basis for both observations.
 - **Governance:** Reassess on any new `Rely` on Root (new admin principal), any change to the current ProtocolAdminSafe threshold/signer set, or any `UpdateManager` event on the current HubRegistry [`0x19f46…ADE93`](https://etherscan.io/address/0x19f46D8130e610C6C0f0116EA40Fb781dEFaDE93) for poolId `281474976710663` (add/remove of a JAAA Pool Manager — Safe or MPC wallet).
 - **Pricing:** Reassess if the JAAA pool migrates to V3.2's onchain `NAVManager`/`PriceManager`, if any single share-price push moves NAV by > 0.25%, or if price age exceeds 96 hours more than once in a 90-day window or for longer than 24 hours.
 - **Onchain guardrails activated:** Reassess (Programmability, Governance, External Dependencies) when JAAA migrates to v3.3 and installs `StdHubPolicy` + `Supervisor` (and `BridgeCircuitBreaker`). Before re-scoring, verify the configured share-price drift/jump thresholds, the timelock length, the sentinel set, and that `setAdapters` / manager changes are classified out-of-policy. This is a material score-reducer only if the bounds are tight relative to daily NAV moves (≤ ~0.07% observed).
 - **Cross-chain adapter set changes:** Reassess if the active MultiAdapter quorum changes (e.g., an Axelar, Chainlink CCIP or LayerZero V2 adapter is added/removed for the JAAA pool), if `quorum()` is lowered on any supply-carrying destination, or if a `SetAdapters` event fires for poolId `281474976710663`. Reassess if any JAAA route returns to a single adapter or a threshold below 2, or if X Layer (13) or Arc (14) supply becomes material.
-- **Counterparty:** Reassess on any material change to Anemoy, Janus Henderson sub-advisory, J.P. Morgan custody/brokerage, Trident Trust administration (admin or KYC role), Chronicle Labs attestation availability, or MHA Cayman audit relationships.
+- **Counterparty:** Reassess on any material change to Anemoy, Janus Henderson sub-advisory, J.P. Morgan custody/brokerage, Trident Trust administration (admin or KYC role), Chronicle Labs data availability, or MHA Cayman audit relationships.
 - **Escrow / non-Centrifuge chains:** Reassess if the Solana or Stellar escrow balances diverge from the reported supply on those chains, or when Anemoy/Centrifuge disclose the Solana mechanism and escrow key control.
 - **Incident-based:** Reassess after any Centrifuge protocol exploit, any pause event, any token recovery action via `TokenRecoverer`, or any depeg / NAV-discontinuity > 1%.
 
@@ -848,4 +883,4 @@ Centrifuge JAAA remains more concentrated than the NYSE ETF: 36 positions, a 5.2
 | [May 28, 2026](https://github.com/yearn/risk-score/pull/173) | 2.60 | Initial assessment |
 | [July 14, 2026](https://github.com/yearn/risk-score/pull/320) | 2.60 | Refreshed management, TVL/AUM, holdings, custody, mint authority, related contracts, and cross-chain configuration; score unchanged |
 | [August 20, 2026](https://github.com/yearn/risk-score/pull/418) | 2.60 | Corrected the MultiAdapter second leg from Chainlink CCIP to Axelar on Base/Arbitrum/Avalanche/BNB (adapter identity read from verified source); documented the inactive X Layer quorum-1 configuration; re-verified the LayerZero DVN set across all ten inbound routes; score unchanged |
-| [October 26, 2026](https://github.com/yearn/risk-score/pull/554) | 2.60 | Oracle/NAV focus: v3.3.0 policy layer (price bounds, timelock, sentinel veto) released but not active for JAAA. Reviewed the NAV push series (max move −0.068%; one 97.8h freshness breach after Labor Day). X Layer and Arc routes raised to LayerZero + CCIP 2-of-2. Documented manager-controlled adapter sets, Fordefi's untimelocked BalanceSheet-manager appointment, the PoolEscrow withdrawal route (`TransferOnly` bypasses reservations), BalanceSheet force-transfer (three unrestricted managers vs restricted OnOfframpManager), and Solana/Stellar-matching EOAs (backing inferred). Refreshed supply, AUM, holdings, settlement terms and audits. DefiLlama protocol TVL is no longer tracked; score unchanged |
+| [October 26, 2026](https://github.com/yearn/risk-score/pull/554) | 2.70 | Three Hub freshness breaches, including ~35h 40m after Labor Day. Verified assessed contract source and 2-of-2 Ethereum receive settings. Raised Governance for untimelocked pool authority and Provability for the limits of offchain evidence. Lowered Liquidity after reviewing 93 issuer-confirmed settlements. |
