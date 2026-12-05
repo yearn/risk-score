@@ -856,6 +856,34 @@ def ondo_usdy_data() -> dict:
     }
 
 
+def yearn_ysybold_data() -> dict:
+    """Yearn ysyBOLD dependency data from risk assessment report (Dec 2026).
+
+    ysyBOLD stakes yBOLD, a Yearn V3 vault that deposits BOLD into the three
+    Liquity V2 Stability Pools. Liquidation collateral is sold for BOLD through
+    per-strategy auctions priced off Liquity's Chainlink-based feeds and settled
+    through CoW Protocol.
+    """
+    return {
+        "name": "Yearn (ysyBOLD)",
+        "chain": "ethereum",
+        "type": "yield_vault",
+        "address": "0x23346B04a7f55b8760E5860AA5A77383D63491cD",
+        "report": "reports/report/yearn-ysybold.md",
+        "collateral": [
+            {"asset": "BOLD", "address": "0x6440f144b7e50D6a8439336510312d2F54beB01D"},
+        ],
+        "yield_sources": [
+            {
+                "protocol": "liquity_v2",
+                "assets": ["BOLD"],
+                "label": "Liquity V2 Stability Pools (WETH / wstETH / rETH)",
+            },
+        ],
+        "infrastructure": ["Chainlink", "CoW Protocol"],
+    }
+
+
 def saturn_data() -> dict:
     """Saturn (USDat) dependency data from risk assessment report (May 2026)."""
     return {
@@ -955,6 +983,7 @@ def main():
     data["protocols"]["superstate_ustb"] = superstate_ustb_data()
     data["protocols"]["saturn"] = saturn_data()
     data["protocols"]["ondo_usdy"] = ondo_usdy_data()
+    data["protocols"]["yearn_ysybold"] = yearn_ysybold_data()
 
     # Write YAML
     with open(OUTPUT_PATH, "w") as f:
