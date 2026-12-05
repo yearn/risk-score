@@ -48,9 +48,14 @@ Assessment Date format:
         **Assessment Date:** February 8, 2026 (Updated: March 22, 2026)
     Do NOT stack multiple dates or add prose like "rechecked," "reassessed,"
     or "corrected" — collapse all prior updates into the single latest date.
-  - The reassessment-scan workflow parses every "Month Day, Year" date on this
-    line and uses the latest one to decide whether the report is stale, so the
-    appended date keeps the staleness clock honest.
+  - Scheduled reassessment covers yearn-*.md reports automatically and external
+    dependencies listed in reports/reassessment.json. When authoring or updating
+    an external report, add its slug if Yearn uses it or has approved an unfunded
+    integration; remove it when no qualifying Yearn use remains. Keep the list
+    sorted and unique and document the Yearn use in the report or PR.
+  - For eligible reports, reassessment-scan uses the latest date on this line
+    against its 60-day threshold. Other reports can still have manual time-based
+    or event-based review triggers; these do not imply scheduled GitHub issues.
 -->
 
 
@@ -467,6 +472,11 @@ Not Rated: for terminal reports (Status: HACKED / DEAD), set Final Score to
   Use exactly three columns: | Date | Score | Notes |. The Date cell is a
   hyperlink to the PR (e.g. `[July 13, 2026](https://github.com/.../pull/313)`).
   Do not add a separate PR column.
+
+  Keep Notes to at most three short sentences: the main changed facts, then
+  the category score changes (e.g. `Liquidity 2.5 → 3.0; Governance held`).
+  Put supporting detail, addresses, and evidence in the report body and the PR
+  description, not in this table.
 -->
 
 | Date | Score | Notes |
