@@ -32,7 +32,10 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   for the next reassessment rather than failing the review.
 - Required sections, critical gates, exception status, category scores, weighted
   total, and tier against the [template](../../../reports/TEMPLATE.md) and
-  [scoring framework](../../../reports/README.md).
+  [scoring framework](../../../reports/README.md). Check the Total
+  centralization gate and the Governance row against the weakest path,
+  including custody EOAs and zero-delay fund-moving powers, and against
+  scoring-rule commits made since the report's last history date.
 - Concrete monitoring addresses, getters, thresholds, and observable triggers.
 - Companion graph consistency with contracts, allocations, and mint authority;
   bridge-index completeness using the [bridge skill](../assessing-bridge-dependencies/SKILL.md).

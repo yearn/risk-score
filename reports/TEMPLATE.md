@@ -272,7 +272,7 @@ If ANY gate is triggered, the protocol automatically receives a score of **5** (
 - [ ] **Unverified contract source** - The assessed contract, or its implementation behind a proxy, is not source-verified on a public block explorer (bytecode cannot be independently reviewed)
 - [ ] **No audit** - Protocol has not been audited by reputable firms
 - [ ] **Unverifiable reserves** - Reserves cannot be verified onchain or through transparent attestation
-- [ ] **Total centralization** - Controlled by a single EOA with no multisig or governance
+- [ ] **Total centralization** - An EOA, or a multisig with fewer than 3 signers, holds a path to material loss: it can move deposited collateral or the main asset (including as the custody wallet that holds it), mint unbacked tokens, or set loss-causing parameters such as oracles, slippage, allowlists, or fees, or it can grant itself that power. An offchain MPC or TEE quorum that cannot be verified onchain counts as an EOA. A pause-only EOA does not trigger this gate. Apply it to the weakest path in Critical Permission Paths and Weakest Link, not only to the upgrade or admin root.
 
 **If ALL gates pass**, proceed to category scoring.
 
@@ -329,6 +329,7 @@ If ANY gate is triggered, the protocol automatically receives a score of **5** (
 
 - **Timelock** is measured on the path that can change the protocol - upgrades, role changes, and parameter authority - end-to-end from proposal to execution. A 48h delay clears the score-1 bar on its own; there is no extra credit above it.
 - Operational roles (moving funds between already-approved strategies, pausing, keeper calls such as rebase or harvest) are scored in **Subcategory B: Programmability** only when the bounded-role checks show their cumulative loss stays immaterial. Cumulative loss is immaterial only when code bounds it: a rate limit, cooldown, cumulative or per-period loss cap, or an oracle-based slippage reference the caller cannot set. Unbounded repeated calls are a material path. An EOA may hold a pause-only role without triggering the critical gate. Score this subcategory on the weakest path to a material loss (see Critical Permission Paths and Weakest Link): who can change the protocol itself, move deposited funds outside those constraints, set the constraints (slippage tolerance, swap or recipient allowlists, oracles, fees, strategy approvals), or cause material cumulative loss through repeated in-bounds calls. If an EOA or fewer than 3 signers hold such a path, apply the critical gate.
+- Score the row that matches the weakest path's holder and delay, not the upgrade path's. A 3-of-5 Safe with a zero-delay power to move deposits is row 4 even if upgrades sit behind a 48h timelock. Name that row in the justification.
 
 **Subcategory B: Programmability**
 

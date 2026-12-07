@@ -8,10 +8,14 @@ description: Focused procedure for refreshing existing risk reports by validatin
 ## Contents
 
 - [Check current state](#check-current-state)
+- [Rubric changes](#rubric-changes)
 - [Editing](#editing)
+- [Self-review](#self-review)
 
 Refresh `reports/report/<slug>.md` in place. Follow [AGENTS.md](../../../AGENTS.md).
-Re-derive static background or scores only when verified changes justify it.
+Re-derive static background only when verified changes justify it. Re-derive a
+score when verified facts changed or when the rubric changed since the last
+assessment (see [Rubric changes](#rubric-changes)).
 
 ## Check current state
 
@@ -49,9 +53,30 @@ When Yearn usage changes, maintain the external dependency list in
 approved but unfunded integrations; remove an entry only when no qualifying
 Yearn use remains. Yearn asset reports named `yearn-*.md` are included automatically.
 
+## Rubric changes
+
+List the scoring-rule commits since the report's latest Assessment History date:
+
+```bash
+git log --since="<latest history date>" --oneline -- reports/TEMPLATE.md reports/README.md
+```
+
+Read each diff and re-apply the changed rules: critical gates first, then every
+affected subcategory. A score that holds only because it was last set under an
+older rule is not "unchanged." In particular, check the weakest path from
+Critical Permission Paths and Weakest Link against the Total centralization
+gate and the Governance row. Custody EOAs holding deposits, and zero-delay
+fund-moving powers, count even when upgrades are timelocked.
+
 ## Editing
 
-- Preserve structure and update affected sections in place. Describe current facts
+- Preserve structure and update affected sections in place. When the audit
+  table changes, recheck findings and Known Issues that came from older audits
+  against the newer scopes; date and attribute any that remain, or fold them
+  into a scope `TODO`.
+- Claims with "every", "only", "all", or "none" need a check on each item, such
+  as each target's admin delay or each role's holders. Otherwise name the items
+  you checked. Describe current facts
   without change narration or a changelog; put snapshot provenance in the header.
 - Keep the original assessment date and one latest update date:
   `- **Assessment Date:** May 27, 2026 (Updated: June 17, 2026)`.
@@ -67,5 +92,14 @@ Yearn use remains. Yearn asset reports named `yearn-*.md` are included automatic
   Update dependent summaries, final tier, concentration discussion, and
   graph-related appendices when their supporting facts change.
 
+## Self-review
+
+Before opening the PR, run the [review skill](../reviewing-risk-reports/SKILL.md)
+on the finished report, graph, and bridge changes in a fresh-context subagent.
+Give it only the slug, the snapshot block, and the files; do not give it your
+reasoning. Fix each confirmed finding, or record why it does not apply in the PR
+summary, and rerun validation.
+
 In the task/PR summary, give the snapshot date, changed facts, graph status,
-unchanged critical controls, score changes, and remaining unverified facts.
+unchanged critical controls, score changes, self-review outcome, and remaining
+unverified facts.

@@ -31,6 +31,12 @@ and its holders, then identify which capabilities can cause a material loss: a
 loss of the collateral or main asset users deposited. Pause-only roles block
 exits but cannot cause a material loss; record them and accept EOA holders.
 
+Custody wallets are part of this inventory. Any address that holds deposited
+collateral or reserves can move it, so list each reserve-holding EOA, MPC, or
+Safe wallet with its balance and onchain safeguards. Do not leave it only in
+Collateralization. An offchain quorum (MPC, TEE, custodian policy) that cannot
+be verified onchain counts as an EOA.
+
 1. Read verified source for each privileged entrypoint and its access checks.
    Map direct transfers or withdrawals, unbacked minting, strategy or collateral
    changes, oracle or accounting changes, pausing or redemption blocks, fee
@@ -54,7 +60,10 @@ exits but cannot cause a material loss; record them and accept EOA holders.
    to identify who can grant or revoke authority. Follow ownership, proxy
    admin, upgrade, and timelock paths to the ultimate controller. For timelocks,
    read `getMinDelay()` and verify whether the specific action must pass through
-   it or has a faster path.
+   it or has a faster path. For an OpenZeppelin `AccessManager`, read
+   `canCall(caller, target, selector)` for each material function and
+   `getTargetAdminDelay(target)` for each managed target; values differ per
+   target, so do not extrapolate one to all.
 4. Classify holders as EOA, Safe, or identified contract using verified source
    and public attribution. Apply the [multisig standard](references/governance.md).
    For each material power, record the target contract and function, current
@@ -73,6 +82,11 @@ exits but cannot cause a material loss; record them and accept EOA holders.
    - Can an allowlisted router, solver, or target execute arbitrary calldata,
      or can the caller pick a counterparty it controls?
    - Do approvals or residual balances outlive the call?
+   - For every restricted function that writes a price, NAV, exchange rate,
+     or accounting value, read the per-call limit in **both** directions,
+     including emergency, markdown, and protection-mode paths. A delay, mode
+     switch, or cooldown is not a limit on size; record the floor or ceiling
+     one call can reach and what it reprices.
    Record a bounded role as low-impact only when code bounds its cumulative
    loss (rate limit, cooldown, cumulative or per-period loss cap, or an
    oracle-based slippage reference the caller cannot set); cite the code that
