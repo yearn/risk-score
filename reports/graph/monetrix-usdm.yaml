@@ -109,7 +109,7 @@ nodes:
     label: Core Custody Account
     category: strategy
     link: 'https://app.hyperliquid.xyz/explorer/address/0x6E25e5D971BDa9799F7A5242f4720b5B3f939200'
-    note: Main USDM backing account (about 89% on December 3) with a HYPE hedge, a smaller BTC leg and a 1.52M USDC loan. Monetrix moved 310K USDC to the Vault's own account on November 24 and plans further migration.
+    note: Main USDM backing account (estimated 88.6% of backing on December 3, exact block share unverified) with a HYPE hedge, a smaller BTC leg and a 1.52M USDC loan. Monetrix moved 310K USDC to the Vault's own account on November 24 and plans further migration.
   - id: vault-core
     label: Vault Core Account
     category: strategy
