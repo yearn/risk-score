@@ -6,7 +6,7 @@
 - **Token Address:** [`0xf17d6f98a5c6eaa99d149079984119e0a4ef6900`](https://etherscan.io/address/0xf17d6f98a5c6eaa99d149079984119e0a4ef6900)
 - **Final Score: 3.40/5.0**
 
-> **Snapshot provenance:** The original assessment and liquidation stress use Ethereum block [26,482,155](https://etherscan.io/block/26482155) (hash `0x63f4ecefc7275d81eaa3d8a36eeeeacbdf50ffeb9e090e763a3efe6d33d84a0d`, November 24, 2026 02:54:59 UTC). Figures marked December 11 are refreshed reads and use block [26,607,775](https://etherscan.io/block/26607775) (hash `0x8c1b5cbd398e05ffff7854bd9e15ff321a8c66e9f3b30fa80da973f1e8f6b5ca`, 15:09:11 UTC). The TVL series uses DeFiLlama's own timestamps.
+> **Snapshot provenance:** The original assessment and liquidation stress use Ethereum block [26,482,155](https://etherscan.io/block/26482155) (hash `0x63f4ecefc7275d81eaa3d8a36eeeeacbdf50ffeb9e090e763a3efe6d33d84a0d`, November 24, 2026 02:54:59 UTC). The December 11 TVL refresh uses block [26,607,775](https://etherscan.io/block/26607775) (hash `0x8c1b5cbd398e05ffff7854bd9e15ff321a8c66e9f3b30fa80da973f1e8f6b5ca`, 15:09:11 UTC). The 86% LLTV sizing appendix uses a separate December 11 block and fork. The TVL series uses DeFiLlama's own timestamps.
 
 ## Overview + Links
 
@@ -287,6 +287,8 @@ Each row uses the same seized sUSG and USG input as the baseline at 77% LLTV. Th
 
 **Exposure and LLTV.** After one USDC LP exit, the direct route covers a 50k repayment with 821 USDC before costs and falls short at 75k. After overlapping exits, the frxUSD-to-crvUSD route covers the 50k, 75k and 100k examples before costs without custodian redemption. None of the tested routes covers a 250k repayment on its own under that stress. At 86% LLTV the incentive drops to 4.38%, and the baseline frxUSD custodian route yields about 249,806 USDC for a 250k repayment before costs. The simulations hold the oracle mark and onward-pool liquidity fixed. yRisk's October LlamaSwap quotes show the value of testing optimized multi-route sales. Before choosing an LLTV or allocation cap, validate the oracle and test simultaneous liquidations, shared pool depth, downstream depegs and execution costs on the intended route against total market borrows. [yRisk exit analysis](https://yrisklabs.com/reports/susg-ethereum/#exits-and-market-liquidity) · [Morpho market mechanics](https://docs.morpho.org/learn/concepts/blue/) · [Morpho vault allocation controls](https://docs.morpho.org/curate/)
 
+See the [three-route sizing appendix](#three-route-liquidation-capacity) for joint route quotes at 86% LLTV and the separate Curve LlamaLend cap.
+
 ## Liquidity Risk <span id="liquidity-risk"></span>
 
 **sUSG → USG:** Instant and fee-free for the full supply (100% idle).
@@ -425,6 +427,37 @@ Losses are measured against $1 per USG, so they include the current ~0.5% discou
 │ Exit liquidity: Curve USG/USDC, USG/frxUSD, sUSG/Re reUSD; Pendle SY-sUSG    │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
+
+### Three-route liquidation capacity at 86% LLTV <span id="three-route-liquidation-capacity"></span>
+
+**Curve LlamaLend comparator.** The linked Ethereum controller takes sUSG collateral and lends **frxUSD**. At the appendix block its outstanding debt was 126,537.37 frxUSD against a **370,000 frxUSD borrow cap**. Its lender vault reported 140,536.32 frxUSD of total assets and `maxSupply() = type(uint256).max`. The controller had 14,002.29 frxUSD available to lend against about 243,462.63 frxUSD of remaining nominal borrow-cap headroom. New borrowing was therefore constrained by available frxUSD at that block. LlamaLend liquidators can sell sUSG into the same exit pools, while LLAMMA can also exchange collateral internally during soft liquidation. [Curve market](https://www.curve.finance/lend/ethereum/markets/0x50982EE00a61d52FaAdDaCbF42746DC0f764f9BF/) · [Controller](https://etherscan.io/address/0x50982EE00a61d52FaAdDaCbF42746DC0f764f9BF#readContract) · [Vault](https://etherscan.io/address/0x8B464B2230f74fc5F3B7f76D44280757816698Dd#readContract) · [Curve cap mechanics](https://docs.curve.finance/developer/llamalend-v2/lend-controller/)
+
+**LlamaLend pricing.** The current ERC-4626 EMA wrapper multiplies Tangent's USG aggregator price, capped at 1, by the lower of `sUSG.convertToAssets(1e18)` and the wrapper's EMA of that conversion. It smooths increases in the share rate and passes decreases through immediately. The aggregator blends the USG/USDC and USG/frxUSD pool EMAs and treats both quote assets as $1. It returns par when neither pool reaches its 20,000 LP-token EMA floor. The adapter applies no independent frxUSD conversion, and upstream reverts propagate. At the appendix block the raw USG aggregator price was 0.995538 and the LlamaLend wrapper quoted **1.056445 frxUSD per sUSG**. That is a separate price from the USDC mark used in the Morpho simulations below. [USG aggregator](https://etherscan.io/address/0x970b2f2cec66f92de81dae6af363d1d135dd2f97#code) · [Capped adapter](https://etherscan.io/address/0xb1EE01bE033eAfF846359F2384c19ABdAB8e98D4#code) · [ERC-4626 EMA wrapper](https://etherscan.io/address/0xe36819c89116EDf6BCee2DeD0373e65030180ACC#code)
+
+**Quote snapshot and routing.** Ethereum block [26,608,131](https://etherscan.io/block/26608131) (December 11, 2026 16:20:35 UTC, hash `0x90eab7bfdfc17e60d0327fe7457b5d43d5e8f34de5782ae1500a5c23f4ca9729`). At that block, one sUSG redeemed for 1.06392861 USG. The direct Curve EMA supplied a USDC-per-USG modeling mark of 0.99527030. At 86% LLTV the liquidation incentive factor is 1.04384134, or 4.384% above the debt repaid. The model values each seized share at 1.05889654 USDC and assigns it about 1.014423 USDC of debt repayment. This mark is an assumption for the simulation. The production oracle and fallback still require validation. [sUSG vault](https://etherscan.io/address/0xf17d6f98a5c6eaa99d149079984119e0a4ef6900#readContract) · [Morpho liquidation incentive](https://docs.morpho.org/learn/concepts/blue/liquidation/#liquidation-incentive-factor-lif)
+
+| Route | Settlement path | Starting quote asset in the first pool |
+|---|---|---:|
+| A | Redeem sUSG to USG, then sell USG for USDC on Curve | 144,064 USDC |
+| B | Redeem sUSG to USG, then swap through frxUSD and crvUSD to USDC on Curve | 233,487 frxUSD |
+| C | Sell sUSG for Re Protocol reUSD on Curve, swap reUSD for USDT on Fluid, then swap USDT for USDC on Curve 3pool | 182,199 reUSD |
+
+Route C skips the sUSG vault redemption. The Curve sUSG pool pays Re Protocol reUSD. Its separate Curve reUSD/USDC pool started with only 9,215 USDC, so the Fluid and 3pool path materially increases Route C's settlement capacity. Route B uses pool swaps through crvUSD. [Route A pool](https://etherscan.io/address/0x97BA10115da528c113462EDE9C20D7adc806D93f#readContract) · [Route B first pool](https://etherscan.io/address/0xEfc056790bb19702b2164ec6Ea6bA3AE01d81195#readContract) · [frxUSD/crvUSD](https://etherscan.io/address/0x13e12BB0E6A2f1A3d6901a59a9d585e89A6243e1#readContract) · [crvUSD/USDC](https://etherscan.io/address/0x4DEcE678ceceb27446b35C672dC7d61F30bAD69E#readContract) · [Route C first pool](https://etherscan.io/address/0xc6ac08424ee6d1373f03611b96f5da849594b6d8#readContract) · [Curve reUSD/USDC](https://etherscan.io/address/0xf74c91b36C26543A0Aa820bEf407A577e5498BF0#readContract) · [Fluid reUSD/USDT](https://etherscan.io/address/0xb96cee75211700bc148b95b1c907d726791f4457#readContract) · [Curve 3pool](https://etherscan.io/address/0xbEbc44782C7dB0a1A60Cb6fE97d0b483032FF1C7#readContract)
+
+**Joint quote results.** For each scenario, split one position's seized sUSG across the routes in increments of 2,500 shares. Redeem the A and B shares and quote each Curve leg with `get_dy` and the Fluid leg with the resolver's `estimateSwapIn`. Each scenario uses one onward path for Route C and counts each pool once. At the quoted optima the three legs use distinct pools. The 1% margin is relative to repaid USDC debt and excludes gas, flash-liquidity fees and intervening trades. Columns headed A / B / C show shares sent down each route. Each case models enough seizable collateral for the repayment and keeps the oracle mark fixed. [Fluid estimator](https://etherscan.io/address/0x05Bd8269A20C472b148246De20E6852091BF16Ff#readContract)
+
+| Scenario | Largest tested debt at ≥0% gross margin (USDC) | Debt with ≥1% gross margin (USDC) | A / B / C input (sUSG) | USDC proceeds at ≥1% margin |
+|---|---:|---:|---:|---:|
+| Observed pools, all three routes with Fluid onward | 522,428 | **502,139** | 122,500 / 197,500 / 175,000 | 507,414 |
+| Observed pools, all three routes with Curve-only onward | 344,904 | 329,687 | 120,000 / 197,500 / 7,500 | 333,311 |
+| Observed pools, A and B only | 337,296 | 322,079 | 120,000 / 197,500 / 0 | 325,772 |
+| LP-exit fork, Fluid onward available | 342,368 | **327,151** | 0 / 150,000 / 172,500 | 330,472 |
+| LP-exit fork, only Curve onward for C | 162,308 | 152,163 | 0 / 142,500 / 7,500 | 153,944 |
+| LP-exit fork, C unavailable | 154,699 | **147,091** | 0 / 145,000 / 0 | 148,654 |
+
+On the fork, the two stakers identified in the November stress withdrew their remaining Convex stakes at the December appendix block into the quote asset one-sided. The first exited both primary pools. The second exited USG/USDC and held zero in the USG/frxUSD reward pool. The withdrawals reduced the direct pool to about 1,210 USDC and the frxUSD pool to 183,583 frxUSD. The fork held the sUSG/reUSD pool and downstream liquidity fixed. The C-unavailable row removes that path to test dependence on it. [USG/USDC Convex rewards](https://etherscan.io/address/0x3eafd8c2b36b93a8463a5f460a01a1b3d37b6929#readContract) · [USG/frxUSD Convex rewards](https://etherscan.io/address/0x8d79fa117c3b3a4da1d3f1c037f2e500a2f6d70d#readContract)
+
+**Provisional Morpho sizing.** Keep the vault allocation at **0 USDC pending oracle and execution validation**. If those checks pass, use **75,000 USDC as the initial per-vault allocation ceiling** at 86% LLTV. This is roughly 80% of the November overlap case's 1% gross-margin debt capacity, rounded down to a 5,000 USDC increment. At the November 24 fork block, a 1,000-USG search across A and B with the November mark and the same 86% LLTV selected a 99,000 USG sale through B alone. That yielded 95,334 USDC on 94,345 USDC of debt repaid, about 989 USDC before execution costs. Before funding, reproduce the proposed liquidation atomically after venue withdrawals, competing sales from LlamaLend or other lenders, and execution costs. A Morpho vault can cap its own allocation. Other lenders can supply directly to the same market, so monitor total borrows and shared exit depth. The 502k quote describes one liquidation against the tested pool state. [Morpho market mechanics](https://docs.morpho.org/learn/concepts/blue/) · [Morpho vault market caps](https://docs.morpho.org/curate/tutorials-v2/market-listing/)
 
 ---
 
