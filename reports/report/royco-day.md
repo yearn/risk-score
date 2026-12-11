@@ -26,7 +26,7 @@ Each market sets two ratios: **minimum coverage** (JT / collateral NAV) and **mi
 | Status | **Not deployed** (no factory deployment found) | Live "test market" |
 | Team-quoted ST yield | 8.59% vs 9.59% on liUSD-13w | 9.82% vs 11.80% on reUSDe |
 | Exit pool quote asset | siUSD (proposed) | sUSDe today, reUSD proposed |
-| Team-quoted "exit cash" | 11¢ per $1 | 16¢ per $1 |
+| Secondary exit evidence | Undeployed. Executable size unverified. | 2.7 sr-reUSDe quoted for 2.105898 sUSDe at [block 26,229,366](https://etherscan.io/block/26229366). Maximum unverified. |
 | Requested Morpho market | sr-liUSD-13w/USDC, LLTV 0.86, then 0.915; oracle "Royco's sr-liUSD-13w NAV feed" | Not specified |
 
 All deck figures are team-supplied (InfiniFi API, Re, and royco.org snapshots from October 1–7, 2026). None of them are verified here except where this report cites an onchain read.
@@ -37,7 +37,7 @@ All deck figures are team-supplied (InfiniFi API, Re, and royco.org snapshots fr
 2. Upgradeable and parameterizable admin control, with a 3-day delay. This contradicts the docs' "markets are IMMUTABLE" statement.
 3. An instant 1-of-4 pause that freezes every ST transfer.
 4. Oracle adapters on the price path that are not source-published on Etherscan. Their bytecode does match audited code, and admin can replace them.
-5. A secondary exit capped at roughly 10–15% of ST supply. That exit pays a yield-bearing quote token, not USDC.
+5. A secondary exit through an AMM that pays a yield-bearing quote token. Executable size depends on the available quote asset, the trade size and the pool's swap constraints.
 
 Above the pool's depth, exit reverts to the underlying's own lock (13 weeks for liUSD-13w, quarterly for reUSDe).
 
@@ -103,7 +103,7 @@ There are two further deployments labelled sr-reUSDe and two labelled sr-reUSDe-
 
 ### sr-liUSD-13w (proposed) and the Live Sibling sr-liUSD-8w
 
-No factory `MarketDeploymentCompleted` event creates an sr-liUSD-13w market (17 Ethereum deployments scanned through the snapshot block; a rescan through block [26231193](https://etherscan.io/block/26231193) found no new deployments). Its configuration (coverage, liquidity, oracle, pool, delays) is therefore **TODO: unknown until deployed**. The deck states a 10% exit pool holding siUSD and 0% coverage.
+No factory `MarketDeploymentCompleted` event creates an sr-liUSD-13w market (17 Ethereum deployments scanned through the snapshot block; a rescan through block [26231193](https://etherscan.io/block/26231193) found no new deployments). Its configuration (coverage, liquidity, oracle, pool, delays) is therefore **TODO: unknown until deployed**. The deck proposes a minimum LP NAV target of 10% of ST NAV, with siUSD as the quote asset and 0% coverage. The executable exit amount is unverified.
 
 The live sibling, sr-liUSD-8w, shows how an InfiniFi market is wired today:
 
@@ -225,25 +225,23 @@ A Royco Day Senior token is an ERC-4626-style claim on a kernel-held pool of one
   - **sr-reUSDe:** the Royco adapter (immutable `ChainlinkPriceOracle`, bytecode-matched to audited source) reads Re's `NAVFeedProxy`. That feed is an admin-pushed NAV ("reUSDe NAV / USD"), last updated about 22 hours before the snapshot, and the adapter's staleness threshold is 36 hours. reUSDe NAV reflects Re's offchain reinsurance accounting, which this report cannot verify independently ([Re report](re-reusd.md)).
   - **sr-liUSD-8w (template for 13w):** the Royco adapter (same audited `ChainlinkPriceOracle` bytecode) reads InfiniFi's `ChainlinkLPTOracleNoK`, which computes `LockingController.exchangeRate × Accounting.price(iUSD)` onchain. Because it always reports `updatedAt = block.timestamp`, the adapter's 25-hour staleness check can never trip. The liUSD exchange rate falls only when InfiniFi books a loss (`LockingController` `LossesApplied`), and offchain RWA marks reach it through InfiniFi's attestation flow ([InfiniFi report](infinifi.md)).
 - **Oracle replaceability:** `setCollateralAssetOracle` (`ADMIN_ORACLE`, held by the protocol-admin Safe and the root Safe, 3-day delay) can repoint any market's price source.
-- **Exit-pool depth is provable onchain:** `pool.getCurrentLiveBalances()` and `accountant.getState().lastLPTRawNAV`.
+- **Exit-pool depth:** `pool.getCurrentLiveBalances()` shows inventory. Use a block-pinned swap quote to test what the available quote inventory can pay for a given ST sale.
 
 ## Liquidity Risk
 
 **Exit paths for an sr-reUSDe holder:**
 
 1. **Sell into the exit pool (instant).**
-   - Pool [`0x469967348F006B2a4FDFb6e0761386670910c389`](https://etherscan.io/address/0x469967348F006B2a4FDFb6e0761386670910c389) holds live balances (`getCurrentLiveBalances()`) of 0.3056 ST-value and **2.6973 USDe-value of sUSDe**, with a 0.10% swap fee.
-   - E-CLP price bounds are α = 0.85 and β = 1.0025. ST can be sold down to a 15% discount before the sUSDe leg is exhausted.
-   - Today's maximum instant exit is therefore **≈ $2.70 of sUSDe**, about 14% of ST NAV. That matches the deck's "16¢ per $1" once the ST inventory is counted.
+   - At [Ethereum block 26,229,366](https://etherscan.io/block/26229366) (October 19, 2026, 21:39:47 UTC), a read-only `eth_call` to the [Balancer V3 Router](https://etherscan.io/address/0xAE563E3f8219521950555F5962419C8919758Ea2#code) using `querySwapSingleTokenExactIn` on the [sr-reUSDe/sUSDe pool](https://etherscan.io/address/0x469967348F006B2a4FDFb6e0761386670910c389) quoted **2.105898 sUSDe for 2.7 sr-reUSDe**. The same quote for 2.8 sr-reUSDe reverted with `AssetBoundsExceeded()`. The maximum instant exit at the snapshot is unverified.
 2. **Redeem in kind (T+1 plus the next oracle update).** The holder receives reUSDe, which redeems only quarterly. The request window is the first 72 hours of each quarter, payouts are pro-rata against "Available Surplus", and unfilled balances roll forward ([Re report](re-reusd.md)). reUSDe has one Morpho market ([`0x904142eb…`](https://app.morpho.org/ethereum/market/0x904142eba80012455c361f3c442b9c89c0dd0fb86c7d8f062c4425bfa2314eb9)): USDC loan, 77% LLTV, $146K supplied.
 
-**Why the liquidity requirement does not guarantee cash depth:**
-- The requirement is `LPT_RAW_NAV ≥ ST_EFFECTIVE_NAV × minLiquidity`. LPT raw NAV values *both* pool legs through the BPT oracle ([README](https://github.com/roycoprotocol/royco-day/blob/main/README.md#minimum-liquidity-requirement)).
-- When ST holders sell, the pool converts quote into ST at a discount, but LPT raw NAV (ST marked at NAV) barely moves. The floor stays satisfied while the **quote leg is drained**.
+**How Royco measures the minimum LP NAV target**
+- `minLiquidity` sets the minimum LP NAV target as a fraction of Senior Tranche (ST) effective NAV. The [Accountant](https://github.com/roycoprotocol/royco-day/blob/92f05aed/src/accountant/RoycoDayAccountant.sol#L363-L372) uses `LPT_RAW_NAV ≥ ST_EFFECTIVE_NAV × minLiquidity`. The BPT oracle values both pool legs.
+- As holders sell ST, the pool exchanges quote inventory for ST inventory. The LP NAV target can still be met after the quote leg is depleted.
 - After that, the only remaining exit is in-kind redemption into the underlying. In a stress event this is exactly when the pool would be emptied.
 - The SLP is path-dependent and loses in a realized drawdown ([docs](https://docs.royco.org/how-royco-works.md)). That makes LPs more likely to rebalance away or wait than to add depth.
 
-**Structural cap on instant exit:** at most about `minLiquidity` (10% proposed for liUSD, 15% for reUSDe) of ST NAV, paid in a yield-bearing quote token:
+**Quote assets and their own redemption constraints**
 - **sUSDe** has a 7-day Ethena cooldown, or a DEX sale.
 - **siUSD** redeems through InfiniFi's instant bucket ($5.45M as of July 2026), then a FIFO queue.
 
@@ -324,7 +322,7 @@ A Royco Day Senior token is an ERC-4626-style claim on a kernel-held pool of one
 | sr-reUSDe Senior Tranche | [`0x01Fe8a0d76D056393d24CC1402f7f852cdaFbAD0`](https://etherscan.io/address/0x01Fe8a0d76D056393d24CC1402f7f852cdaFbAD0) | `totalSupply()`, `convertToAssets(1e18).nav` (share price, baseline 1.00902), `Paused`/`Unpaused` |
 | sr-reUSDe Kernel | [`0xD0d180384e2e53b8CB8d40e4e7F629B905359932`](https://etherscan.io/address/0xD0d180384e2e53b8CB8d40e4e7F629B905359932) | `getState()` (collateral, oracle, blacklist, LPT assets), `queryCollateralAssetOracle()`, events `CollateralAssetOracleUpdated`, `RoycoBlacklistUpdated`, `Paused` |
 | sr-reUSDe Accountant | [`0x58e6a1EF68ed7b787eE90E93e5377533bf752950`](https://etherscan.io/address/0x58e6a1EF68ed7b787eE90E93e5377533bf752950) | `getState()`: `minCoverageWAD` (0), `minLiquidityWAD` (0.15), `fixedTermDurationSeconds` (0), `lastMarketState` (0), `lastCollateralNAV`, `lastSTEffectiveNAV`, `lastLPTRawNAV`; events `MinLiquidityUpdated`, `MinCoverageUpdated`, YDM/fee updates |
-| Exit pool (E-CLP) | [`0x469967348F006B2a4FDFb6e0761386670910c389`](https://etherscan.io/address/0x469967348F006B2a4FDFb6e0761386670910c389) | `getCurrentLiveBalances()`: the quote-leg share of the pool is the real exit cash |
+| Exit pool (E-CLP) | [`0x469967348F006B2a4FDFb6e0761386670910c389`](https://etherscan.io/address/0x469967348F006B2a4FDFb6e0761386670910c389) | `getCurrentLiveBalances()` reports inventory. Use a swap quote to measure executable output at a specified trade size. |
 | reUSDe NAV feed | [`0x0B2A5b2765cf964988c59897E4d888DE7035D7B0`](https://etherscan.io/address/0x0B2A5b2765cf964988c59897E4d888DE7035D7B0) | `latestRoundData()` answer and `updatedAt` |
 | RoycoAccessManager | [`0x82EecE4a736db0767370d2DfFdE9BDF6e38AaeB8`](https://etherscan.io/address/0x82EecE4a736db0767370d2DfFdE9BDF6e38AaeB8) | `OperationScheduled`/`Executed`/`Canceled`, `RoleGranted`/`RoleRevoked`, `TargetFunctionRoleUpdated`, `RoleGrantDelayChanged` |
 | Beacons (ST/JT/LPT/Kernel/Accountant) | see [Contract Addresses](#protocol-scaffolding-shared-by-all-day-markets) | `Upgraded` |
@@ -338,7 +336,7 @@ A Royco Day Senior token is an ERC-4626-style claim on a kernel-held pool of one
   - any `OperationScheduled` targeting a beacon `upgradeTo`, `setCollateralAssetOracle`, `setMinLiquidity`/`setMinCoverage`, `setRoycoBlacklist`, or `modifyTrancheConfigs` (each gives 1–3 days of notice);
   - share price (`convertToAssets(1e18).nav`) decreasing.
 - **High:**
-  - pool quote-leg value below 50% of `minLiquidity × ST NAV` (the floor being met with ST inventory instead of cash);
+  - pool quote-leg value below 50% of `minLiquidity × ST NAV` as a monitoring threshold for quote-side depletion;
   - reUSDe NAV feed `updatedAt` older than 30h (the adapter reverts at 36h, which halts EntryPoint execution);
   - `lastMarketState` ≠ 0.
 - **Underlying:** apply the monitoring in the [Re](re-reusd.md#monitoring) and [InfiniFi](infinifi.md#monitoring) reports. For liUSD markets, alert on `LockingController` `LossesApplied`.
@@ -363,10 +361,10 @@ A Royco Day Senior token is an ERC-4626-style claim on a kernel-held pool of one
 │                                                                          │ onlyKernel mint/burn   │
 │  Junior Tranche 0xF59d…6c1D (supply 0)                                   ▼                        │
 │  LP Tranche 0xeabD…a6C ── owns BPT ──►  Kernel 0xD0d1…9932 ◄──► Accountant 0x58e6…2950          │
-│                                         │  holds 13.2041 reUSDe            min liq 15%, cov 0%    │
+│                                         │  holds 13.2041 reUSDe      min LP NAV 15%, cov 0%     │
 │                                         │  ST-leg rate provider                                   │
 │                                         ▼                                                         │
-│                         Balancer V3 Gyro E-CLP 0x4699…c389  [ST 0.31 | sUSDe 2.70 (USD)]          │
+│                         Balancer V3 Gyro E-CLP 0x4699…c389  [quote leg: sUSDe]                   │
 │                         α=0.85 β=1.0025, fee 0.10%                                                │
 │                                                                                                  │
 │  Collateral oracle adapter 0xF8aA…0084 (immutable) ──► Re NAVFeedProxy 0x0B2A…D7B0 (admin NAV)     │
@@ -381,7 +379,7 @@ A Royco Day Senior token is an ERC-4626-style claim on a kernel-held pool of one
 └──────────────────────────────────────────────────────────────────┘
 
 Flow: user → EntryPoint (escrow) → ST.deposit → collateral to Kernel → shares minted.
-Exit: (a) swap ST→quote in E-CLP (≤ ~minLiquidity of ST NAV); (b) EntryPoint redemption
+Exit: (a) swap ST→quote in E-CLP at the executable pool quote; (b) EntryPoint redemption
       T+1 → collateral in kind → underlying's own redemption (quarterly / 13-week unwind).
 ```
 
@@ -394,12 +392,12 @@ Exit: (a) swap ST→quote in E-CLP (≤ ~minLiquidity of ST NAV); (b) EntryPoint
 - **Onchain, reconciled backing.** The kernel holds the collateral directly, its ledger matches token balances to the wei, and all NAV, coverage, and liquidity state is readable via `getState()`.
 - **Enforced timelocks on most change paths.** Upgrades, oracle swaps, risk and fee parameters, blacklisting, and root role administration go through a ≥3-day AccessManager delay (5-day `minSetback`), and guardians can cancel scheduled operations. The exceptions are EntryPoint config (1 day) and pause, exit-pool fee, and LP-role grants (no delay).
 - **Broad review coverage.** Seven published reviews/tools, plus three more listed on royco.org/security, including Certora manual review plus formal verification and an independent auditor who found and saw fixed 1 Critical and 7 Highs. Deployed core sources match the last reviewed commit.
-- **A genuine secondary exit for small positions.** The E-CLP pool lets ST exit up to `minLiquidity` of NAV without waiting for the underlying's lock.
+- **A genuine secondary exit for small positions.** An ST holder can swap into the quote asset immediately when the pool has executable quote-side liquidity.
 
 ### Key Risks
 
 - **No added protection.** With 0% coverage, the Senior token carries the full loss of reUSDe (mezzanine reinsurance) or liUSD-13w (InfiniFi first-loss), both of which sit *below* the senior tokens Yearn already assessed. The "Senior" name does not mean senior to anything in these markets.
-- **Exit liquidity is capped and fragile.** Instant exit is at most about 10–15% of supply and paid in sUSDe/siUSD. The liquidity floor can be met with ST inventory after the quote leg is drained, and admin can lower it to zero with 3 days' notice. Beyond the pool, holders inherit a 13-week (liUSD-13w) or quarterly (reUSDe) lock.
+- **Instant exit liquidity can run out.** Executable swaps pay sUSDe or siUSD, subject to available quote inventory and pool constraints. The minimum LP NAV target can be met with ST inventory after the quote leg is drained, and admin can lower the target to zero with 3 days' notice. Beyond the pool, holders inherit a 13-week (liUSD-13w) or quarterly (reUSDe) lock.
 - **Unproven at any scale.** Day has been live about 65 days. The sr-reUSDe market holds $18.92 of ST NAV (87.5% held by the deployer), and sr-liUSD-13w does not exist.
 - **Mutable despite "immutable" docs.** Beacon upgrades replace every market's logic at once, and oracles and risk parameters are admin-settable.
 - **Oracle path is not source-published and is replaceable.** The Royco collateral-oracle adapters are bytecode-identical to audited code, but they are not verified on Etherscan, and admin can swap them with 3 days' notice. They sit on the NAV path that a Morpho oracle would consume.
@@ -451,7 +449,7 @@ The score below is for **sr-reUSDe** (the deployed token in the header). The pro
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
-- The instant exit (E-CLP) is capped at about `minLiquidity` of ST NAV (15%). It is worth **$2.70 of sUSDe** today, at up to a 15% discount, and is paid in a yield-bearing token.
+- The E-CLP quoted **2.105898 sUSDe for 2.7 sr-reUSDe** at [block 26,229,366](https://etherscan.io/block/26229366). Maximum instant exit is unverified and depends on executable quote-side liquidity.
 - Primary redemption is in kind, T+1, into an asset with **quarterly** redemption.
 - The liquidity floor can be met with ST inventory once the quote leg is drained, and it can be lowered by admin.
 - A no-delay pause can freeze transfers.
@@ -480,12 +478,12 @@ No optional modifiers apply: the protocol is younger than 2 years and its TVL is
 
 ### sr-liUSD-13w (Indicative)
 
-**Indicative score: 3.78**, conditional on a deployment matching the deck: 0% coverage, a 10% exit pool in siUSD, `fixedTermDuration = 0`, and the InfiniFi LPT oracle path. The categories map as follows:
+**Indicative score: 3.78**, conditional on a deployment matching the deck: 0% coverage, a 10% minimum LP NAV target with siUSD as the quote asset, `fixedTermDuration = 0`, and the InfiniFi LPT oracle path. The categories map as follows:
 
 - Categories 1 and 5 are identical: same code, same team.
 - Category 2 is 3.33 (`(3.5 + 2.5 + 4.0) / 3`). Governance is the same. The InfiniFi oracle is computed onchain rather than admin-pushed (Programmability 2.5). InfiniFi is the critical dependency for both collateral and exit cash (Dependencies 4.0).
 - Category 3 is 4.125: liUSD-13w is first-loss and InfiniFi is ~84% offchain-custodied (Collateralization 4.5), and its value rests on offchain RWA attestations read through a replaceable Royco adapter (Provability 3.75).
-- Category 4 is 4.5: a 10% pool in siUSD, then a 13-week unwind. It is **5.0 until the market and pool exist**, which would make the indicative score 3.86.
+- Category 4 is 4.5: a secondary pool with a proposed 10% minimum LP NAV target and siUSD as the quote asset. Executable size is unverified. Exits beyond executable pool depth require a 13-week unwind. It is **5.0 until the market and pool exist**, which would make the indicative score 3.86.
 
 Before any listing:
 - **TODO:** the deployed market, oracle, and pool addresses.
