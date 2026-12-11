@@ -21,7 +21,7 @@ nodes:
     address: "0x01Fe8a0d76D056393d24CC1402f7f852cdaFbAD0"
     category: vault
     note: >-
-      Beacon proxy. 0% minimum coverage (no Junior buffer), 15% minimum liquidity.
+      Beacon proxy. 0% minimum coverage (no Junior buffer), a 15% minimum LP NAV target.
       ST NAV $18.92 at block 26229366; 87.5% held by the deployer EOA.
   - id: lp-reusde
     label: lp-reUSDe (SLP tranche)
@@ -71,8 +71,8 @@ nodes:
     address: "0x469967348F006B2a4FDFb6e0761386670910c389"
     category: strategy
     note: >-
-      Live balances 0.31 ST-value / 2.70 sUSDe (USD-value); price bounds 0.85–1.0025.
-      Instant exit ≈ $2.70 (~14% of ST NAV).
+      At Ethereum block 26229366 the Balancer Router quoted 2.105898 sUSDe for 2.7 sr-reUSDe.
+      Maximum instant exit is unverified. The LP NAV target counts both pool legs.
 
   # === Governance ===
   - id: access-manager
