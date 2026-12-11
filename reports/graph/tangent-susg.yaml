@@ -119,16 +119,17 @@ nodes:
     label: Peg Keeper V2 — USDC
     address: "0xf89615f75c8161dc185c03020240905f6b66bad9"
     category: infra
-    note: 1,500,000 idle USG; debt() = 0
+    note: 1,500,000 idle USG; debt() = 0; action_delay 12 seconds
   - id: pk-frxusd
     label: Peg Keeper V2 — frxUSD
     address: "0x8a7f16508d1e8b48bdf36023f378cc04d9506d4e"
     category: infra
-    note: 1,500,000 idle USG; debt() = 0
+    note: 1,500,000 idle USG; debt() = 0; action_delay 12 seconds
   - id: pk-regulator
     label: Peg Keeper Regulator
     address: "0x887706612730b7a227f3bffd8c9a6e6c3cb3f19e"
     category: infra
+    note: December 11 price_deviation 1e18, worst_price_threshold 9e14, is_killed 0, provide_allowed 0
   - id: pauser-proxy
     label: PauserProxy
     address: "0x10b1f36452e27f08b0b5747f577ff816b0e6b5fa"
