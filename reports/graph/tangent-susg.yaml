@@ -20,74 +20,74 @@ nodes:
     label: sUSG (Savings USG)
     address: "0xf17d6f98a5c6eaa99d149079984119e0a4ef6900"
     category: vault
-    note: Immutable Yearn V3.0.4 vault clone; no strategies, 100% idle USG (1,107,772 USG); no accountant/fees
+    note: Immutable Yearn V3.0.4 vault clone. Held 923,817 USG, all idle, on December 11.
   - id: usg
     label: USG (Tangent USD)
     address: "0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1"
     category: vault
-    note: Non-upgradeable CDP stablecoin; 5.65M supply (3.0M idle in Peg Keepers); burnDebt can burn from any address; trades ~$0.9948
+    note: Non-upgradeable CDP stablecoin. December 11 supply was 5.33M USG with 3.0M idle in Peg Keepers. The authorized burnDebt path can burn from any address.
 
   # === USG markets (minters/burners; collateral backing USG) ===
   - id: mkt-fxusd-usdc
     label: Market fxUSD/USDC (Convex FXN)
     address: "0x849cf82e0ebcfeab8270cc5a3ea3b26cd481b754"
     category: strategy
-    note: 707,520 USG debt (26.7%); 88.4% debt/collateral; LT 91.25%
+    note: November 24 snapshot. 707,520 USG debt (26.7%); 88.4% debt/collateral; LT 91.25%
   - id: mkt-bold-usdc
     label: Market BOLD/USDC (Stake DAO)
     address: "0xc9c80e8481c2b6f979afc155bc3f979cfad19c56"
     category: strategy
-    note: 499,748 USG debt (18.8%); 86.5% debt/collateral; LT 91.25%
+    note: November 24 snapshot. 499,748 USG debt (18.8%); 86.5% debt/collateral; LT 91.25%
   - id: mkt-reusd-scrvusd
     label: Market reUSD/scrvUSD (Stake DAO)
     address: "0x161d6fa48b0e0152763c3929a3813bd177fc099f"
     category: strategy
-    note: 354,263 USG debt (13.4%); 75.9% debt/collateral; LT 85%
+    note: November 24 snapshot. 354,263 USG debt (13.4%); 75.9% debt/collateral; LT 85%
   - id: mkt-mseth-weth
     label: Market msETH/WETH (Stake DAO)
     address: "0x7b1b38cad63b0715a0adfeeb75e46431b48e73b6"
     category: strategy
-    note: 244,693 USG debt (9.2%); 59.2% debt/collateral; LT 76%
+    note: November 24 snapshot. 244,693 USG debt (9.2%); 59.2% debt/collateral; LT 76%
   - id: mkt-crvusd-usdt
     label: Market USDT/crvUSD (Stake DAO)
     address: "0xaed9bcae0831caf4a45739ec7910cedf2ac5d9a1"
     category: strategy
-    note: 163,442 USG debt (6.2%); 77.1% debt/collateral; LT 85.25%
+    note: November 24 snapshot. 163,442 USG debt (6.2%); 77.1% debt/collateral; LT 85.25%
   - id: mkt-pyusd-usdc
     label: Market PYUSD/USDC (Curve gauge)
     address: "0x4742a56668fbacbc11087f516c4b01ebc48f716f"
     category: strategy
-    note: 139,913 USG debt (5.3%); 90.0% debt/collateral (at maxLTV); LT 91.5%
+    note: November 24 snapshot. 139,913 USG debt (5.3%); 90.0% debt/collateral (at maxLTV); LT 91.5%
   - id: mkt-rlusd-usdc
     label: Market RLUSD/USDC (Curve gauge)
     address: "0xbffbd9c9ac1645285d017a69885304831e8b9b71"
     category: strategy
-    note: 117,021 USG debt (4.4%); 84.6% debt/collateral; LT 91.5%
+    note: November 24 snapshot. 117,021 USG debt (4.4%); 84.6% debt/collateral; LT 91.5%
   - id: mkt-pyusd-crvusd
     label: Market PYUSD/crvUSD (Stake DAO)
     address: "0xf9fbb128d4569bfc6f97124e13ae32cd6fb6a48b"
     category: strategy
-    note: 109,070 USG debt (4.1%); 78.8% debt/collateral; LT 85.25%
+    note: November 24 snapshot. 109,070 USG debt (4.1%); 78.8% debt/collateral; LT 85.25%
   - id: mkt-reusd-sdola
     label: Market reUSD/sDOLA (Stake DAO)
     address: "0x244c24c94d5bbdba43c408b702ded98e436df721"
     category: strategy
-    note: 97,356 USG debt (3.7%); 80.1% debt/collateral; LT 85%
+    note: November 24 snapshot. 97,356 USG debt (3.7%); 80.1% debt/collateral; LT 85%
   - id: mkt-reusd-fxusd
     label: Market reUSD/fxUSD (Convex FXN)
     address: "0xa63ded87df22ee573567ad1dd87d0a71c8fcd380"
     category: strategy
-    note: 94,766 USG debt (3.6%); 83.5% debt/collateral; LT 85%
+    note: November 24 snapshot. 94,766 USG debt (3.6%); 83.5% debt/collateral; LT 85%
   - id: mkt-frxusd-sdola
     label: Market frxUSD/sDOLA (Stake DAO)
     address: "0xd3d29a8752fc40d64a20bbc043147077570c1785"
     category: strategy
-    note: 85,868 USG debt (3.2%); 82.6% debt/collateral; LT 85.25%
+    note: November 24 snapshot. 85,868 USG debt (3.2%); 82.6% debt/collateral; LT 85.25%
   - id: mkt-other
     label: 10 smaller markets (<1% debt each)
     category: strategy
     note: >-
-      39,071 USG debt combined. frxUSD/sUSDS 0xd2c7257efe28a1b1446904a371e3d51e1c2f7e0e,
+      November 24 snapshot. 39,071 USG debt combined. frxUSD/sUSDS 0xd2c7257efe28a1b1446904a371e3d51e1c2f7e0e,
       frxUSD/crvUSD 0xe1065be419cacaf05477ea77a32cb33e8bcbc7da, frxUSD/OUSD 0x56dbc69208044748af4d33392e25fc9336f11931,
       CVX/ETH 0xe4622622bfb74dce6019d5d41150d8824b83bf9a, frxUSD/scrvUSD 0x5c996574270f439bfff5b7647ee92c1879d35a4b,
       eUSD/USDC 0xa6069a4a53b564eb0a312e08f5af19ae2ba5d67e, msETH/OETH 0x2b2962931433fe137fd17cf62df4b9ec84a7de00,
@@ -114,7 +114,7 @@ nodes:
     label: USG Oracle (AggregatorStablePriceV3)
     address: "0x970b2f2cec66f92de81dae6af363d1d135dd2f97"
     category: infra
-    note: Blends the USG/USDC and USG/frxUSD EMAs; price() 0.994763; returns par when no source meets its liquidity floor
+    note: Blends the USG/USDC and USG/frxUSD EMAs; December 11 price() 0.995537; returns par when no source meets its liquidity floor
   - id: pk-usdc
     label: Peg Keeper V2 — USDC
     address: "0xf89615f75c8161dc185c03020240905f6b66bad9"
@@ -162,37 +162,52 @@ nodes:
     label: Curve USG/USDC pool
     address: "0x97BA10115da528c113462EDE9C20D7adc806D93f"
     category: dependency
-    note: 183,539 USDC / 537,489 USG at snapshot. Oracle and Peg Keeper pool. One-sided exit by the largest staker removes 56% of USDC.
+    note: 183,539 USDC / 537,489 USG on November 24. Oracle and Peg Keeper pool. One-sided exit by the largest staker removes 56% of USDC.
   - id: curve-usg-frxusd
     label: Curve USG/frxUSD pool
     address: "0xEfc056790bb19702b2164ec6Ea6bA3AE01d81195"
     category: dependency
-    note: 283,193 frxUSD / 829,473 USG at snapshot. Oracle and Peg Keeper pool. Two large stakers also hold LP in the USG/USDC pool.
+    note: 283,193 frxUSD / 829,473 USG on November 24. Oracle and Peg Keeper pool. Two large stakers also hold LP in the USG/USDC pool.
   - id: frax-usdc-custodian
     label: Frax USDC custodian
     address: "0x4F95C5bA0C7c69FB2f9340E190cCeE890B3bd87c"
     category: dependency
-    note: USDC settlement requires reserves and the custodian's revocable frxUSD minter permission
+    note: Active frxUSD minter permission, but totalAssets was zero on December 11. Swap-only settlement uses other Curve pools.
+  - id: curve-frxusd-crvusd
+    label: Curve frxUSD/crvUSD
+    address: "0x13e12BB0E6A2f1A3d6901a59a9d585e89A6243e1"
+    category: dependency
+    note: Onward swap for USDC settlement without the Frax custodian. Also an input to Tangent's frxUSD oracle.
+  - id: curve-crvusd-usdc
+    label: Curve crvUSD/USDC
+    address: "0x4DEcE678ceceb27446b35C672dC7d61F30bAD69E"
+    category: dependency
+    note: Last swap in the tested frxUSD to USDC route.
   - id: curve-susg-reusd
     label: Curve sUSG/reUSD pool
     address: "0xc6ac08424ee6d1373f03611b96f5da849594b6d8"
     category: dependency
-    note: Holds 65.5% of sUSG supply; LP staked via Convex and Stake DAO
+    note: Held 65.5% of sUSG supply on November 24. LP staked via Convex and Stake DAO.
   - id: reusd
     label: reUSD (Re Protocol)
     address: "0x5086bf358635B81D8C47C66d1C8b9E567Db70c72"
     category: dependency
-    note: Exit asset and LP underlying (20.6% of USG debt exposed). Two empty-code reserve wallets held 48.0M and 69.9M sUSDe.
+    note: sUSG exit asset. Two empty-code reserve wallets held 48.0M and 69.9M sUSDe on November 24.
+  - id: resupply-reusd
+    label: reUSD (Resupply)
+    address: "0x57aB1E0003F623289CD798B1824Be09a793e4Bec"
+    category: dependency
+    note: Collateral LP constituent in three Tangent markets with 322,253 USG debt (13.8%) on December 11.
   - id: fxusd
     label: fxUSD (f(x) Protocol)
     address: "0x085780639CC2cACd35E474e71f4d000e2405d8f6"
     category: dependency
-    note: Underlying of fxUSD/USDC and reUSD/fxUSD markets (30.2% of USG debt)
+    note: Constituent of two FXN LP markets with 35.3% of Tangent USG debt on December 11.
   - id: fxusd-layerzero
     label: fxUSD LayerZero escrow
     address: "0xA07d8cc424421cC2bce0544a65481376f010A438"
     category: dependency
-    note: Holds 39,678 fxUSD; Base to Ethereum release requires 3 mandatory DVNs plus 1 of 3 optional DVNs
+    note: Held 39,678 fxUSD on November 24. Base to Ethereum release requires 3 mandatory DVNs plus 1 of 3 optional DVNs
   - id: convex
     label: Convex Finance (Curve + f(x) staking)
     link: https://www.convexfinance.com/
@@ -280,15 +295,15 @@ edges:
     kind: deposits-into
     label: stakes LP
   - from: mkt-reusd-scrvusd
-    to: reusd
+    to: resupply-reusd
     kind: routes-through
     label: collateral exposure
   - from: mkt-reusd-sdola
-    to: reusd
+    to: resupply-reusd
     kind: routes-through
     label: collateral exposure
   - from: mkt-reusd-fxusd
-    to: reusd
+    to: resupply-reusd
     kind: routes-through
     label: collateral exposure
   - from: mkt-fxusd-usdc
@@ -311,6 +326,14 @@ edges:
     to: frax-usdc-custodian
     kind: routes-through
     label: frxUSD redemption for USDC
+  - from: curve-usg-frxusd
+    to: curve-frxusd-crvusd
+    kind: routes-through
+    label: frxUSD swap for crvUSD
+  - from: curve-frxusd-crvusd
+    to: curve-crvusd-usdc
+    kind: routes-through
+    label: crvUSD swap for USDC
 
   # === USG mint authority ===
   - from: mkt-fxusd-usdc
