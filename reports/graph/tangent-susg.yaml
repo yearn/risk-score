@@ -109,7 +109,7 @@ nodes:
     label: IRCalculator
     address: "0xB4e1d3bBd2843263d58B4D648C599512cea6e88b"
     category: infra
-    note: isIRProducer; mintIR mints accrued interest to PRT Safe
+    note: Mints accrued interest to the PRT Safe via isIRProducer. The Admin Safe can replace USGOracle.
   - id: usg-oracle
     label: USG Oracle (AggregatorStablePriceV3)
     address: "0x970b2f2cec66f92de81dae6af363d1d135dd2f97"
@@ -162,12 +162,17 @@ nodes:
     label: Curve USG/USDC pool
     address: "0x97BA10115da528c113462EDE9C20D7adc806D93f"
     category: dependency
-    note: 183,539 USDC / 537,489 USG; USG oracle and Peg Keeper pool; main USD exit
+    note: 183,539 USDC / 537,489 USG at snapshot. Oracle and Peg Keeper pool. One-sided exit by the largest staker removes 56% of USDC.
   - id: curve-usg-frxusd
     label: Curve USG/frxUSD pool
     address: "0xEfc056790bb19702b2164ec6Ea6bA3AE01d81195"
     category: dependency
-    note: 283,193 frxUSD / 829,473 USG; USG oracle and Peg Keeper pool
+    note: 283,193 frxUSD / 829,473 USG at snapshot. Oracle and Peg Keeper pool. Two large stakers also hold LP in the USG/USDC pool.
+  - id: frax-usdc-custodian
+    label: Frax USDC custodian
+    address: "0x4F95C5bA0C7c69FB2f9340E190cCeE890B3bd87c"
+    category: dependency
+    note: USDC settlement requires reserves and the custodian's revocable frxUSD minter permission
   - id: curve-susg-reusd
     label: Curve sUSG/reUSD pool
     address: "0xc6ac08424ee6d1373f03611b96f5da849594b6d8"
@@ -177,7 +182,7 @@ nodes:
     label: reUSD (Re Protocol)
     address: "0x5086bf358635B81D8C47C66d1C8b9E567Db70c72"
     category: dependency
-    note: sUSG/reUSD exit counterparty and underlying of 3 USG markets (20.6% of USG debt); Ethereum OFT paused and mint handler lacks MINTER_ROLE
+    note: Exit asset and LP underlying (20.6% of USG debt exposed). Two empty-code reserve wallets held 48.0M and 69.9M sUSDe.
   - id: fxusd
     label: fxUSD (f(x) Protocol)
     address: "0x085780639CC2cACd35E474e71f4d000e2405d8f6"
@@ -302,6 +307,10 @@ edges:
     to: reusd
     kind: routes-through
     label: sUSG exit counterparty
+  - from: curve-usg-frxusd
+    to: frax-usdc-custodian
+    kind: routes-through
+    label: frxUSD redemption for USDC
 
   # === USG mint authority ===
   - from: mkt-fxusd-usdc
@@ -393,7 +402,7 @@ edges:
   - from: admin-safe
     to: ir-calculator
     kind: controls
-    label: owner
+    label: owner (setUSGOracle)
   - from: admin-safe
     to: usg-oracle
     kind: controls
