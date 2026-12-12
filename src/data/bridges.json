@@ -147,6 +147,16 @@
           "owner": "Ethereum pool owner: `RBACTimelock` [`0x4483…9449`](https://etherscan.io/address/0x44835bBBA9D40DEDa9b64858095EcFB2693c9449), `getMinDelay()` = 10,800s (3h). Remote-chain (BNB/Monad) admin: `SaturnTimelock` [`0xF023…FF0C`](https://bscscan.com/address/0xF0237a1cb794eA830129966049eF99243082FF0C), `getMinDelay()` = 172,800s (2d) — identical address on both chains, shorter delay than Saturn's own Ethereum Admin Timelock (5d)."
         },
         {
+          "slug": "re-reusd",
+          "name": "Re (reUSD)",
+          "kind": "direct",
+          "model": "mint",
+          "integration": "Chainlink CCIP (BurnWithFromMintTokenPool 2.0.0; 12 lanes)",
+          "detail": "TokenAdminRegistry maps reUSD to pool [`0xF00B…8465`](https://etherscan.io/address/0xF00B3b06690bC7E2bC6A9ccae55d17b7CD818465) (BurnWithFromMintTokenPool 2.0.0), which holds `MINTER_ROLE` on reUSD (granted June 10, 2026) — inbound CCIP messages mint canonical supply. Lanes: Solana, Katana, Ink, Arbitrum, Avalanche, Plasma, BNB Chain, Base, Berachain, Tempo, Monad, Sei; inbound limits are enabled on all 12 at a 1.1M-reUSD bucket refilling ~1.1M/hour, outbound at 1M on six lanes and zero on the rest. No pool-required verifiers or hooks (default DON + RMN). On Arbitrum, Base and Avalanche the remote pool, a remote ICL proxy and a remote InstantRedemption hold `MINTER_ROLE`, under 48h per-chain Timelocks; remote minters on the other lanes are unverified. The LayerZero `ReMintBurnAdapter` has had no Ethereum mint path since its minter-burner lost `MINTER_ROLE` on May 16, 2026. Verified at Ethereum block [26,577,392](https://etherscan.io/block/26577392), December 7, 2026.",
+          "icon": "protocol:re",
+          "owner": "Pool `owner()` and registry token administrator: 48h Timelock [`0x69dD…CA93`](https://etherscan.io/address/0x69dDEa332723cF5407151aAF68B9b076557FCA93) (proposer: 3-of-5 Safe). `rateLimitAdmin`: the 3-of-5 Safe [`0x8EEc…FbAd`](https://safe.yaudit.dev/1/0x8EEc10616802Ef639ca55C98Ac856553FadeFbAd/), which can change limits without delay."
+        },
+        {
           "slug": "fluid",
           "name": "Fluid (PST)",
           "kind": "indirect",
@@ -267,7 +277,8 @@
         "resolv-rlp",
         "resolv-wstusr",
         "superstate-ustb",
-        "saturn-usdat"
+        "saturn-usdat",
+        "re-reusd"
       ],
       "dependencies": [
         {
@@ -364,27 +375,6 @@
             "link": "https://etherscan.io/address/0x147BdE4F997f0d4C7544ED0C55eAcf1E5E6bf9c4"
           },
           "owner": "Adapter owner: Paxos Operations MPC wallet [`0x3Af3…024B`](https://etherscan.io/address/0x3Af3e85f4f97De7AD0f000B724Fb77fE5ffc024B)."
-        },
-        {
-          "slug": "re-reusd",
-          "name": "Re (reUSD)",
-          "kind": "direct",
-          "model": "mint",
-          "integration": "LayerZero OFT (ReMintBurnAdapter)",
-          "detail": "ReMintBurnAdapter holds a live cross-chain mint path on reUSD; active on Avalanche, Arbitrum, Base, BNB; 2.5M/24h rate limit",
-          "security": {
-            "label": "2-of-2",
-            "confirmations": 20,
-            "providers": [
-              "LayerZero Labs",
-              "Nethermind"
-            ],
-            "route": "Arbitrum→Ethereum (inbound)",
-            "weak": false,
-            "verifiedAt": "2026-07-16",
-            "link": "https://etherscan.io/address/0x2BB4046022B9161f3F84Ad8E35cac1d5946e0e85"
-          },
-          "owner": "Adapter owner: 3-of-5 Safe [`0x8eec…fBaD`](https://safe.yaudit.dev/1/0x8eec10616802Ef639CA55c98ac856553fAdEfBaD/)."
         },
         {
           "slug": "midas-mhyper",
