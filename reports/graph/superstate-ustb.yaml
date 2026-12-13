@@ -53,12 +53,12 @@ nodes:
     address: "0x774AE279c21B6a17a6E2BD5ab5398FF98F398807"
     category: infra
 
-  # === Governance (EOA owners — no multisig, no timelock) ===
+  # === Governance (EOA owners — no multisig; 48h timelock on USTB + RedemptionIdle upgrades only) ===
   - id: ustb-owner
     label: USTB Owner (EOA)
     address: "0xad309bb6f13074128b4f23ef9ea2fe8552afca83"
     category: governance
-    note: Mint, adminBurn, pause, upgrade, oracle config
+    note: Mint, adminBurn, pause, oracle config, setAllowlist (instant); sole proposer/executor on upgrade timelock
   - id: allowlist-owner
     label: AllowList Owner (EOA)
     address: "0x7747940adbc7191f877a9b90596e0da4f8deb2fe"
@@ -68,12 +68,17 @@ nodes:
     label: RedemptionIdle Owner (EOA)
     address: "0x8cf40e96e7d7fd8A7A9bEf70d3882fbBC4D40765"
     category: governance
-    note: Pause, withdraw USDC, set fees, upgrade
+    note: Pause, withdraw USDC, set fees
   - id: oracle-owner
     label: Oracle Owner (EOA)
     address: "0x4B1df64357a5D484563c9b7c16a80eD8B8fB1395"
     category: governance
     note: addCheckpoint (NAV pricing)
+  - id: upgrade-timelock
+    label: Upgrade TimelockController (48h)
+    address: "0x96B09Fe97909222876705663fF138f371BCf6E67"
+    category: governance
+    note: Owns USTB + RedemptionIdle ProxyAdmins since Dec 9, 2026; self-administered
 
   # === External dependencies ===
   - id: dep-treasuries
@@ -101,9 +106,13 @@ nodes:
 edges:
   # === Ownership (EOAs control proxies + tokens) ===
   - from: ustb-owner
+    to: upgrade-timelock
+    kind: proposes-on
+    label: PROPOSER + EXECUTOR + CANCELLER (48h)
+  - from: upgrade-timelock
     to: ustb-proxy-admin
     kind: controls
-    label: owner (no timelock)
+    label: owner (48h delay)
   - from: ustb-proxy-admin
     to: ustb
     kind: manages
@@ -124,10 +133,10 @@ edges:
     to: allowlist
     kind: holds-role
     label: owner (whitelist)
-  - from: redemption-owner
+  - from: upgrade-timelock
     to: redemption-proxy-admin
     kind: controls
-    label: owner (no timelock)
+    label: owner (48h delay)
   - from: redemption-proxy-admin
     to: redemption-idle
     kind: manages
