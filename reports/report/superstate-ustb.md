@@ -34,7 +34,7 @@ The fund is structured as a series of **Superstate Asset Trust**, a **Delaware S
 - [GitHub (legacy USTB contracts, last updated April 2025)](https://github.com/superstateinc/ustb/tree/main)
 - [LlamaRisk Assessment](https://www.llamarisk.com/research/2024-10-07t21-32-09-000z) — **October 2024, ~24 months old.** Predates the Invesco partnership, the BNY Mellon custodian change, the auditor change to PwC, and the entire `FundToken` migration. Treat its architecture and service-provider descriptions as historical.
 - [Aave Forum — USTB/BUIDL GSM](https://governance.aave.com/t/arfc-ustb-buidl-gsm/19299/3)
-- [DeFiLlama — USTB](https://defillama.com/protocol/invesco-ustb)
+- [DeFiLlama — USTB](https://defillama.com/rwa/asset/USTB)
 - [CoinGecko](https://www.coingecko.com/en/coins/superstate-short-duration-us-government-securities-fund-ustb)
 - [Chainlink USTB NAV/Share Feed](https://data.chain.link/feeds/ethereum/mainnet/ustb-nav-per-share)
 - [RWA.xyz](https://app.rwa.xyz/assets/USTB)
