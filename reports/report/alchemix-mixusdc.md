@@ -350,7 +350,7 @@ That exposes **all 8.14M USDC behind MYT**. It covers both the Alchemist's borro
 ### Programmability
 
 - MYT share price is fully onchain and programmatic (`accrueInterest`, `maxRate` cap). Deposits and withdrawals are atomic and auto-routed through the liquidity adapter.
-- **Allocation is manual**: the v3 admin Safe operates the allocator, and there is no keeper. The [allocator runbook](https://github.com/alchemix-finance/v3/blob/main/ALCHEMIST_ALLOCATOR_RUNBOOK.md) describes the operator process.
+- **Allocation is manual**: the v3 admin Safe operates the allocator, and there is no keeper. The [allocator runbook](https://github.com/alchemix-finance/v3/blob/master/ALCHEMIST_ALLOCATOR_RUNBOOK.md) describes the operator process.
 - Swap-based actions (`allocateWithSwap`, `deallocateWithSwap`, `deallocateWithUnwrapAndSwap`) use caller-supplied 0x calldata executed through the 0x AllowanceHolder (`0x0000000000001fF3684f28c67538d4D072C22734`). Output is bounded by `slippageBPS` against the adapter's oracle; only the siUSD adapter's unwrap-and-swap deallocation path is live.
 - Alchemist earmarking, redemptions, liquidations, and Transmuter vesting and claims are programmatic and permissionless.
 - Offchain dependency: Fluid Lite's exchange price and reconciliation come from Instadapp's strategy handler, weekly per its docs.
