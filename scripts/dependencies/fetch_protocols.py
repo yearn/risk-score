@@ -858,6 +858,19 @@ def ondo_usdy_data() -> dict:
     }
 
 
+def flare_fxrp_data() -> dict:
+    """Ethereum FXRP dependency data from the lending collateral assessment."""
+    return {
+        "name": "Flare (FXRP)",
+        "chain": "ethereum",
+        "type": "bridged_token",
+        "address": "0xCE6170EA245dC8D1f275A710a062b70f125F0110",
+        "report": "reports/report/flare-fxrp.md",
+        "collateral": [{"asset": "XRP"}],
+        "infrastructure": ["Flare FAssets", "Flare Data Connector", "LayerZero"],
+    }
+
+
 def monetrix_usdm_data() -> dict:
     """Monetrix (USDM) dependency data from risk assessment report (Nov 2026).
 
@@ -980,6 +993,7 @@ def main():
     data["protocols"]["saturn"] = saturn_data()
     data["protocols"]["ondo_usdy"] = ondo_usdy_data()
     data["protocols"]["monetrix_usdm"] = monetrix_usdm_data()
+    data["protocols"]["flare_fxrp"] = flare_fxrp_data()
 
     # Write YAML
     with open(OUTPUT_PATH, "w") as f:

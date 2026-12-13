@@ -1071,3 +1071,15 @@ protocols:
     infrastructure:
     - Hyperliquid
     - Circle CoreDepositWallet
+  flare_fxrp:
+    name: Flare (FXRP)
+    chain: ethereum
+    type: bridged_token
+    address: '0xCE6170EA245dC8D1f275A710a062b70f125F0110'
+    report: reports/report/flare-fxrp.md
+    collateral:
+    - asset: XRP
+    infrastructure:
+    - Flare FAssets
+    - Flare Data Connector
+    - LayerZero
