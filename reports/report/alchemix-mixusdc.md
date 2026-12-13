@@ -13,7 +13,7 @@ The **USDC Mix Yield Token (mixUSDC, "MYT")** is the USDC yield vault at the cor
 
 MYT is also the **collateral and settlement asset of Alchemix V3**. Borrowers deposit MYT into the [AlchemistV3](https://etherscan.io/address/0xeB83112d925268BeDe86654C13D423a987587e3E) and mint **alUSD** up to 90% LTV. The [Transmuter](https://etherscan.io/address/0x2584E8b0616b3E750492c9629a3b27679C410cb9) accepts alUSD, vests it linearly over a fixed term, earmarks borrower debt, and pays matured positions **1:1 in MYT** taken from borrower collateral ([Transmuter docs](https://docs.alchemix.fi/user/concepts/transmuter)).
 
-**Why Yearn is assessing it ([issue #596](https://github.com/yearn/risk-score/issues/596)).** A proposed Yearn V3 strategy would (1) buy alUSD below par with USDC through an auction, (2) deposit the alUSD into the Transmuter, which converts it into MYT over the transmutation term, and (3) redeem the MYT for USDC. The strategy's principal therefore passes through **alUSD → Transmuter → MYT → MYT's underlying strategies**, and this report covers all three layers. The strategy itself is not yet deployed or approved; whether it would sit in yvUSD or another Yearn vault is `TODO` (see [Circular exposure](#circular-exposure-with-yvusd)).
+**Why Yearn is assessing it ([issue #596](https://github.com/yearn/risk-score/issues/596)).** A proposed Yearn V3 strategy would (1) buy alUSD below par with USDC through an auction, (2) deposit the alUSD into the Transmuter, which converts it into MYT over the transmutation term, and (3) redeem the MYT for USDC. The strategy's principal therefore passes through **alUSD → Transmuter → MYT → MYT's underlying strategies**, and this report covers all three layers. The issue describes a proposal. The host vault, deployment address, and any separate funding commitment remain unverified (see [Circular exposure](#circular-exposure-with-yvusd)).
 
 **Key metrics (block 26,428,200):**
 
@@ -209,7 +209,7 @@ Fluid Lite adds a leveraged layer on top of fUSDC. Per [Instadapp's docs](https:
 
 ### Circular exposure with yvUSD
 
-MYT is a **24.3% holder of yvUSD**, and yvUSD is MYT's liquidity adapter. If the proposed Yearn strategy is attached to yvUSD (the host vault is not stated in the issue, and no public Yearn strategy repository or announcement was found: `TODO`, confirm with the strategist), the loop becomes yvUSD → strategy → Transmuter → MYT → yvUSD. A loss in any yvUSD strategy would then reduce MYT's share price, and with it the value of the strategy's Transmuter claims, compounding the loss inside yvUSD. MYT's withdrawals also draw on yvUSD liquidity first. Exposure should be sized with this loop in mind.
+At the November snapshot the **Alchemix yvUSD adapter** held 24.3% of yvUSD shares. That position belongs to the MYT withdrawal path. A Yearn-funded strategy would be a separate position. If yvUSD were its host, the funding path could loop from yvUSD through the Transmuter and MYT back into yvUSD, making both loss exposure and exit liquidity more concentrated. See the [December funding check](#december-13-liquidity-and-funding-check).
 
 ### Accessibility
 
@@ -277,7 +277,7 @@ Unbacked alUSD would not change V3 `totalSyntheticsIssued`, so it cannot dilute 
 
 ## Liquidity Risk
 
-**MYT redemption.** There is no secondary market for mixUSDC; exit is redemption only.
+**MYT redemption.** The report uses the November 16 snapshot for the liquidity and score rationale below. See the dated follow-up for the December 13 readings. MYT withdrawals draw on idle USDC and the designated liquidity adapter.
 
 1. **Instant via the liquidity adapter:** up to the yvUSD position, **3.25M USDC (39.9% of MYT)**, subject to yvUSD's own withdrawal queue (fully withdrawable at the snapshot).
 2. **`forceDeallocate` (permissionless, 2% penalty):** `forceDeallocatePenalty` = 0.02e18 on every adapter. The **siUSD adapter** allows it (direct unstake + InfiniFi redeem, which depends on InfiniFi's 11.93M LIQUID bucket), as does the yvUSD adapter (older base, no opt-out). **Fluid Lite and TokeAuto have `canForceDeallocate()` = false**, so the 19.67% in Fluid Lite can only be withdrawn when the allocator (the v3 admin Safe) acts or the DAO sentinel calls `deallocate`. No `ForceDeallocate` has ever been executed on this MYT (zero events through the snapshot).
@@ -293,10 +293,26 @@ Unbacked alUSD would not change V3 `totalSyntheticsIssued`, so it cannot dilute 
 
 Holders were reconstructed from all 19,166 alUSD `Transfer` events since block 24,800,000 and confirmed with `balanceOf`; balances that have not moved since earlier are not covered.
 - **LP concentration:** the remaining depth is mostly **Alchemix protocol-owned and removable**. Each pool's LP is 100% staked in its Curve gauge, and the gauges are held by Convex (84–89%) and Yearn's CurveYCRVVoter (11–14%). The same Alchemix Safe holds **100%** of the Convex reward pool for alUSD/frxUSD ([`0xF368868d253D7f956529EE55515feA250C67E890`](https://etherscan.io/address/0xF368868d253D7f956529EE55515feA250C67E890), 1,956,668 LP = 89.4% of the pool) and **98.6%** of the one for alUSD/sDOLA ([`0x7Ee5f33E36988070A8E265A0f28a91514f45f630`](https://etherscan.io/address/0x7Ee5f33E36988070A8E265A0f28a91514f45f630), 676,607 LP = 82.8% of the pool). The largest alUSD/USDC Convex staker (59%) is a StakeDAO `ConvexSidecar` ([`0xa7151a9d8290f967573370f6762d78ef6f2ad136`](https://etherscan.io/address/0xa7151a9d8290f967573370f6762d78ef6f2ad136)). Alchemix has already withdrawn 2.6M LP from these pools once (July 7, 2026).
-- **Capacity:** only **12,458 alUSD** of Transmuter capacity remains. The cap recycles at roughly 2.5M alUSD per 121-day term (≈20.7k/day) as positions mature and are claimed or poked, and the admin can raise it instantly. Strategy size is therefore capacity-bound, not liquidity-bound.
+- **Entry capacity at the November snapshot.** The Transmuter had **12,458.122645 alUSD** of deposit headroom. Capacity recycles as positions mature and are claimed or poked, and the admin can change the cap. Strategy size also depends on auction execution, the vesting schedule and the USDC a MYT redemption can actually realize.
 - **Return math:** at a ≈3.0–3.3% discount and a ≈121-day term, the gross yield is ≈9–10% APR at small size. It falls toward zero as purchases close the discount and is paid in MYT.
 - **Exit before maturity:** claim early and receive the vested share as MYT plus the unvested alUSD minus 1%, then sell the alUSD into the thin pools. Selling 100,000 alUSD into alUSD/USDC returns only 38,019 USDC (the pool runs out of USDC); the alUSD/frxUSD pool returns 94,907 frxUSD.
 - **Exit at maturity:** MYT redemption as above. If bad debt exists, the claim is scaled down or can be deferred.
+
+### December 13 liquidity and funding check
+
+All figures here use [Ethereum block 26,620,719](https://etherscan.io/block/26620719).
+
+| Read | Result |
+|---|---:|
+| [Transmuter](https://etherscan.io/address/0x2584E8b0616b3E750492c9629a3b27679C410cb9#code) `depositCap − totalActiveLocked` | 2,900,000 − 2,652,641.244152 = **247,358.755848 alUSD** |
+| Synthetics ceiling headroom (`totalSyntheticsIssued − totalLocked`) | 2,219,507.368402 alUSD, above the active cap headroom |
+| Idle [mixUSDC](https://etherscan.io/address/0x9B44efCa3e2a707B63Dc00CE79d646E5E5D24bA5) USDC | **0 USDC** |
+| [yvUSD](https://etherscan.io/address/0x696d02Db93291651ED510704c9b286841d506987#code) `maxWithdraw(adapter, 0)` | **3,181,293.976652 USDC** |
+| Read-only redemption of the Transmuter's existing 1,404,141.810932 MYT shares | **1,451,363.364171 USDC** for the MYT-to-USDC leg |
+
+The cap determines how much alUSD can enter. A depositor still has to vest and claim MYT. The MYT holder's USDC exit depends on the adapter and any competing withdrawals. The MYT `maxWithdraw` getter always returns zero by Morpho Vault V2 design. The zero-loss yvUSD withdrawal limit and the read-only MYT redemption call measure the actual path. An early exit also returns unvested alUSD, whose swap liquidity is separate. At this block, the [direct alUSD/USDC pool](https://etherscan.io/address/0x1EDD809bc939dC80630cd9f7aEa2247a83440fE5) quoted **23,995.249899 USDC** for selling 100,000 alUSD. [Morpho withdrawal mechanics](https://docs.morpho.org/developers/earn/tutorials/assets-flow/)
+
+The [Alchemix adapter](https://etherscan.io/address/0xdFDC17F784e16D7634AC270911D98755C68Ae220) held **3,041,896.459415 yvUSD shares**. A pinned check of yvUSD, yvUSDC-1, and their indexed strategies found no mixUSDC, alUSD or Transmuter position balances. The observed MYT holder set covered all but negligible dust and had no overlap with Yearn vaults in the public Ethereum registry. No public funding for the proposed path was identified. TODO: confirm any separate strategy deployment and host with the strategist. [Yearn yvUSD registry](https://kong.yearn.fi/api/rest/snapshot/1/0x696d02Db93291651ED510704c9b286841d506987) · [Yearn yvUSDC-1 registry](https://kong.yearn.fi/api/rest/snapshot/1/0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204)
 
 ## Centralization & Control Risks
 
@@ -494,7 +510,7 @@ Three newer or high-complexity yield sources with no fallback make up 100% of th
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
-**Score: 3.5/5.** MYT redemption is direct and instant for ~40% of TVL (yvUSD). The siUSD leg is reachable via `forceDeallocate` at a 2% penalty, subject to InfiniFi liquidity. Fluid Lite (19.7%) needs a privileged deallocation, and MYT has no secondary market. For the Transmuter path, capacity is nearly exhausted, positions vest over ~121 days with a 1% early-exit fee on the unvested part, and alUSD DEX liquidity is shallow, alUSD-heavy, and mostly Alchemix-owned (removable).
+**Score: 3.5/5.** At the November snapshot, the yvUSD adapter supported direct MYT redemption for about 40% of TVL. Accessing the siUSD leg separately involves a 2% penalty and available InfiniFi liquidity. Fluid Lite requires privileged deallocation. The Transmuter adds a roughly 121-day vesting term, a 1% early-exit fee on the unvested part, and shallow alUSD exit liquidity concentrated with Alchemix. The December follow-up shows higher deposit headroom, with the same distinction between entry capacity and realizable exit liquidity.
 
 #### Category 5: Operational Risk (Weight: 5%)
 
@@ -509,7 +525,7 @@ Three newer or high-complexity yield sources with no fallback make up 100% of th
 | Funds Management | 3.375 | 30% | 1.0125 |
 | Liquidity Risk | 3.50 | 15% | 0.525 |
 | Operational Risk | 2.00 | 5% | 0.100 |
-| **Final Score** | | | **3.33/5.0** |
+| **Final Score** | | | **3.3375 → 3.33/5.0** |
 
 **Optional Modifiers:** none apply (V3 has been live < 2 years; TVL < $500M).
 
