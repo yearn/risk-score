@@ -1,18 +1,41 @@
 # Protocol Risk Assessment: Yearn — yvDAI-1
 
-- **Assessment Date:** May 11, 2026 (Updated: November 17, 2026)
+- **Assessment Date:** May 11, 2026 (Updated: December 13, 2026)
 - **Token:** yvDAI-1 (DAI-1 yVault)
 - **Chain:** Ethereum
 - **Token Address:** [`0x028eC7330ff87667b6dfb0D94b954c820195336c`](https://etherscan.io/address/0x028eC7330ff87667b6dfb0D94b954c820195336c)
-- **Final Score: 1.72/5.0**
+- **Final Score: 2.00/5.0**
 
 ## Overview + Links
 
+### December 13 debt and liquidity snapshot
+
+At [Ethereum block 26,620,719](https://etherscan.io/block/26620719), yvDAI-1 held **5,506,737.30 DAI** of assets, including **2,999.43 DAI idle** and **5,503,737.87 DAI of tracked debt**. The vault allocated **4,066,507.80 DAI** to the yvUSDC-1 depositor strategy (73.89% of deployed DAI) and **1,437,230.07 DAI** to the direct yvUSDS-1 depositor strategy (26.11%). Both retain their positions in the default queue.
+
+| Intermediate vault and strategy | Tracked debt | Share of vault debt | In default queue |
+|---|---:|---:|---|
+| **[yvUSDC-1](https://etherscan.io/address/0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204)** | **17,397,668.505858 USDC** | **100%** | `use_default_queue = true` |
+| [USDC to yvUSDS-1 Depositor](https://etherscan.io/address/0xcb1Eb72F2a27E9EAD2e2Fb3F0AAC7E4Ee39F2EeB) | 6,333,240.280137 USDC | 36.40% | Yes, first |
+| [stcUSD/USDC Pawn Broker](https://etherscan.io/address/0xe63a2abc24cd9538398d825a4bfe5778d25687df) | 6,085,737.996455 USDC | 34.98% | No |
+| [Flex siUSD/USDC Lender strategy](https://etherscan.io/address/0x774b9e40C571867cA5f5660D245467Ff631126ef) | 4,978,690.229265 USDC | 28.62% | No |
+| [Yearn USDC MetaMorpho](https://etherscan.io/address/0x68Aea7b82Df6CcdF76235D46445Ed83f85F845A3) | 0.000001 USDC | Dust | Yes |
+| **[yvUSDS-1](https://etherscan.io/address/0x182863131F9a4630fF9E27830d945B1413e347E8)** | **18,503,382.095922 USDS** | **100%** | `use_default_queue = false` |
+| [Spark USDS Compounder](https://etherscan.io/address/0xc9f01b5c6048B064E6d925d1c2d7206d4fEeF8a3) | 18,503,382.095922 USDS | 100% | Yes |
+| [Grove USDS Compounder](https://etherscan.io/address/0xe060B80438771f13078048c3b0d930efECA6E622) | 0 USDS | 0% | Yes |
+
+The old USDC-to-USDS depositor was revoked. The other queued yvUSDC-1 strategies combine for zero debt. Allocating each intermediate vault's debt pro rata, yvDAI-1 has **53.01%** of deployed DAI through Spark across both yvUSDS-1 paths, **25.85%** through Cap's Pawn Broker collateral and **21.14%** through Flex lending against InfiniFi siUSD. The Flex percentage crosses the November report's 5% reassessment threshold.
+
+**Batch execution and funding.** The [November 16 scheduling transaction](https://etherscan.io/tx/0xf2ac69b26faa0ebcffcf6bdc8ea20263ca70331dc28336121a053b0d180b63ac) was pending at the November snapshot. The [November 24 execution](https://etherscan.io/tx/0x68dfc3526fa2c10620c0a08533b2afd7903adfd4acc52bd2c0efa4c3754b115c) at block 26,484,571 activated both strategies and increased their tracked debt from zero to **250,000 USDC** for Flex and **12,027,278.858282 USDC** for the new yvUSDS-1 depositor. It also replaced the old USDS depositor with the new one in the default queue. The table above shows the later balances.
+
+**Default exits and manual recalls.** At the December block, a read-only zero-loss withdrawal through yvUSDC-1's default queue covered the DAI depositor's full **4,068,150.679811 USDC** position. The direct yvUSDS-1 depositor could withdraw **1,438,581.014707 USDS** through its default path. Those calls test the available withdrawal paths individually. Pawn Broker showed **0.000001 USDC** withdrawable. Principal recovery depends on a management debt call and borrower repayment. Flex showed **15,746.704164 USDC** withdrawable. Additional liquidity may require the [Flex lender's market exit](./flex.md) and the strategy's management-operated [InfiniFi cooldown and claim](https://eth.blockscout.com/address/0x774b9e40C571867cA5f5660D245467Ff631126ef?tab=contract). Both positions sit outside yvUSDC-1's enforced default queue.
+
+### November 17 baseline
+
 yvDAI-1 is a **DAI-denominated Yearn V3 vault** (ERC-4626) that deploys deposited DAI through a **vault-of-vaults composition**. At the November 17 snapshot, **72.85% routes through `DAI To USDC-1 Depositor` into yvUSDC-1**, and **27.15% routes through `DAI to USDS Depositor` into yvUSDS-1**. The default queue holds those 2 strategies. The `Savings Dai (sDAI)`, `Spark DAI Lender`, and `Aave V3 DAI Lender` strategies were removed between April 27 and May 5 and are revoked (`activation = 0`).
 
-**Downstream composition:** **yvUSDC-1** deploys across four funded strategies: `stcUSD/USDC Pawn Broker Market` (33.34% of its debt, self-contained v3.0.4 lender, **not in the default withdrawal queue**), `Yearn USDC` (a Yearn-curated Morpho MetaMorpho vault, 32.66%), `USDC to USDS Depositor` (23.85%, into yvUSDS-1), and `USDC to sUSDS Lender` (10.15%). **yvUSDS-1** routes **100% of its debt through the `Grove USDS Compounder`** ([`0xe060B80438771f13078048c3b0d930efECA6E622`](https://etherscan.io/address/0xe060B80438771f13078048c3b0d930efECA6E622), TokenizedStrategy v3.1.0), which stakes USDS in the Sky **USDS → GROVE** StakingRewards farm. Its `Spark USDS Compounder`, `sUSDS Lender`, and `USDS Sky Rewards Compounder` hold 0 debt.
+**Downstream composition at the November snapshot.** **yvUSDC-1** deploys across four funded strategies: `stcUSD/USDC Pawn Broker Market` (33.34% of its debt, self-contained v3.0.4 lender, **not in the default withdrawal queue**), `Yearn USDC` (a Yearn-curated Morpho MetaMorpho vault, 32.66%), `USDC to USDS Depositor` (23.85%, into yvUSDS-1), and `USDC to sUSDS Lender` (10.15%). **yvUSDS-1** routes **100% of its debt through the `Grove USDS Compounder`** ([`0xe060B80438771f13078048c3b0d930efECA6E622`](https://etherscan.io/address/0xe060B80438771f13078048c3b0d930efECA6E622), TokenizedStrategy v3.1.0), which stakes USDS in the Sky **USDS → GROVE** StakingRewards farm. Its `Spark USDS Compounder`, `sUSDS Lender`, and `USDS Sky Rewards Compounder` hold 0 debt.
 
-**Pending timelocked additions to yvUSDC-1:** on November 16, 2026, the ySafe scheduled a Strategy Manager timelock batch ([tx](https://etherscan.io/tx/0xf2ac69b26faa0ebcffcf6bdc8ea20263ca70331dc28336121a053b0d180b63ac)) that adds two strategies to yvUSDC-1 outside the default queue: `Flex siUSD/USDC Lender` ([`0x774b9e40C571867cA5f5660D245467Ff631126ef`](https://etherscan.io/address/0x774b9e40C571867cA5f5660D245467Ff631126ef), `InfinifiFlexLenderStrategy`, max debt 10M USDC) and `USDC to yvUSDS-1 Depositor` ([`0xcb1Eb72F2a27E9EAD2e2Fb3F0AAC7E4Ee39F2EeB`](https://etherscan.io/address/0xcb1Eb72F2a27E9EAD2e2Fb3F0AAC7E4Ee39F2EeB), `USDCToUSDS`, v3.1.0, max debt 50M USDC). Both hold 0 assets. The batch becomes executable on November 23, 2026 at 16:39 UTC. Funding the first would add [infiniFi](./infinifi.md) (3.19/5.0) exposure.
+**November 17 batch status.** At block 26,435,312 the scheduled Flex and USDS depositor strategies both had zero assets and zero tracked debt. The timelock made the batch eligible on November 23. See the December section for its execution and funding.
 
 The **`Yearn USDC`** strategy is a **Yearn-curated Morpho MetaMorpho vault** (verified on-chain). It supplies USDC into three Morpho Blue lending markets against cbBTC, WBTC, and wstETH collateral (LLTV 86% each, AdaptiveCurveIRM, ~88% utilization), plus a zero-balance idle market. Its current split is ~62.6% cbBTC / ~34.8% WBTC / ~2.7% wstETH of the 6.21M USDC MetaMorpho TVL; yvUSDC-1 holds ~95.9% of its shares. Security (4-of-7) is owner, the ySafe is guardian, a 2-of-3 Safe is curator, the timelock is 3 days, and the fee is 0%.
 
@@ -210,6 +233,8 @@ The vault-of-vaults composition is **not leverage** but is a real complexity sur
 
 ## Funds Management
 
+Balances and allocations in this section describe the November 17 baseline. The December snapshot above gives the current paths.
+
 yvDAI-1 deploys 100% of its DAI (idle is 1 wei) via two depositor strategies. The deployed DAI terminates across three ecosystems: Sky (~51.9%, split between the USDS → GROVE farm and sUSDS), Cap (~24.3%, via the stcUSD/USDC Pawn Broker Market), and Morpho Blue (~23.8%, via the Yearn USDC MetaMorpho).
 
 ### Strategy 1: DAI To USDC-1 Depositor (72.85% allocation)
@@ -283,6 +308,8 @@ The vault-of-vaults adds a small surface area to verify (multiple `totalAssets()
 
 ## Liquidity Risk
 
+The November liquidity observations below are historical. The current default queue and manual recall limits are in the December snapshot.
+
 - **Primary exit:** Redeem yvDAI-1 for DAI via ERC-4626 `withdraw()` / `redeem()`. Triggers reverse pipeline through yvUSDC-1 / yvUSDS-1 (atomic, multi-step in the same transaction)
 - **Deep underlying:** the USDS → GROVE farm holds 131.12M USDS staked and unstaking returns the strategy's own USDS; sUSDS holds multi-billion TVL; Morpho Blue cbBTC / WBTC / wstETH markets were ~88% utilized at the snapshot. yvDAI-1's ~$5.56M is a small fraction of underlying capacity
 - **PSM liquidity:** MakerDAO PSM Lite provides deep DAI ↔ USDC liquidity at 1:1, 0% fee. PSM capacity is managed by Sky governance and typically holds billions of USDC
@@ -296,6 +323,8 @@ The vault-of-vaults adds a small surface area to verify (multiple `totalAssets()
 The cascading multi-layer withdrawal is atomic but has a higher gas cost than a single-strategy vault. The Pawn Broker being outside yvUSDC-1's default queue is the main liquidity nuance — a tail risk under vault-wide redemption stress, not a blocker for ordinary yvDAI-1 exits.
 
 ## Centralization & Control Risks
+
+The permission inventory below was read at the November snapshot. The new USDC-to-yvUSDS-1 depositor uses an immutable underlying vault and routes manual withdrawals through that vault and the fixed PSM wrapper. The Flex strategy uses its configured lender and exit router and exposes management-gated InfiniFi cooldown and claim operations with proceeds returning to the strategy. Spark excludes its deposited asset from reward auctions. [Depositor source](https://eth.blockscout.com/address/0xcb1Eb72F2a27E9EAD2e2Fb3F0AAC7E4Ee39F2EeB?tab=contract) · [Flex strategy source](https://eth.blockscout.com/address/0x774b9e40C571867cA5f5660D245467Ff631126ef?tab=contract) · [Spark source](https://eth.blockscout.com/address/0xc9f01b5c6048B064E6d925d1c2d7206d4fEeF8a3?tab=contract)
 
 ### Governance
 
@@ -416,12 +445,13 @@ Yearn maintains the [`monitoring`](https://github.com/yearn/monitoring) reposito
 | yvDAI-1 Vault | [`0x028eC7330ff87667b6dfb0D94b954c820195336c`](https://etherscan.io/address/0x028eC7330ff87667b6dfb0D94b954c820195336c) | PPS, `totalAssets()`, `totalDebt()`, `totalIdle()`, Deposit / Withdraw events |
 | DAI to USDC-1 Depositor | [`0xfF03Dce6d95aa7a30B75EFbaFD11384221B9f9B5`](https://etherscan.io/address/0xfF03Dce6d95aa7a30B75EFbaFD11384221B9f9B5) | `totalAssets()`, `isShutdown()`, keeper report, `swapSlippageBPS()` (50), `maxAcceptableFeeOutPSM()` (0.05% + 1 wei), `management()`, `pendingManagement()` |
 | DAI to USDS Depositor | [`0xAeDF7d5F3112552E110e5f9D08c9997Adce0b78d`](https://etherscan.io/address/0xAeDF7d5F3112552E110e5f9D08c9997Adce0b78d) | `totalAssets()`, `isShutdown()`, keeper report, `management()` |
-| yvUSDC-1 (upstream dependency) | [`0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204`](https://etherscan.io/address/0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204) | PPS, shutdown state, strategy queue, `StrategyChanged` (pending infiniFi Flex and USDC to yvUSDS-1 Depositor additions, executable November 23, 2026) |
+| yvUSDC-1 (intermediate vault) | [`0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204`](https://etherscan.io/address/0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204) | PPS, shutdown state, per-strategy `current_debt`, `get_default_queue()` and default-queue capacity for the DAI depositor |
 | yvUSDS-1 (upstream dependency) | [`0x182863131F9a4630fF9E27830d945B1413e347E8`](https://etherscan.io/address/0x182863131F9a4630fF9E27830d945B1413e347E8) | PPS, shutdown state, strategy queue |
 | Yearn USDC (Morpho MetaMorpho) | [`0x68Aea7b82Df6CcdF76235D46445Ed83f85F845A3`](https://etherscan.io/address/0x68Aea7b82Df6CcdF76235D46445Ed83f85F845A3) | `totalAssets()`, `totalSupply()`, `supplyQueue()`, Morpho Blue market utilization rates |
 | stcUSD/USDC Pawn Broker Market | [`0xe63a2abc24cd9538398d825a4bfe5778d25687df`](https://etherscan.io/address/0xe63a2abc24cd9538398d825a4bfe5778d25687df) | `totalAssets()`, `totalIdle()`, stcUSD `balanceOf(address)`, queue membership (not in default queue) — self-contained Yearn V3 v3.0.4 lending strategy |
 | stcUSD (Cap) Vault | [`0x88887bE419578051FF9F4eb6C858A951921D8888`](https://etherscan.io/address/0x88887bE419578051FF9F4eb6C858A951921D8888) | PPS (`convertToAssets(1e18)`), ERC-1967 implementation slot (upgradeable UUPS proxy) — collateral asset in the Pawn Broker |
-| Grove USDS Compounder | [`0xe060B80438771f13078048c3b0d930efECA6E622`](https://etherscan.io/address/0xe060B80438771f13078048c3b0d930efECA6E622) | `totalAssets()` vs yvUSDS-1 `current_debt` (100% of yvUSDS-1), `isShutdown()`, `lastReport()` |
+| Spark USDS Compounder | [`0xc9f01b5c6048B064E6d925d1c2d7206d4fEeF8a3`](https://etherscan.io/address/0xc9f01b5c6048B064E6d925d1c2d7206d4fEeF8a3) | `totalAssets()` vs yvUSDS-1 `current_debt`, `isShutdown()` and staking farm liquidity |
+| Flex siUSD/USDC Lender | [`0x774b9e40C571867cA5f5660D245467Ff631126ef`](https://etherscan.io/address/0x774b9e40C571867cA5f5660D245467Ff631126ef) | `maxWithdraw(yvUSDC-1)`, `pendingRedemptions()`, and yvUSDC-1 `current_debt` |
 | Sky USDS → GROVE farm | [`0x4E41488C19cD35EB4de3083Fc3e204854c75c86a`](https://etherscan.io/address/0x4E41488C19cD35EB4de3083Fc3e204854c75c86a) | `totalSupply()`, `rewardRate()`, `periodFinish()` (November 22, 2026 at snapshot), `paused()` |
 | MakerDAO PSM Lite | [`0xf6e72Db5454dd049d0788e411b06CfAF16853042`](https://etherscan.io/address/0xf6e72Db5454dd049d0788e411b06CfAF16853042) | `tin`, `tout` (fee parameters) |
 | Sky DAI-USDS Exchanger | [`0x3225737a9Bbb6473CB4a45b7244ACa2BeFdB276A`](https://etherscan.io/address/0x3225737a9Bbb6473CB4a45b7244ACa2BeFdB276A) | `dai()` / `usds()` mapping integrity; no on-chain `live()` getter — pause is via upstream Sky governance (`cage`) |
@@ -461,6 +491,8 @@ Yearn maintains the [`monitoring`](https://github.com/yearn/monitoring) reposito
 
 ## Risk Summary
 
+The December allocation is 53.01% Spark, 25.85% Pawn Broker and 21.14% Flex on a deployed-debt basis. The remaining November observations in this section describe the baseline.
+
 ### Key Strengths
 
 - **Battle-tested Yearn V3 infrastructure:** 3 audits by top firms, ~30 months of clean V3 production. Immutable vault contract eliminates proxy upgrade risk
@@ -480,7 +512,7 @@ Yearn maintains the [`monitoring`](https://github.com/yearn/monitoring) reposito
 - **Timelock bypass via Role Manager:** Brain calling `removeVault()` plus the ySafe accepting the role-manager seat would let the ySafe grant itself ADD_STRATEGY with no delay
 - **Cap (stcUSD) dependency via Pawn Broker:** ~24.3% of deployed DAI is lent to one 7.74x-levered borrower against stcUSD (Cap) collateral at 87.08% LTV (91.5% LLTV). Cap has a 3-of-5 anonymous multisig, upgradeable UUPS proxies, and a 24h timelock (score 2.45/5.0). The strategy is **not in yvUSDC-1's default withdrawal queue** and holds 1 wei of idle USDC
 - **New dominant endpoint:** ~44.5% of deployed DAI sits in the Sky USDS → GROVE farm via the Grove USDS Compounder (v3.1.0, funded since September 21, 2026). No audit artifact for the strategy contract was located (TODO). The farm's current reward period ends November 22, 2026
-- **Pending downstream additions:** yvUSDC-1 has an infiniFi `Flex siUSD/USDC Lender` (max debt 10M USDC) and a new `USDC to yvUSDS-1 Depositor` queued in the timelock, executable November 23, 2026. Funding the first adds infiniFi (3.19/5.0) exposure
+- **Funded downstream additions.** The new yvUSDS-1 depositor is in the default queue. Flex and Pawn Broker together account for 63.60% of yvUSDC-1 tracked debt outside the queue. Default exits rely primarily on the yvUSDS-1 allocation.
 - **Vault-of-vaults composition:** two to three Yearn V3 vault layers. A bug or accounting issue at any layer cascades. Each layer's emergency state (shutdown, deposit pause) directly affects yvDAI-1
 - **Sky-ecosystem concentration:** ~51.9% of deployed DAI ends up in Sky contracts
 - **Reward and savings-rate variability:** GROVE emissions, auction clearing, and the SSR affect yield, not principal
@@ -493,6 +525,8 @@ Yearn maintains the [`monitoring`](https://github.com/yearn/monitoring) reposito
 ---
 
 ## Risk Score Assessment
+
+The November 17 baseline was **1.725 → 1.72/5.0**. The December score below reflects the funded Flex leg and the measured withdrawal paths. The governance inventory remains scoped to its historical reads and the verified source review of the December paths.
 
 **Scoring Guidelines:**
 - Be conservative: when uncertain between two scores, choose the higher (riskier) one
@@ -551,57 +585,21 @@ Yearn maintains the [`monitoring`](https://github.com/yearn/monitoring) reposito
 
 **Subcategory C: External Dependencies**
 
-| Factor | Assessment |
-|--------|-----------|
-| Protocol count (effective) | 3 ecosystems (Sky ~51.9%, Cap ~24.3%, Morpho Blue ~23.8%); plus dependency on Yearn V3's own vault-of-vaults accounting (2–3 Yearn vault layers, plus MetaMorpho) |
-| Criticality | Sky USDS → GROVE farm ~44.5% (via yvUSDS-1 and yvUSDC-1's USDC to USDS Depositor); Cap stcUSD ~24.3% (via yvUSDC-1's single-borrower Pawn Broker, not in default queue); Morpho Blue ~23.8% (via yvUSDC-1's Yearn USDC MetaMorpho); Sky sUSDS ~7.4% (via yvUSDC-1); same-team Yearn V3 dependency at both intermediate vaults |
-| Quality | Sky top-tier ($10M bounty, multi-billion TVL); Morpho Blue audited by Cantina, Spearbit, ChainSecurity ($2.5M bounty); GROVE farm ~5 months old, reached through a ~2-month-old strategy; Cap younger and weaker governance (3-of-5 anonymous multisig, upgradeable UUPS proxies, 8 audits, score 2.45/5.0) |
+**Dependencies Score: 3.0 / 5.** The two Sky paths end in the Spark USDS compounder (53.01% of deployed DAI). The Cap-backed Pawn Broker (25.85%) and Flex backed by InfiniFi siUSD (21.14%) add borrower, collateral and exit dependencies. The Flex path depends on both the lender market and InfiniFi's collateral exit. See the [Cap](./cap-stcusd.md), [Flex](./flex.md) and [InfiniFi](./infinifi.md) assessments.
 
-**Dependencies Score: 2.5 / 5** — effective deployment spans three ecosystems (Sky ~51.9%, Cap ~24.3%, Morpho Blue ~23.8%). The diversification benefit is offset by the Cap (stcUSD) dependency — a newer protocol with weaker governance, lent to a single levered borrower — and by the largest Sky leg now sitting in a young StakingRewards farm. Principal in that farm is staked USDS with an unpausable `withdraw()`. The vault-of-vaults dependency on Yearn V3 itself remains. Pending infiniFi exposure in yvUSDC-1 is not yet funded. Net 2.5, unchanged.
-
-**Centralization Score = (3.5 + 1.0 + 2.5) / 3 ≈ 2.33**
-
-**Score: 2.33 / 5**
+**Centralization Score = (3.5 + 1.0 + 3.0) / 3 = 2.50**
 
 #### Category 3: Funds Management (Weight: 30%)
 
-**Subcategory A: Collateralization**
+**Collateralization: 2.5 / 5.** The vault tracks DAI-denominated Yearn positions onchain. Almost half of deployed DAI now has exposure to two lending legs that rely on Cap stcUSD or InfiniFi siUSD. The latter embeds exposure to collateral with offchain NAV and redemption constraints, documented in the [InfiniFi assessment](./infinifi.md). The rest uses the Spark USDS compounder.
 
-| Factor | Assessment |
-|--------|-----------|
-| Backing | 100% on-chain DAI; deployed across Sky (GROVE farm + sUSDS), Cap stcUSD Pawn Broker, and Morpho Blue via vault-of-vaults |
-| Collateral quality | Sky legs backed by Sky's over-collateralized loan book + RWA; Morpho Blue over-collateralized cbBTC/WBTC/wstETH lending; Pawn Broker lends USDC to one 7.74x-levered borrower against stcUSD (Cap) collateral at 87.08% LTV (91.5% LLTV) — 3-of-5 anonymous multisig, upgradeable UUPS proxies, 8 audits |
-| Leverage | None at the yvDAI-1 layer |
-| Verifiability | Fully on-chain across all vault layers |
+**Provability: 1.5 / 5.** Vault debt, share balances and direct strategy liquidity reconcile onchain. Some ultimate InfiniFi collateral relies on external reporting and notice periods, limiting look-through reserve verification.
 
-**Score: 2.0 / 5** — the ~24.3% Cap (stcUSD) collateral exposure via the Pawn Broker introduces moderate collateral-governance risk (anonymous multisig, upgradeable proxies), justifying a 2 rather than 1. The Sky (~51.9%) and Morpho Blue (~23.8%) legs remain top-tier.
-
-**Subcategory B: Provability**
-
-| Factor | Assessment |
-|--------|-----------|
-| Reserve transparency | Fully on-chain at every layer (ERC-4626 throughout) |
-| Exchange rate | Programmatic, real-time at every layer |
-| Reporting | Keeper-driven, 10-day profit unlock |
-| Vault-of-vaults | Slightly increases the surface area to verify (need to read multiple vaults' totalAssets), but each layer is on-chain and independently verifiable |
-
-**Score: 1.0 / 5** — excellent on-chain provability.
-
-**Funds Management Score = (2.0 + 1.0) / 2 = 1.5**
-
-**Score: 1.5 / 5** — excellent on-chain provability, but the ~24.3% Cap (stcUSD) collateral exposure via the Pawn Broker introduces moderate collateral-governance risk (3-of-5 anonymous multisig, upgradeable UUPS proxies).
+**Funds Management Score = (2.5 + 1.5) / 2 = 2.00**
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
-| Factor | Assessment |
-|--------|-----------|
-| Exit pipeline | 2–3 vault layers + terminal exit (GROVE farm unstake, sUSDS withdraw, Morpho Blue redemption, or Pawn Broker loan recall) |
-| Liquidity depth | sUSDS multi-billion; GROVE farm 131M USDS; PSM billions; Morpho markets ~88% utilized; Pawn Broker idle USDC 1 wei |
-| Large holder impact | $5.56M vault vs much deeper underlying — negligible |
-| Same-asset | DAI-denominated share token |
-| Withdrawal restrictions | None — atomic redemption (multi-step within one transaction); Pawn Broker (~24.3% effective) not in yvUSDC-1's default queue; yvUSDC-1's queued strategies covered the depositor's full position at the snapshot |
-
-**Score: 1.5 / 5** — highly liquid; only mild downward pressure from the multi-layer cascade plus the Pawn Broker's absence from the default withdrawal queue.
+**Liquidity Score: 2.0 / 5.** The December default-queue calls covered both yvDAI-1 downstream positions. The two yvUSDC-1 investments outside the queue total 63.60% of its tracked debt and provide little immediate USDC. Larger concurrent withdrawals can exhaust the queued yvUSDS-1 position and make liquidity dependent on manual recalls or market exits.
 
 #### Category 5: Operational Risk (Weight: 5%)
 
@@ -621,11 +619,11 @@ Yearn maintains the [`monitoring`](https://github.com/yearn/monitoring) reposito
 | Category | Score | Weight | Weighted |
 |----------|------:|-------:|---------:|
 | Audits & Historical | 1.5 | 20% | 0.300 |
-| Centralization & Control | 2.33 | 30% | 0.700 |
-| Funds Management | 1.5 | 30% | 0.450 |
-| Liquidity Risk | 1.5 | 15% | 0.225 |
+| Centralization & Control | 2.50 | 30% | 0.750 |
+| Funds Management | 2.00 | 30% | 0.600 |
+| Liquidity Risk | 2.00 | 15% | 0.300 |
 | Operational Risk | 1.0 | 5% | 0.050 |
-| **Final Score** | | | **1.72 / 5.0** |
+| **Final Score** | | | **2.00 / 5.0** |
 
 ### Risk Tier
 
@@ -637,7 +635,7 @@ Yearn maintains the [`monitoring`](https://github.com/yearn/monitoring) reposito
 | 3.50–4.49 | Elevated Risk | Limited approval, strict limits |
 | 4.50–5.00 | High Risk | Not recommended |
 
-**Final Risk Tier: Low Risk (1.72 / 5.0) — Approved with standard monitoring**
+**Final Risk Tier: Low Risk (2.00 / 5.0) — Approved with standard monitoring**
 
 ---
 
@@ -652,9 +650,9 @@ Yearn maintains the [`monitoring`](https://github.com/yearn/monitoring) reposito
   - any change to the DAI To USDC-1 Depositor's `swapSlippageBPS()` (50) or `maxAcceptableFeeOutPSM()` (0.05% + 1 wei), any `emergencyWithdrawDirect()` call, or a `management()` / `emergencyAdmin()` change on either depositor
   - a Role Manager `RemovedVault` event or a vault `UpdateRoleManager` event for yvDAI-1
 - **Downstream rewiring (the dominant change vector at recent snapshots):**
-  - **Pending yvUSDC-1 additions:** if the timelocked `Flex siUSD/USDC Lender` ([`0x774b9e40C571867cA5f5660D245467Ff631126ef`](https://etherscan.io/address/0x774b9e40C571867cA5f5660D245467Ff631126ef)) or `USDC to yvUSDS-1 Depositor` ([`0xcb1Eb72F2a27E9EAD2e2Fb3F0AAC7E4Ee39F2EeB`](https://etherscan.io/address/0xcb1Eb72F2a27E9EAD2e2Fb3F0AAC7E4Ee39F2EeB)) is executed (from November 23, 2026) and receives debt; infiniFi exposure above ~5% of yvDAI-1's effective deployment warrants a rescore
+  - **Flex and the new yvUSDS-1 depositor.** Reassess if Flex debt, its `maxWithdraw(yvUSDC-1)` or InfiniFi cooldown claims materially change, or if the default yvUSDS-1 path stops covering the DAI depositor’s full position.
   - if yvUSDC-1 reroutes materially away from its current four-strategy mix (`stcUSD/USDC Pawn Broker Market` 33.34%, `Yearn USDC` 32.66%, `USDC to USDS Depositor` 23.85%, `USDC to sUSDS Lender` 10.15%), yvDAI-1's effective endpoint mix changes accordingly
-  - if yvUSDS-1 rewires away from its current 100% `Grove USDS Compounder` routing, yvDAI-1's ~44.5% GROVE-farm share changes accordingly
+  - Reassess if yvUSDS-1 changes its December Spark allocation or the Spark staking exit becomes restricted.
   - **Yearn USDC MetaMorpho:** reassess if the strategy's Morpho Blue market allocations change materially, if markets are added/removed from the supply queue, or if the guardian/curator changes. Current allocation: cbBTC ~62.6% / WBTC ~34.8% / wstETH ~2.7% of 6.21M USDC TVL
   - **stcUSD/USDC Pawn Broker Market:** reassess if the strategy ([`0xe63a2abc24cd9538398d825a4bfe5778d25687df`](https://etherscan.io/address/0xe63a2abc24cd9538398d825a4bfe5778d25687df), v3.0.4) is added to or removed from yvUSDC-1's default queue, if its debt share exceeds ~35% of yvUSDC-1 (33.34% now; `max_debt` 10M USDC), if `currentLtv()` exceeds 90% (87.08% now), if Brain calls `callDebt()` or `liquidate()`, or if Cap (stcUSD) governance/contracts change materially
 - **Vault-of-vaults composition:**
@@ -672,6 +670,8 @@ Yearn maintains the [`monitoring`](https://github.com/yearn/monitoring) reposito
 ---
 
 ## Appendix: Contract Architecture
+
+Diagram at the November 17 baseline. The [dependency graph](https://curation.yearn.fi/graph/yearn-yvdai/) reflects the December paths.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -754,3 +754,4 @@ The timelock does not cover every route to ADD_STRATEGY on yvDAI-1. The Role Man
 | [July 12, 2026](https://github.com/yearn/risk-score/pull/311) | 1.32/5.0 | Reassessment: TVL stable at ~$9.50M. yvUSDC-1 added new "Yearn USDC" strategy (8.41% tracked debt) — verified as a Yearn-curated Morpho MetaMorpho vault supplying USDC into Morpho Blue (cbBTC, WBTC, wstETH collateral, LLTV 86%). Old Spark USDC Lender replaced. yvUSDS-1 added v3.0.3 "USDS Sky Rewards Compounder" (currently near-zero debt). Sky-ecosystem concentration dropped from ~100% to ~93.9%. Effective endpoint mix: ~89.6% sUSDS / ~6.2% Morpho Blue / ~4.3% Sky USDS Staking. All governance roles, multisig thresholds, and timelock delay unchanged. Score unchanged at 1.32. |
 | [September 14, 2026](https://github.com/yearn/risk-score/pull/472) | 1.47/5.0 | Reassessment: TVL down ~21.6% to ~$7.44M. yvUSDC-1 materially rewired (USDC to sUSDS Lender 22.2%, Yearn USDC 35.6%, stcUSD/USDC Pawn Broker Market 30.3% — self-contained v3.0.4, not in default queue — and USDC to USDS Depositor 11.9%). yvUSDS-1 fully drained its sUSDS Lender and now routes 100% through Spark USDS Compounder (Sky USDS Staking). Effective endpoint mix: ~37.3% USDS Staking / ~25.3% Morpho Blue / ~21.6% Cap stcUSD / ~15.8% sUSDS. Sky concentration fell ~93.9% → ~53.1%; new Cap dependency (2.4/5.0) via Pawn Broker. Collateralization 1.0 → 2.0, Funds Management 1.0 → 1.5. Governance, multisig thresholds, and timelock delay unchanged. Final score 1.3 → 1.47 (Minimal Risk). |
 | [November 17, 2026](https://github.com/yearn/risk-score/pull/601) | 1.72/5.0 | Reassessment at block 26435312. TVL down ~25.3% to ~$5.56M; allocation 72.85% yvUSDC-1 / 27.15% yvUSDS-1. yvUSDS-1 now 100% Grove USDS Compounder (Sky USDS → GROVE farm). Effective mix ~44.5% GROVE farm / ~24.3% Cap stcUSD / ~23.8% Morpho Blue / ~7.4% sUSDS. Two yvUSDC-1 strategies (infiniFi Flex lender, USDC to yvUSDS-1 Depositor) pending in the timelock until November 23. Brain 3-of-8 → 3-of-6; Security and ySafe owners rotated, thresholds unchanged. Added Critical Permission Paths and Weakest Link, including the downstream yvUSDC-1 / yvUSDS-1 strategy, Pawn Broker, and MetaMorpho paths; corrected Brain vault roles and the Role Manager governance. Rescored under weakest-link governance rule: Governance 1.0 → 3.5 because Brain can set the USDC depositor's swap slippage to 100% without a timelock; Centralization 1.5 → 2.33. Final 1.47 → 1.72 (Low Risk). |
+| [December 13, 2026](https://github.com/yearn/risk-score/pull/601) | 2.00/5.0 | Block 26,620,719. Both timelocked strategies funded. Effective exposure: 53.01% Spark, 25.85% Pawn Broker and 21.14% Flex. Dependency 2.5 → 3.0, Funds Management 1.5 → 2.0 and Liquidity 1.5 → 2.0. |
