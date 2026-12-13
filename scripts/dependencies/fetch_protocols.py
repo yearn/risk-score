@@ -1003,6 +1003,7 @@ def main():
     data["protocols"]["three_jane_usd3"] = three_jane_usd3_data()
     data["protocols"]["aave_sgho"] = aave_sgho_data()
     data["protocols"]["across_protocol"] = across_protocol_data()
+    data["protocols"]["alchemix_mixusdc"] = alchemix_mixusdc_data()
     data["protocols"]["apyx_apxusd"] = apyx_apxusd_data()
     data["protocols"]["cap_stcusd"] = cap_stcusd_data()
     data["protocols"]["gauntlet"] = gauntlet_gusda_data()
@@ -1017,7 +1018,6 @@ def main():
     data["protocols"]["saturn"] = saturn_data()
     data["protocols"]["ondo_usdy"] = ondo_usdy_data()
     data["protocols"]["monetrix_usdm"] = monetrix_usdm_data()
-    data["protocols"]["alchemix_mixusdc"] = alchemix_mixusdc_data()
 
     # Write YAML
     with open(OUTPUT_PATH, "w") as f:
