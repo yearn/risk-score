@@ -112,20 +112,20 @@ The FXRP/FAssets stack has an extensive, multi-firm audit history. The Ethereum 
 
 | Scope | Auditor | Date | Report |
 |-------|---------|------|--------|
-| FAssets | OpenZeppelin | Jan 2026 | [PDF](https://dev.flare.network/assets/files/20260128-OpenZeppelin-FAssets-484601fddc2f576c1c7df3a80869b36c.pdf) |
-| FAssets Diff v3 | Zellic | Nov 2025 | [PDF](https://dev.flare.network/assets/files/20251125-Zellic-Flare-FAssets-diff-v3-06faf4b4fcf788007e3984a3d70b1341.pdf) |
-| FAssets Diff v2 | Zellic | Oct 2025 | [PDF](https://dev.flare.network/assets/files/20251020-Zellic-Flare_FAssets_diff-v2-897466ac721e5bb4fb911c9ed81bbcae.pdf) |
-| FAssets Diff v1 | Zellic | Sep 2025 | [PDF](https://dev.flare.network/assets/files/20250923_Zellic-Flare-FAssets-diff-v1-b8551ec5a4b5ee89f93bdd13ab2bea84.pdf) |
-| FAsset OFTAdapter | Zellic | Aug 2025 | [PDF](https://dev.flare.network/assets/files/20250409-Zellic-FAsset_OFTAdapter_Report-839b4186f6bce1c67d1ff6262af936c8.pdf) |
-| FAsset Smart Contracts v1.2 | Zellic | Aug 2025 | [PDF](https://dev.flare.network/assets/files/20250801-Zellic-Flare_FAssets_Audit_Report_08_2025-b9de3eb32fbd7af035b9d6d6254602cd.pdf) |
+| FAssets | OpenZeppelin | Jan 2026 | [PDF](https://dev.flare.network/assets/files/2026-01_OpenZeppelin_Flare_FAssets-Full-Audit-484601fddc2f576c1c7df3a80869b36c.pdf) |
+| FAssets Diff v3 | Zellic | Nov 2025 | [PDF](https://dev.flare.network/assets/files/2025-11_Zellic_Flare_FAssets-Diff-v3-06faf4b4fcf788007e3984a3d70b1341.pdf) |
+| FAssets Diff v2 | Zellic | Oct 2025 | [PDF](https://dev.flare.network/assets/files/2025-10_Zellic_Flare_FAssets-Diff-v2-897466ac721e5bb4fb911c9ed81bbcae.pdf) |
+| FAssets Diff v1 | Zellic | Sep 2025 | [PDF](https://dev.flare.network/assets/files/2025-09_Zellic_Flare_FAssets-Diff-v1-b8551ec5a4b5ee89f93bdd13ab2bea84.pdf) |
+| FAsset OFTAdapter | Zellic | Aug 2025 | [PDF](https://dev.flare.network/assets/files/2025-09_Zellic_Flare_FAssets-OFT-Adapter-839b4186f6bce1c67d1ff6262af936c8.pdf) |
+| FAsset Smart Contracts v1.2 | Zellic | Aug 2025 | [PDF](https://dev.flare.network/assets/files/2025-08_Zellic_Flare_FAssets-V1.2-b9de3eb32fbd7af035b9d6d6254602cd.pdf) |
 | FAsset Immunefi Audit Competition | Immunefi | Jun 2025 | [Leaderboard](https://immunefi.com/audit-competition/audit-comp-flare-fassets/leaderboard/) |
-| FAssets v1.1 (Core Vault) | Coinspect | Apr 2025 | [PDF](https://dev.flare.network/assets/files/20250401-Coinspect-SmartContractAudit-Flare-FAssetCoreVault-v250506-30b90828151618d69e05689febda563d.pdf) |
-| FAssets V2 Updates | Coinspect | Dec 2024 | [PDF](https://dev.flare.network/assets/files/20241215-Coinspect-SmartContractAudit-Flare-FAssetV2Updates-v241217-0eabaea3059ecf2eceb673fe2278089f.pdf) |
-| FAssets Update | Coinspect | Sep 2024 | [PDF](https://dev.flare.network/assets/files/20240901-Coinspect-SmartContractAudit-Flare-FassetUpdate-v240910-4a3297bd5e7f5a45ecc36c1e23b7e6f7.pdf) |
-| FAsset Liquidator | Coinspect | Dec 2023 | [PDF](https://dev.flare.network/assets/files/20231207-Coinspect-Flare-Smart_Contract_Review-FAsset_Liquidator-v231207-59702b90f3f564fedc2436ebc2cca35e.pdf) |
-| FAsset V2 Bots | Coinspect | Oct 2023 | [PDF](https://dev.flare.network/assets/files/20231001-Coinspect-Flare-Source_Code_Review-FAsset_Bots-v240220-974e96f9f2ff335a0c27fbcb41c261d1.pdf) |
-| FAsset V2 Smart Contracts | Coinspect | Sep 2023 | [PDF](https://dev.flare.network/assets/files/20230901-Coinspect-Flare-Smart_Contract_Review-FAsset_V2-v240220-6d7fdd0d39746804905f0b2ba9074df9.pdf) |
-| FAssets V1 | Coinspect | Jun 2022 | [PDF](https://dev.flare.network/assets/files/20220601-Coinspect_Smart_Contract_Audit_fAsset_v220829-6b444f231aa824e1c44328cca7d09d5e.pdf) |
+| FAssets v1.1 (Core Vault) | Coinspect | Apr 2025 | [PDF](https://dev.flare.network/assets/files/2025-04_Coinspect_Flare_FAssets-Core-Vault-30b90828151618d69e05689febda563d.pdf) |
+| FAssets V2 Updates | Coinspect | Dec 2024 | [PDF](https://dev.flare.network/assets/files/2024-12_Coinspect_Flare_FAssets-V2-Updates-0eabaea3059ecf2eceb673fe2278089f.pdf) |
+| FAssets Update | Coinspect | Sep 2024 | [PDF](https://dev.flare.network/assets/files/2024-09_Coinspect_Flare_FAssets-Update-4a3297bd5e7f5a45ecc36c1e23b7e6f7.pdf) |
+| FAsset Liquidator | Coinspect | Dec 2023 | [PDF](https://dev.flare.network/assets/files/2023-12_Coinspect_Flare_FAssets-Liquidator-59702b90f3f564fedc2436ebc2cca35e.pdf) |
+| FAsset V2 Bots | Coinspect | Oct 2023 | [PDF](https://dev.flare.network/assets/files/2023-12_Coinspect_Flare_FAssets-V2-Bots-974e96f9f2ff335a0c27fbcb41c261d1.pdf) |
+| FAsset V2 Smart Contracts | Coinspect | Sep 2023 | [PDF](https://dev.flare.network/assets/files/2023-11_Coinspect_Flare_FAssets-V2-6d7fdd0d39746804905f0b2ba9074df9.pdf) |
+| FAssets V1 | Coinspect | Jun 2022 | [PDF](https://dev.flare.network/assets/files/2022-06_Coinspect_Flare_FAssets-V1-6b444f231aa824e1c44328cca7d09d5e.pdf) |
 
 **Architecture complexity:** the Ethereum FXRP contract is a minimal, standard LayerZero OFT (upgradeable). The full FXRP stack — FAssets minting, agent collateral, redemption queues, liquidations, the OFT Adapter, and Smart-Account auto-redeem flows — is substantially more complex, but most of that complexity lives on Flare, outside the Ethereum contract surface being assessed.
 
@@ -135,7 +135,7 @@ The FXRP/FAssets stack has an extensive, multi-firm audit history. The Ethereum 
 
 **Finding: FXRP has no active bug bounty.** This is a live gap in the security posture, not a documentation nit.
 
-- **The Immunefi program is gone.** `https://immunefi.com/bug-bounty/flarenetwork/information/` returns **HTTP 404**, as does every other plausible Flare slug on Immunefi. This is not bot-blocking: the Flare audit-competition page on the same host still returns 200. Last confirmed live **May 16, 2026** ([Wayback CDX index](http://web.archive.org/cdx/search/cdx?url=immunefi.com/bug-bounty/flarenetwork/*&output=text&fl=timestamp,statuscode&filter=statuscode:200)).
+- **The Immunefi program is gone.** `https://immunefi.com/bug-bounty/flarenetwork/information/` returns **HTTP 404**, as does every other plausible Flare slug on Immunefi. This is not bot-blocking: the Flare audit-competition page on the same host still returns 200.
 - **No replacement is advertised anywhere.** Flare's [Developer Hub](https://dev.flare.network/) still links the dead URL from its site-wide footer, as does the [audits page](https://dev.flare.network/support/audits) and the [July 2024 launch announcement](https://flare.network/news/flare-immunefi-launch-a-comprehensive-bug-bounty-program); no other bounty platform is referenced in Flare's documentation. HackenProof returns a not-found page for a Flare program, and no Flare program was found on the other major platforms checked.
 - **Archived terms**, for reference on what lapsed: the last full snapshot ([February 17, 2026](http://web.archive.org/web/20260217213522/https://immunefi.com/bug-bounty/flarenetwork/information/)) shows a smart-contract critical maximum of **$250,000** — a cap on a formula ("10% of the funds directly affected"), not a flat payout — live since July 16, 2024, paid in FLR.
 - **Why it matters here:** the FAssets stack is large, recently modified (OpenZeppelin audit Jan 2026, Zellic diffs through Nov 2025) and holds custody of real XRP. A standing bounty is the main continuous-coverage control between scheduled audits, and Flare currently has none while still advertising one. Scored accordingly (see *Category 1*).
