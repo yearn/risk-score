@@ -4,11 +4,11 @@
 - **Token:** FXRP (Flare FAsset of XRP)
 - **Chain:** Ethereum
 - **Token Address:** [`0xCE6170EA245dC8D1f275A710a062b70f125F0110`](https://etherscan.io/address/0xCE6170EA245dC8D1f275A710a062b70f125F0110)
-- **Final Score: 3.0/5.0**
+- **Final Score: 3.02/5.0**
 
 ## Overview + Links
 
-**FXRP** is Flare's **FAsset representation of XRP** — an over-collateralized, trustless wrapped XRP that lets XRP flow into EVM DeFi. The *canonical* FXRP lives on the **Flare** network (chain ID 14), where it is minted by the [FAssets system](https://dev.flare.network/fassets/overview): a user sends XRP to an agent on the XRP Ledger (XRPL), the [Flare Data Connector (FDC)](https://dev.flare.network/fdc/overview) verifies the deposit, and FXRP is minted on Flare. FXRP is redeemable 1:1 back to XRP at any time, and is over-collateralized by agents via vault collateral (stablecoins) plus a community FLR collateral pool.
+**FXRP** is Flare's **FAsset representation of XRP**. The canonical token lives on Flare (chain ID 14). The [FAssets system](https://dev.flare.network/fassets/overview) uses the [Flare Data Connector (FDC)](https://dev.flare.network/fdc/overview) to verify XRPL payments. The backing model combines XRP in agent and Core Vault custody with agent vault and pool collateral. Ethereum holders reach the FAssets redemption paths by bridging back to Flare.
 
 **On Ethereum, FXRP is deployed as a native [LayerZero Omnichain Fungible Token (OFT)](https://dev.flare.network/fxrp/oft)** at [`0xCE6170EA245dC8D1f275A710a062b70f125F0110`](https://etherscan.io/address/0xCE6170EA245dC8D1f275A710a062b70f125F0110). It is a **bridged representation** of the canonical Flare FXRP: the [Flare OFT Adapter](https://flare-explorer.flare.network/address/0xd70659a6396285BF7214d7Ea9673184e7C72E07E) locks canonical FXRP on Flare, and the Ethereum (and Base/BNB/Katana/HyperEVM/Monad) OFTs mint/burn their own local supply in response to LayerZero messages. There is no native XRP on Ethereum — FXRP-on-Ethereum is a cross-chain claim on the Flare-side lock, not a direct XRP wrapper.
 
@@ -20,7 +20,7 @@
 |--------|-------|
 | FXRP total supply (Ethereum) | **10,297,411.024623 FXRP** (~$14.2M) |
 | FXRP price | ~$1.379 (tracks XRP, [DeFiLlama](https://coins.llama.fi/prices/current/ethereum:0xCE6170EA245dC8D1f275A710a062b70f125F0110)) |
-| Canonical FXRP supply (Flare) | 147,760,231.516629 FXRP (~87% of the 170M XRP cap) |
+| Canonical FXRP supply (Flare) | 147,766,176.811629 FXRP at [Flare block 67,911,881](https://flare-explorer.flare.network/block/67911881) (~87% of the 170M XRP cap) |
 | Flare OFT Adapter escrow (backs all remote chains) | 15,829,539.356684 FXRP |
 | Remote chains bridged from the escrow | 6 (Ethereum, Base, BNB, Katana, HyperEVM, Monad) |
 | Ethereum share of remote supply | ~65.1% |
@@ -90,7 +90,7 @@ Katana is the chain on which FXRP would be used as Morpho collateral (issue #419
 | Katana LayerZero EndpointV2 | [`0x6F475642a6e85809B1c36Fa62763669b1b48DD5B`](https://explorer.katanarpc.com/address/0x6F475642a6e85809B1c36Fa62763669b1b48DD5B) | Katana's EndpointV2 (EID 30375) |
 | Katana FXRP ProxyAdmin | [`0x6fbb…fdc3`](https://explorer.katanarpc.com/address/0x6fbb5888b05b6624f6c4c00d34e2ec0373adfdc3) | Owned by the Katana Safe [`0xb8bc…D257`](https://explorer.katanarpc.com/address/0xb8bcdEb56Aa56ef2e89E01f9E4b2641C61CbD257); can upgrade the Katana FXRP implementation with no timelock |
 
-**Supply reconciliation (Pass 1.5, August 21, 2026):** the lock invariant closes **exactly, to the unit**, across all six remote chains — every remote OFT supply was read directly onchain, so nothing is inferred:
+**Bridge reconciliation (August 21, 2026).** The six remote `totalSupply()` reads and the Flare adapter balance reconcile exactly in FXRP units. The time-matched blocks are Ethereum 25,803,004, Monad 97,887,752, HyperEVM 43,770,681, Base 50,259,942, BNB Chain 117,218,653, Katana 40,566,420 and Flare 67,911,881. This test reconciles bridged FXRP with locked canonical FXRP. The Core Vault and agent balances are a separate XRPL reserve check.
 
 | Chain | FXRP `totalSupply()` |
 |-------|---------------------:|
@@ -145,7 +145,7 @@ The FXRP/FAssets stack has an extensive, multi-firm audit history. The Ethereum 
 
 - **Flare Network:** launched 2020 (mainnet); the FAssets system has been in development since 2022 and live on Flare mainnet since 2024–2025. FXRP is Flare's flagship FAsset.
 - **FXRP on Ethereum:** deployed **February 10, 2026** ([tx `0x0b62e485022965d092676affa0f8b468287ab406d4715444b8b057de25e6db1f`](https://etherscan.io/tx/0x0b62e485022965d092676affa0f8b468287ab406d4715444b8b057de25e6db1f), block 24,426,330) — **~6.3 months** in production. Ownership was transferred from the deployer EOA to the 6-of-11 Safe three hours after deployment ([tx `0x03099ca3a095a441d946cfa8373dc2b8968208521ac0dbf6601199e18dd16748`](https://etherscan.io/tx/0x03099ca3a095a441d946cfa8373dc2b8968208521ac0dbf6601199e18dd16748)).
-- **Scale:** Ethereum FXRP supply ~10.30M (~$14.2M at ~$1.379). ~96.5% of it sits in Morpho Blue as collateral. Across Flare, FXRP DeFi TVL is ~$27.9M (Kinetic) plus smaller pools ([DeFiLlama yields](https://yields.llama.fi/pools)); the canonical Flare FXRP supply is ~147.76M against a 170M XRP minting cap (~87% utilized).
+- **Scale:** Ethereum FXRP supply ~10.30M (~$14.2M at ~$1.379). ~96.5% of it sits in Morpho Blue as collateral. Across Flare, FXRP DeFi TVL is ~$27.9M (Kinetic) plus smaller pools ([DeFiLlama yields](https://yields.llama.fi/pools)); the canonical Flare FXRP supply is ~147.77M against a 170M XRP minting cap (~87% utilized).
 - **Security incidents:** no known exploit of FXRP/FAssets or the OFT bridge to date. Flare has operated without a material FAssets loss since launch.
 - **Peg:** FXRP is not pegged to USD — it tracks XRP (currently ~$1.37). There is no FXRP "depeg" concept; the relevant stability property is the over-collateralization of the FAssets backing and the 1:1 redeemability for XRP.
 - **Holder concentration (Ethereum):** extremely high — Morpho Blue [`0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb`](https://etherscan.io/address/0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb) holds 9,941,091.53 FXRP (~96.5%), and [`0xFa666BD8ec87d0dad7D1cb8f1bfaea24F276dBcA`](https://etherscan.io/address/0xFa666BD8ec87d0dad7D1cb8f1bfaea24F276dBcA) holds a further 300,000 (~2.9%) ([Blockscout holders](https://eth.blockscout.com/token/0xCE6170EA245dC8D1f275A710a062b70f125F0110?tab=holders)). All other holders combined are <1%.
@@ -159,9 +159,9 @@ FXRP-on-Ethereum has two layers of backing:
 
 ### Accessibility
 
-- **Who can mint/redeem:** anyone. Minting canonical FXRP requires sending XRP to an agent (XRPL) with a 10 XRP lot size; the FDC verifies and FXRP is minted on Flare. Redeeming is always available (1:1 to XRP, 0.2% fee). On Ethereum, acquiring/leaving FXRP is market-based (DEX) or via the LayerZero OFT back to Flare.
+- **Minting and redemption as documented on December 13, 2026.** [Public FXRP minting](https://dev.flare.network/fassets/minting) pays XRP to the Core Vault on XRPL, with FDC verification and mint finalization on Flare. Ordinary [redemption](https://dev.flare.network/fassets/redemption#how-core-vault-fxrp-is-redeemed) uses the agent ticket queue. It can fill partially and fees affect the net XRP payout. [Direct Core Vault redemption](https://dev.flare.network/fassets/core-vault#direct-redemption-users) requires a KYC-approved XRPL destination and a minimum amount. It generally settles in a daily signing window and ranks below agent returns. Ethereum exits are through the DEX or the OFT back to Flare.
 - **Atomicity:** FAssets mint/redemption spans two chains (XRPL + Flare) and is inherently asynchronous. The LayerZero OFT leg (Flare↔Ethereum) is also asynchronous (minutes, DVN-gated).
-- **Fees / limits:** minting cap 170M XRP; lot size 10 XRP; collateral reservation fee 0.01%; redemption fee 0.2%; redemption default premium 5%; max redemption tickets 20 ([parameters](https://dev.flare.network/fxrp/parameters)).
+- **Fees and limits.** The August snapshot used a 170M XRP minting cap and a 10 XRP lot size. The live [operational parameters](https://dev.flare.network/fassets/operational-parameters) and the [redemption fee rules](https://dev.flare.network/fassets/redemption#fees) govern each route.
 
 ### Token Mint Authority
 
@@ -230,18 +230,18 @@ This is a **strong and, importantly, uniform multi-DVN configuration** — struc
   - **Minting pool holdings required:** 50% of an agent's backed FAssets.
   - **Liquidations:** on-chain — liquidators burn FAssets for collateral when an agent's CR falls below liquidation CR (≈10% below minimal CR). Challengers can trigger full liquidation for illegal agent actions.
 - **Underlying XRP custody:** XRP is held **on XRPL — a separate chain, outside any smart contract** by agents (hot work + cold management addresses) and the governance-multisig **Core Vault**. The FDC provides trustless attestation of XRPL movements, and the over-collateralization backstops agent default — but the XRP itself is not inside a smart contract. This is the single most important custody fact for a collateral assessment.
-- **Core Vault custody parameters are verifiable on XRPL** (read at ledger 106,541,374). `CoreVaultManager.coreVaultAddress()` resolves to [`rfkXSaCZKTg1EZzec2rLDyrWHxRVJdtVXj`](https://xrpscan.com/account/rfkXSaCZKTg1EZzec2rLDyrWHxRVJdtVXj), whose XRPL `SignerList` is **4-of-6** (six signers, weight 1 each, quorum 4) with the **master key disabled** (`lsfDisableMaster`), so no single key can move funds. It held **7,146,607.56 XRP** at the snapshot — roughly 4–5% of the XRP backing the ~147.8M canonical FXRP; the remainder sits with individual agents. Withdrawals are further constrained to six pre-registered destination addresses via `getAllowedDestinationAddresses()`, and governance can pause the vault (`paused() == false` at snapshot).
+- **Core Vault custody.** At [XRPL ledger 106,443,460](https://livenet.xrpl.org/ledgers/106443460), aligned to Ethereum block 25,803,004, the [Core Vault multisig](https://xrpscan.com/account/rfkXSaCZKTg1EZzec2rLDyrWHxRVJdtVXj) held **6,055,300.021330 XRP** in its account and **140,000,000 XRP** in fourteen outgoing 10M-XRP escrow objects. The [escrow design](https://github.com/flare-foundation/flare-specs/blob/main/src/FAsset/CoreVault.md#escrow-transactions) limits ordinary releases. On August 25 at [ledger 106,541,374](https://livenet.xrpl.org/ledgers/106541374), the account balance was **7,146,607.558189 XRP** and the escrow total was still 140M XRP. The later ledger also verified a **4-of-6** signer quorum and a disabled master key. These are gross Core Vault balances. A system-wide reconciliation also requires agent balances and obligations at the same cutoff.
 - **Risk curation:** governance sets collateral types, CR thresholds, the minting cap (170M XRP), and agent approval. Changes are made through [Flare Improvement Proposals (FIPs)](https://proposals.flare.network/), which are initiated by the Flare Foundation and voted on by `WFLR`/staked-`FLR` holders (acceptance-based: a simple majority of cast votes, no quorum requirement); approved changes are executed by the Foundation or via governance contract calls. The developer docs do not publish the governing multisig, but it is readable onchain and the answer is material: `governance()` on the [AssetManager](https://flare-explorer.flare.network/address/0x2a3Fe068cD92178554cabcf7c95ADf49B4B0B6A8), the [AssetManagerController](https://flare-explorer.flare.network/address/0x097B93eEBe9b76f2611e1E7D9665a9d7Ff5280B3), and the [CoreVaultManager](https://flare-explorer.flare.network/address/0x6c8d96dEfE4cbEE05FA969Fc0Ac436d94Fc21784) all return [`0xbe65…49F3`](https://flare-explorer.flare.network/address/0xbe653C54DF337F13Fcb726101388F4a4803049F3) — **the same 6-of-11 Safe, with the same 11 signers, that owns the Flare OFT Adapter and the Ethereum/Katana/HyperEVM/Monad OFTs**. `productionMode()` is `true` and the Flare [`GovernanceSettings`](https://flare-explorer.flare.network/address/0x1000000000000000000000000000000000000007) system contract imposes `getTimelock() = 3600` seconds, so Flare-side parameter changes carry a **1-hour delay** — short, but unlike the Ethereum OFT it is not zero.
 
 ### Provability
 
 - **Bridge escrow:** fully on-chain — `canonicalFXRP.balanceOf(flareAdapter)` and each remote OFT's `totalSupply()` are public and reconcile.
 - **FAssets collateral:** on-chain — agent vault balances, collateral pool CPTs, and CR values are readable; prices come from the [FTSO](https://dev.flare.network/ftso/overview) (Flare's enshrined oracle).
-- **XRP backing:** verifiable via FDC proofs of XRPL transactions (trustless, on-chain attestation), though the XRP itself is held on XRPL, outside any smart contract. No periodic custodian attestation is required because FDC + over-collateralization is the design.
+- **XRP backing evidence.** FDC attests to XRPL movements. XRPL account state and escrow objects show actual Core Vault balances and release restrictions. FAssets collateral balances and ratios are separately readable on Flare.
 - **Core Vault custody:** independently verifiable without trusting Flare — the XRPL account, its 4-of-6 signer quorum, its disabled master key and its live XRP balance are all readable from any XRPL node, and the permitted withdrawal destinations are readable from `CoreVaultManager` on Flare. That is stronger than the usual offchain-custody story, where a reader has only an attestation PDF.
 - **Exchange rate:** N/A — FXRP is 1:1 with XRP; no privileged rate or PPS.
 - **Third-party verification:** FDC (Flare's enshrined cross-chain data connector) is the verification layer for XRPL deposits/redemptions.
-- **Not verifiable:** the split of XRP across individual agent addresses. Agent hot/cold addresses are not published as a set, so while the Core Vault's ~7.15M XRP is directly observable, the remaining ~95% of the backing can only be checked indirectly through onchain agent CRs rather than by summing XRPL balances.
+- **Reconciliation limit.** The six-chain OFT test covers the bridge claim, and the XRPL reads cover the Core Vault. The aggregate agent-side XRP balances and obligations were not reconciled at the August 21 cutoff. TODO: reconcile agent accounts and protocol obligations before asserting a system-wide reserve ratio.
 
 ## Liquidity Risk
 
@@ -249,7 +249,7 @@ This is a **strong and, importantly, uniform multi-DVN configuration** — struc
   - Uniswap V3 RLUSD-FXRP pool ~**$3.05M** ([DeFiLlama yields](https://yields.llama.fi/pools)) — the only meaningful DEX pair on Ethereum.
   - Morpho Blue FXRP collateral ~**$13.7M** is lending liquidity, not tradable DEX depth.
   - **No CEX listings** for FXRP-on-Ethereum (CoinGecko returns no market data for the token).
-- **Redemption mechanism:** there is **no direct redemption on Ethereum**. Exit paths are (a) DEX sale into the ~$3.05M pool, or (b) bridge FXRP back to Flare via LayerZero, then redeem 1:1 for XRP through the FAssets system (0.2% fee, asynchronous, agent-mediated). The redemption path exists but is multi-hop and slow.
+- **Redemption mechanism.** Ethereum users can sell FXRP on the DEX or bridge to Flare and enter the FAssets agent queue. The optional direct Core Vault path has KYC, minimum-size and daily settlement constraints. Both native XRP routes are asynchronous.
 - **Large-holder impact:** severe. ~96.5% of supply sits in Morpho Blue. Any Morpho liquidation cascade would push FXRP into the ~$3M Uniswap pool; a large holder's exit would cause >10% price impact. DEX depth is ~21% of Ethereum supply by USD ($3.05M against a ~$14.2M market value) and ~$3M absolute, far below the $10M+ needed for smooth exits.
 - **Historical liquidity under stress:** no FXRP-specific stress event observed in its ~6-month life. XRP itself is deeply liquid on CEXs, but that depth is not directly reachable from the Ethereum FXRP without bridging.
 
@@ -281,6 +281,10 @@ This is a **strong and, importantly, uniform multi-DVN configuration** — struc
 | **XRP / XRPL** | Critical for the underlying | FXRP value tracks XRP; XRP price collapse or XRPL outage affects FXRP's collateral value and redemption. |
 | **FTSO** (Flare oracle) | Indirect | Prices FAssets collateral (USDT/FLR) for CR and liquidations on Flare. |
 | **Morpho Blue** (for the assessed use case) | Situational | ~96.5% of Ethereum FXRP is locked there; a Morpho-level event (bad-debt spiral in the FXRP/RLUSD market) would stress FXRP exit liquidity. |
+
+### Critical Permission Paths and Weakest Link
+
+The Ethereum OFT ProxyAdmin is the weakest immediate control on the assessed collateral. The 6-of-11 Safe can replace the implementation without a delay, affecting the entire Ethereum FXRP supply. The same signer set also controls the peer and bridge configuration, so the DVN quorum does not constrain owner or upgrade actions. See the [ProxyAdmin](https://etherscan.io/address/0x93bfc1329d6d4d94825434b2c0b55f56b34695c7) and [owner Safe](https://etherscan.io/address/0x42D660C6C871a9176cEb102E9ad9722459Aa67D3).
 
 ## Operational Risk
 
@@ -415,7 +419,7 @@ This is a **strong and, importantly, uniform multi-DVN configuration** — struc
 - **Thin, concentrated liquidity:** ~96.5% of Ethereum FXRP sits in Morpho Blue; the only DEX pair is ~$3.05M. A liquidation cascade or large exit would cause >10% price impact.
 - **No active bug bounty:** the Immunefi program is offline with no replacement advertised, removing the main continuous-coverage control between scheduled audits — while Flare's own documentation still points users at the dead program.
 - **Young deployment:** ~6.3 months on Ethereum; the bridge and Morpho usage have not been tested through a full market cycle.
-- **Multi-hop exit:** there is no direct redemption on Ethereum — exit requires DEX sale or bridging back to Flare and redeeming through agents.
+- **Multi-hop exit.** An Ethereum holder must bridge to Flare for FAssets redemption. Agent-queue capacity and direct Core Vault eligibility constrain the native XRP exit.
 
 ### Critical Risks
 
@@ -433,7 +437,7 @@ This is a **strong and, importantly, uniform multi-DVN configuration** — struc
 
 - [x] **Unverified contract source** — NOT triggered: both the FXRP proxy and its `FXRPOFT` implementation are source-verified on Etherscan.
 - [x] **No audit** — NOT triggered: OpenZeppelin + Zellic + Coinspect + Immunefi competition cover the stack.
-- [x] **Unverifiable reserves** — NOT triggered: the bridge escrow is fully on-chain and reconciles; the FAssets backing is over-collateralized and FDC-attested (hybrid, but verifiable).
+- [x] **Unverifiable reserves** — gate not triggered. Canonical bridge escrow, the Core Vault account and escrow objects, and Flare collateral positions are directly observable. See the separate agent-side reconciliation limit under Provability.
 - [x] **Total centralization** — NOT triggered: governed by a 6-of-11 multisig, not a single EOA.
 
 **All gates pass.** Proceeding to category scoring.
@@ -457,14 +461,14 @@ This is a **strong and, importantly, uniform multi-DVN configuration** — struc
 
 #### Category 3: Funds Management (Weight: 30%)
 
-- **Collateralization:** the bridge layer is 100% on-chain and reconciles exactly, and the Core Vault's custody parameters are better than typical offchain custody — a verifiable 4-of-6 XRPL quorum with the master key disabled and withdrawals restricted to six pre-registered destinations. That is not enough to reach score 2, which requires collateral that is both fully onchain and high-quality: the terminal asset is **XRP held on XRPL — a separate chain, outside any smart contract** and ~95% of it sits with individual agents rather than in the observable vault, while the FAssets collateral backing it is USDT plus **FLR**, a volatile and comparatively illiquid native token carrying a 1.5 CR. That is the score-3 row: "100% collateral, some offchain" / "mixed quality or newer protocols". → **3**
-- **Provability:** genuinely strong. The escrow is fully on-chain and was reproduced here to the unit across six chains; FAssets collateral and CRs are readable on Flare; XRPL movements are FDC-attested, which is on-chain verification of a cross-chain (XRPL) fact rather than a self-report. "Mostly onchain, some offchain / single reliable source." → **2**
+- **Collateralization: 3.** The OFT claim reconciles to canonical FXRP. The FAssets backing uses agent and Core Vault custody on XRPL plus USDT and FLR collateral. Mixed collateral quality and Core Vault release restrictions support the score-3 row.
+- **Provability: 2.** Snapshot reads reproduce the OFT escrow invariant and the Core Vault account and escrow balances. Flare collateral ratios and FDC attestations add evidence about agent collateral and individual XRPL transfers. The exact aggregate agent-side position remains outside this reconciliation.
 
 **Funds Management Score = (3 + 2) / 2 = 2.5**
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
-- **Exit:** no direct redemption on Ethereum; multi-hop (DEX or bridge→Flare→redeem, agent-mediated). Depth of $3.05M clears the score-3 threshold (>$1M), but the large-holder column is decisive: a ~$14.2M supply with 96.5% parked in a single Morpho market against a ~$3M pool means >10% impact on any material exit, which is the score-4 row. No CEX listings for the Ethereum token. The Uniswap position is concentrated-liquidity (only 13,167 FXRP on the token side of the pool), so quoted TVL overstates usable two-way depth. → **4**
+- **Exit:** no direct redemption on Ethereum; multi-hop (DEX or bridge→Flare→queued redemption). Depth of $3.05M clears the score-3 threshold (>$1M), but the large-holder column is decisive: a ~$14.2M supply with 96.5% parked in a single Morpho market against a ~$3M pool means >10% impact on any material exit, which is the score-4 row. No CEX listings for the Ethereum token. The Uniswap position is concentrated-liquidity (only 13,167 FXRP on the token side of the pool), so quoted TVL overstates usable two-way depth. → **4**
 
 **Liquidity Score = 4**
 
@@ -483,7 +487,7 @@ This is a **strong and, importantly, uniform multi-DVN configuration** — struc
 | Funds Management | 2.5 | 30% | 0.75 |
 | Liquidity Risk | 4.0 | 15% | 0.60 |
 | Operational Risk | 1.5 | 5% | 0.075 |
-| **Final Score** | | | **3.025 → 3.0/5.0** |
+| **Final Score** | | | **3.025 → 3.02/5.0** (3.0 on the one-decimal list) |
 
 **Optional Modifiers:** none applied (protocol <2 years on Ethereum; TVL <$500M).
 
@@ -515,4 +519,4 @@ This is a **strong and, importantly, uniform multi-DVN configuration** — struc
 
 | Date | Score | Notes |
 | --- | --- | --- |
-| [August 21, 2026](https://github.com/yearn/risk-score/pull/420) | 3.0 | Initial assessment |
+| [August 21, 2026](https://github.com/yearn/risk-score/pull/420) | 3.02 | Initial assessment |

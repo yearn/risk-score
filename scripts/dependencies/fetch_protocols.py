@@ -87,6 +87,9 @@ PROTOCOL_TOKENS: dict[str, str] = {
     # RWA
     "USCC": "Superstate",
     "STRC": "Strategy Inc.",
+    "USDY": "Ondo",
+    # Delta-neutral synthetic dollars
+    "USDM": "Monetrix",
     # Wrapped BTC
     "LBTC": "Lombard",
     "tBTC": "Threshold",
@@ -833,6 +836,63 @@ def superstate_ustb_data() -> dict:
     }
 
 
+def ondo_usdy_data() -> dict:
+    """Ondo (USDY) dependency data from risk assessment report (Sep 2026).
+
+    LLC-issued USDY is backed by T-bills; OGM-issued USDY is a liability of the
+    pooled Ondo Stocks balance sheet (US equities, USDC/USDT, cash).
+    """
+    return {
+        "name": "Ondo (USDY)",
+        "chain": "ethereum",
+        "type": "tokenized_treasury",
+        "address": "0x96F6eF951840721AdBF46Ac996b59E0235CB985C",
+        "report": "reports/report/ondo-usdy.md",
+        "collateral": [
+            {"asset": "T-Bills"},
+            {"asset": "US Equities"},
+            {"asset": "USDC", "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"},
+            {"asset": "USDT", "address": "0xdAC17F958D2ee523a2206206994597C13D831ec7"},
+        ],
+        "infrastructure": ["LayerZero", "Chainlink"],
+    }
+
+
+def flare_fxrp_data() -> dict:
+    """Ethereum FXRP dependency data from the lending collateral assessment."""
+    return {
+        "name": "Flare (FXRP)",
+        "chain": "ethereum",
+        "type": "bridged_token",
+        "address": "0xCE6170EA245dC8D1f275A710a062b70f125F0110",
+        "report": "reports/report/flare-fxrp.md",
+        "collateral": [{"asset": "XRP"}],
+        "infrastructure": ["Flare FAssets", "Flare Data Connector", "LayerZero"],
+    }
+
+
+def monetrix_usdm_data() -> dict:
+    """Monetrix (USDM) dependency data from risk assessment report (Nov 2026).
+
+    USDM is minted 1:1 against native USDC on HyperEVM. Most backing sits on
+    HyperCore as HYPE and BTC spot hedged with perp shorts, partly financed
+    with borrowed USDC.
+    """
+    return {
+        "name": "Monetrix (USDM)",
+        "chain": "hyperevm",
+        "type": "stablecoin",
+        "address": "0xE2d2959f89B6389DeB624bF076Fe7D9E5401f377",
+        "report": "reports/report/monetrix-usdm.md",
+        "collateral": [
+            {"asset": "USDC", "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f"},
+            {"asset": "HYPE"},
+            {"asset": "BTC"},
+        ],
+        "infrastructure": ["Hyperliquid", "Circle CoreDepositWallet"],
+    }
+
+
 def saturn_data() -> dict:
     """Saturn (USDat) dependency data from risk assessment report (May 2026)."""
     return {
@@ -931,6 +991,9 @@ def main():
     data["protocols"]["royco_srroyusdc"] = royco_srroyusdc_data()
     data["protocols"]["superstate_ustb"] = superstate_ustb_data()
     data["protocols"]["saturn"] = saturn_data()
+    data["protocols"]["ondo_usdy"] = ondo_usdy_data()
+    data["protocols"]["monetrix_usdm"] = monetrix_usdm_data()
+    data["protocols"]["flare_fxrp"] = flare_fxrp_data()
 
     # Write YAML
     with open(OUTPUT_PATH, "w") as f:

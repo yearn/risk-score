@@ -6,22 +6,25 @@
     "dev": "node scripts/update_stats.mjs && node scripts/check_bridges.mjs && node scripts/check_graphs.mjs && astro dev",
     "build": "node scripts/update_stats.mjs && node scripts/check_bridges.mjs && node scripts/check_graphs.mjs && astro build",
     "preview": "astro preview",
-    "test": "node --test tests/*.test.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "update-stats": "node scripts/update_stats.mjs",
     "check-bridges": "node scripts/check_bridges.mjs --strict",
-    "check-graphs": "node scripts/check_graphs.mjs --strict"
+    "check-graphs": "node scripts/check_graphs.mjs --strict",
+    "build:cloudflare": "bun run build && mkdir -p dist/cdn && cp -R vaults dist/cdn/"
   },
   "dependencies": {
-    "@astrojs/sitemap": "3.7.3",
-    "@astrojs/vercel": "11.0.5",
+    "@astrojs/sitemap": "3.7.4",
     "@plausible-analytics/tracker": "0.4.6",
     "@resvg/resvg-js": "2.6.2",
-    "astro": "7.2.0",
-    "cytoscape": "3.33.4",
-    "cytoscape-dagre": "4.0.0",
+    "astro": "7.4.2",
+    "cytoscape": "3.34.4",
+    "cytoscape-dagre": "4.0.1",
     "cytoscape-dom-node": "2.1.0",
     "js-yaml": "4.3.0",
-    "marked": "18.0.9",
-    "satori": "0.29.0"
+    "marked": "18.1.2",
+    "satori": "0.63.2"
+  },
+  "devDependencies": {
+    "wrangler": "4.165.0"
   }
 }

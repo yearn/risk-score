@@ -136,8 +136,8 @@ nodes:
     link: "https://xrpscan.com/account/rfkXSaCZKTg1EZzec2rLDyrWHxRVJdtVXj"
     category: dependency
     note: >-
-      XRPL multisig holding pooled XRP backing (7,146,607.56 XRP at snapshot,
-      roughly 4-5% of the total). SignerQuorum 4 of 6 signers, master key
+      XRPL multisig holding 6,055,300.021330 XRP in its account and 140,000,000 XRP
+      in fourteen outgoing escrows at ledger 106443460. SignerQuorum 4 of 6, master key
       disabled, withdrawals limited to six pre-registered destinations set by
       CoreVaultManager 0x6c8d96dEfE4cbEE05FA969Fc0Ac436d94Fc21784 on Flare.
 

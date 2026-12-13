@@ -15,6 +15,17 @@
 - **Token Address:** [`[Token Address]`]([Token Explorer Link])
 - **Final Score: X/5.0**
 <!-- Status: omit this line entirely for normal/active reports. See the Status comment below. -->
+<!-- Visibility: omit this line entirely for listed reports. See the Visibility comment below. -->
+
+<!--
+Visibility field (optional — omit for listed reports):
+  Add a "- **Visibility:** Hidden" line to keep a report out of the site's
+  listings: the /reports/ index, the homepage highlights, and the report count
+  shown on the site. The report is unlisted, not unpublished — its
+  /report/<slug>/ page, OG image, graph page and bridge rows still build, so a
+  direct link keeps working and nothing else on the site degrades. Remove the
+  line to list it again.
+-->
 
 <!--
 Status field (optional — omit for active reports):
@@ -37,9 +48,14 @@ Assessment Date format:
         **Assessment Date:** February 8, 2026 (Updated: March 22, 2026)
     Do NOT stack multiple dates or add prose like "rechecked," "reassessed,"
     or "corrected" — collapse all prior updates into the single latest date.
-  - The reassessment-scan workflow parses every "Month Day, Year" date on this
-    line and uses the latest one to decide whether the report is stale, so the
-    appended date keeps the staleness clock honest.
+  - Scheduled reassessment covers yearn-*.md reports automatically and external
+    dependencies listed in reports/reassessment.json. When authoring or updating
+    an external report, add its slug if Yearn uses it or has approved an unfunded
+    integration; remove it when no qualifying Yearn use remains. Keep the list
+    sorted and unique and document the Yearn use in the report or PR.
+  - For eligible reports, reassessment-scan uses the latest date on this line
+    against its 60-day threshold. Other reports can still have manual time-based
+    or event-based review triggers; these do not imply scheduled GitHub issues.
 -->
 
 
@@ -87,7 +103,7 @@ Explain what the protocol does, its usage, and yield sources.
 
 ### Token Mint Authority
 
-Enumerate every address that can mint the assessed token, and the mechanism that gates them. Treat any address with mint authority as part of the trust surface even if it is intended only for a narrow purpose. Onchain enumeration procedure: see `reports/skill.md` § "Pass 1.6: Mint authority enumeration".
+Enumerate every address that can mint the assessed token, and the mechanism that gates them. Treat any address with mint authority as part of the trust surface even if it is intended only for a narrow purpose. Onchain enumeration procedure: see [onchain verification](../.agents/skills/verifying-onchain-data/SKILL.md#permission-and-mint-authority-enumeration-workflow).
 
 **Mint mechanism:** [Open mint via collateral deposit / Role-gated AccessControl / Whitelist mapping / Ownable / Custodial bridge / Other — describe]
 
@@ -141,9 +157,40 @@ See `reports/report/mezo-musd.md` for a worked example.
 ### Governance
 
 - Are the contracts upgradable? Define the owner, multisig, or timelock.
-- Multisig threshold (N/M)? Timelock delay? Who are the signers (known entities, anon)? Don't validate onchain multisig signers, just check docs.
+- Multisig threshold (N/M)? Timelock delay? Don't validate onchain multisig signers, just check docs.
 - Are there privileged roles capable of causing serious harm to token holders?
 - Can governance pause, freeze, or seize user funds?
+
+### Critical Permission Paths and Weakest Link
+
+A **material loss** is a loss of the collateral or main asset that users
+deposited. Inventory every permissioned role on contracts that hold, account
+for, or can move those deposits, including token, vault, strategy, custody,
+redemption, oracle, bridge, proxy, access manager, and critical dependencies.
+For each capability that can cause a material loss, trace both direct callers
+and indirect controllers who can grant the role, change its constraints, or
+upgrade the implementation. Follow the
+[onchain verification procedure](../.agents/skills/verifying-onchain-data/SKILL.md#permission-and-mint-authority-enumeration-workflow).
+
+| Capability and target | Current holder / control path | Safeguards | Assets exposed |
+|-----------------------|-------------------------------|------------|----------------|
+| [e.g. withdraw collateral via `Contract.function`] | [linked EOA, Safe, or contract; role admin and upgrade path] | [threshold, delay, caps, allowlist, or none] | [asset and verified amount, or `TODO` with getter] |
+
+**Weakest credible path to material loss:** [Name the holder and the exact
+direct or indirect action; explain why its effective approval threshold,
+timelock, and code-enforced limits make it the least protected material path.
+State the deposited assets at risk, with links to source and onchain evidence.
+Name comparably weak paths if needed. If the inventory is incomplete, mark the
+missing contracts or role history `TODO`; do not claim that no weaker path
+exists.]
+
+An EOA or low-threshold Safe that can move funds, mint unbacked tokens, change
+an oracle, set loss-causing parameters (slippage tolerance, swap or recipient
+allowlists, fees, strategy approvals), or acquire those powers must be called
+out here and in Key or Critical Risks as warranted. An EOA may hold a
+pause-only role: list it for liquidity and monitoring, but it cannot cause a
+material loss and does not set the weakest link. A low-impact role does not
+become a critical risk solely because an EOA holds it.
 
 ### Programmability
 
@@ -274,11 +321,14 @@ If ANY gate is triggered, the protocol automatically receives a score of **5** (
 
 | Score | Contract Upgradeability | Timelock | Privileged Roles |
 |-------|------------------------|----------|-----------------|
-| **1** | Immutable or fully decentralized DAO | 7+ days timelock on critical operations | Multisig above 3/5 threshold, no EOA roles. Multi-party approval required |
-| **2** | Multisig 7/11+ with timelock | 24+ hours | Limited roles, cannot seize funds |
-| **3** | Multisig 5/9 with timelock | 24+ hours | Some powerful roles, constrained by timelock |
+| **1** | Immutable or fully decentralized DAO | 48h+ timelock on critical operations | Multisig above 3/5 threshold, no EOA roles. Multi-party approval required |
+| **2** | Multisig 7/11+ with timelock | 24-48 hours | Limited roles, cannot seize funds |
+| **3** | Multisig 5/9 with timelock | 12-24 hours | Some powerful roles, constrained by timelock |
 | **4** | Multisig 3/5 or low threshold | <12 hours | Powerful admin roles with limited constraints |
 | **5** | EOA or <3 signers (CRITICAL GATE) | No timelock | Unlimited admin powers |
+
+- **Timelock** is measured on the path that can change the protocol - upgrades, role changes, and parameter authority - end-to-end from proposal to execution. A 48h delay clears the score-1 bar on its own; there is no extra credit above it.
+- Operational roles (moving funds between already-approved strategies, pausing, keeper calls such as rebase or harvest) are scored in **Subcategory B: Programmability** only when the bounded-role checks show their cumulative loss stays immaterial. Cumulative loss is immaterial only when code bounds it: a rate limit, cooldown, cumulative or per-period loss cap, or an oracle-based slippage reference the caller cannot set. Unbounded repeated calls are a material path. An EOA may hold a pause-only role without triggering the critical gate. Score this subcategory on the weakest path to a material loss (see Critical Permission Paths and Weakest Link): who can change the protocol itself, move deposited funds outside those constraints, set the constraints (slippage tolerance, swap or recipient allowlists, oracles, fees, strategy approvals), or cause material cumulative loss through repeated in-bounds calls. If an EOA or fewer than 3 signers hold such a path, apply the critical gate.
 
 **Subcategory B: Programmability**
 
@@ -378,12 +428,17 @@ If ANY gate is triggered, the protocol automatically receives a score of **5** (
 
 | Final Score | Risk Tier | Recommendation |
 |------------|-----------|----------------|
-| **1.0-1.5** | **Minimal Risk** | Approved, high confidence |
-| **1.5-2.5** | **Low Risk** | Approved with standard monitoring |
-| **2.5-3.5** | **Medium Risk** | Approved with enhanced monitoring |
-| **3.5-4.5** | **Elevated Risk** | Limited approval, strict limits |
-| **4.5-5.0** | **High Risk** | Not recommended |
+| **1.00–1.49** | **Minimal Risk** | Approved, high confidence |
+| **1.50–2.49** | **Low Risk** | Approved with standard monitoring |
+| **2.50–3.49** | **Medium Risk** | Approved with enhanced monitoring |
+| **3.50–4.49** | **Elevated Risk** | Limited approval, strict limits |
+| **4.50–5.00** | **High Risk** | Not recommended |
 | **N/A** | **Not Rated** | Terminal — do not use (exploited or wound down) |
+
+Record the Final Score to two decimals, rounded down (1.475 → 1.47); never
+round it to one decimal. Boundaries are lower-inclusive: a Final Score of
+exactly 2.50 is Medium Risk.
+The site shows scores rounded down (two decimals; one on the home page and reports list).
 
 **Final Risk Tier: [TIER]**
 
@@ -406,6 +461,7 @@ Not Rated: for terminal reports (Status: HACKED / DEAD), set Final Score to
 ## Assessment History
 
 <!--
+  If history is absent, seed the original assessment before adding the update.
   One row per PR, oldest first. Add a row for each reassessment PR. If you
   correct the report within the same PR, update that PR's row in place — do
   not append a new row. The website renders this table at the bottom of the
@@ -416,6 +472,11 @@ Not Rated: for terminal reports (Status: HACKED / DEAD), set Final Score to
   Use exactly three columns: | Date | Score | Notes |. The Date cell is a
   hyperlink to the PR (e.g. `[July 13, 2026](https://github.com/.../pull/313)`).
   Do not add a separate PR column.
+
+  Keep Notes to at most three short sentences: the main changed facts, then
+  the category score changes (e.g. `Liquidity 2.5 → 3.0; Governance held`).
+  Put supporting detail, addresses, and evidence in the report body and the PR
+  description, not in this table.
 -->
 
 | Date | Score | Notes |
