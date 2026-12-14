@@ -32,17 +32,17 @@ nodes:
     label: GSM USDC (Gsm4626)
     address: "0x3A3868898305f04beC7FEa77BecFf04C13444112"
     category: strategy
-    note: 1 USDC = 1 GHO after waEthUSDC share conversion; exit inventory ≈81,810 GHO; exposure cap 10M shares (≈11.96M GHO); 15 bps buy fee
+    note: 1 USDC = 1 GHO after waEthUSDC share conversion; 15 bps to sell GHO. TokenLogic showed 9.38M shares held against a 20M-share exposure cap on December 14.
   - id: gsm-usdt
     label: GSM USDT (Gsm4626)
     address: "0x882285E62656b9623AF136Ce3078c6BdCc33F5E3"
     category: strategy
-    note: Fallback GHO exit — 20.75M waEthUSDT shares ≈ 24.59M USDT; cap 50M shares; 10 bps buy and 10 bps sell
+    note: GHO-to-USDT route; 10 bps in either direction. TokenLogic showed 37.82M shares held against a 65M-share exposure cap on December 14.
   - id: gho-reserve
     label: GHO Reserve (GSM Facilitator)
     address: "0x54C58157DeF387A880AE62332D1445f03adbE7E9"
     category: strategy
-    note: Pre-minted GHO pool drawn by GSMs (285.32M GHO)
+    note: Pre-minted GHO pool drawn by GSMs (285.32M GHO at the December 4 snapshot)
 
   # === Infra ===
   - id: sgho-proxy-admin

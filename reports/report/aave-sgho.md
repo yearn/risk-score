@@ -4,12 +4,12 @@
 - **Token:** sGho (GHO Savings Vault)
 - **Chain:** Ethereum
 - **Token Address:** [`0xE1753F2e00940cC31213dd92013cF019DFE4ca1d`](https://etherscan.io/address/0xE1753F2e00940cC31213dd92013cF019DFE4ca1d)
-- **Final Score: 2.58/5.0**
+- **Final Score: 2.58/5.0** (December 4 snapshot)
 
-> **STATUS (December 4, 2026, [block 26,556,841](https://etherscan.io/block/26556841), hash `0xb9a70594131a7c68fdac5e18cfee41aa2c71744fbe9ac29938173018bc93676c`, 12:38 UTC):** sGho is live on Ethereum mainnet with **202 days of production history** and `totalAssets() = 200,045,869 GHO` (~$199.7M at a DeFiLlama GHO price of $0.9980). Implementation, ProxyAdmin, supply cap, pause state, and sGho role assignments are unchanged since [AIP 484](https://app.aave.com/governance/v3/proposal/?proposalId=484). The Aave Savings Rate is **4.50%** (`targetRate() = 450`), raised from 4.25% by the GHO Risk Council on September 1, 2026 (tx [`0x7aa9fd…001f`](https://etherscan.io/tx/0x7aa9fd1ced00357442edddc4011fb3c11886fecbe3ab90f3cfd5c1ebec63001f)). **Current conditions:**
+> **STATUS (December 4, 2026, [block 26,556,841](https://etherscan.io/block/26556841), hash `0xb9a70594131a7c68fdac5e18cfee41aa2c71744fbe9ac29938173018bc93676c`, 12:38 UTC):** sGho is live on Ethereum mainnet with **202 days of production history** and `totalAssets() = 200,045,869 GHO` (~$199.7M at a DeFiLlama GHO price of $0.9980). Implementation, ProxyAdmin, supply cap, pause state, and sGho role assignments are unchanged since [AIP 484](https://app.aave.com/governance/v3/proposal/?proposalId=484). The Aave Savings Rate is **4.50%** (`targetRate() = 450`), raised from 4.25% by the GHO Risk Council on September 1, 2026 (tx [`0x7aa9fd…001f`](https://etherscan.io/tx/0x7aa9fd1ced00357442edddc4011fb3c11886fecbe3ab90f3cfd5c1ebec63001f)). **Conditions at that block:**
 >
 > 1. **Yield backing is a thin surplus, after a larger November deficit.** `GHO.balanceOf(sGho) = 200,090,250` against `totalAssets() = 200,045,869` — a **44,381 GHO surplus (+0.022%, ~1.8 days)** at ~24,663 GHO/day. The last top-up was 374,000 GHO on November 24. Immediately before the November 12 top-up the buffer was **−425,240 GHO (−0.20%, about −16 days)** at [block 26,399,427](https://etherscan.io/block/26399427), and **−94,212 GHO** immediately before the November 24 top-up. Fifteen AFC top-ups now total **3,956,000 GHO**. The Collector→AFC GHO allowance is **4,043,000** and is not reserved for sGho.
-> 2. **GSM USDC is still not a usable USDC exit, and its cap was cut.** Inventory is **68,395 waEthUSDC shares (≈81,810 GHO)**. On December 2 the Risk Council cut the exposure cap from 175M to **10M shares (≈11.96M GHO)** and the facilitator limit from 210M to **15M GHO** (tx [`0x09d850…d2bc6`](https://etherscan.io/tx/0x09d85040fc3e55709de75413e399bd4775b677c74ffa8cab17f0cdf51b5d2bc6)). GSM USDT, the deepest deterministic exit, holds **20.75M waEthUSDT shares (≈24.59M GHO)**. Its cap moved from 85M to 25M shares on October 30 and to **50M shares (≈59.25M GHO)** on November 4. The buy fee is still 10 bps; a **10 bps sell fee** was added on October 28. KyberSwap quotes on December 4 route ~25M GHO to USDC at ≤0.31%, and ~30M at 11.4%.
+> 2. **GSM USDC had limited inventory at this snapshot.** Inventory is **68,395 waEthUSDC shares (≈81,810 GHO)**. On December 2 the Risk Council cut the exposure cap from 175M to **10M shares (≈11.96M GHO)** and the facilitator limit from 210M to **15M GHO** (tx [`0x09d850…d2bc6`](https://etherscan.io/tx/0x09d85040fc3e55709de75413e399bd4775b677c74ffa8cab17f0cdf51b5d2bc6)). GSM USDT, the deepest deterministic exit, holds **20.75M waEthUSDT shares (≈24.59M GHO)**. Its cap moved from 85M to 25M shares on October 30 and to **50M shares (≈59.25M GHO)** on November 4. The buy fee is still 10 bps; a **10 bps sell fee** was added on October 28. KyberSwap quotes on December 4 route ~25M GHO to USDC at ≤0.31%, and ~30M at 11.4%.
 > 3. **The Risk Council is still 2-of-3, with a new signer set as of November 18.** The August 23 Aave Labs and LlamaRisk Safes were removed. The new signers are a 2-of-5 Safe ([`0x2B99…B1cA`](https://etherscan.io/address/0x2B99790c35a401be873FA7Eb514D9220736BB1cA)), a 2-of-4 Safe ([`0x0341…8e3c`](https://etherscan.io/address/0x0341F189E9a56bd146E6FC4F6295ced38B6A8e3c)), and the TokenLogic execution Safe. The AFC still uses the previous three Safes, so the council and the funding Safe are no longer the same set. GhoRouter source is merged and audited; no mainnet deployment was identified.
 >
 > Legacy stkGHO ([`0x1a88…885d`](https://etherscan.io/address/0x1a88Df1cFe15Af22B3c4c783D4e6F7F9e0C1885d)) holds **11.25M** stkGHO. `TokenAdminRegistry.getPool(sGho)` is still the zero address.
@@ -23,7 +23,7 @@ sGHO is an **ERC-4626 compliant yield-bearing savings vault** for GHO, Aave's na
 **Strategy pipeline:**
 
 - **Deposit:** USDC → waEthUSDC (Aave staticAToken) → GHO (via GSM USDC) → sGHO (direct `deposit()`)
-- **Withdrawal:** sGHO → GHO → waEthUSDC (via GSM USDC) → USDC. **The GSM USDC leg is currently unusable** — see *Liquidity Risk*; the practical exits today are GSM USDT (to USDT) or DEX
+- **Withdrawal:** sGHO → GHO → waEthUSDC (via GSM USDC) → USDC. The December 4 snapshot had little GSM USDC inventory. December 14 published inventory is larger. See [Liquidity Risk](#liquidity-risk) for the inventory, fees, and remaining execution checks.
 
 **Key architecture:**
 
@@ -57,7 +57,7 @@ sGHO is an **ERC-4626 compliant yield-bearing savings vault** for GHO, Aave's na
 - [Snapshot Vote](https://snapshot.org/#/s:aavedao.eth/proposal/0xb9e9b01efcf6151bade78546d0f51f11d7961939b649fb7717e82ea3d43d4f47)
 - [Implementation PR #29](https://github.com/aave-dao/gho-origin/pull/29)
 - [sGHO Source (gho-origin)](https://github.com/aave-dao/gho-origin/tree/main/src/contracts/sgho)
-- [TokenLogic Collaborative Audit (gho-origin/audits)](https://github.com/aave-dao/gho-origin/blob/main/audits/2026.03.04%20-%20Final%20-%20TokenLogic%20Collaborative%20Audit%20Report%201772584390.pdf)
+- [TokenLogic Collaborative Audit (gho-origin/audits)](https://github.com/aave-dao/gho-origin/blob/main/audits/2026-03-04_sGHO_Sherlock.pdf)
 - [GHO Core Contracts](https://github.com/aave/gho-core)
 - [Aave GHO Documentation](https://aave.com/docs/developers/gho)
 - [TokenLogic: GHO On-Chain Analytics](https://aave.tokenlogic.xyz/gho) — live GHO, sGHO, GSM, and market analytics; supplementary to direct contract reads
@@ -188,7 +188,7 @@ GHO is one of the most extensively audited DeFi stablecoin systems:
 | Certora | Sep 2024 | Modular GHO Stewards | [PDF](https://github.com/aave-dao/gho-origin/blob/main/audits/2024-09-15_ModularGhoStewards_Certora.pdf) |
 | Certora | Jul 2025 | Remote GSM | [PDF](https://github.com/aave-dao/gho-origin/blob/main/audits/2025-07-15_RemoteGSM_Certora.pdf) |
 | **Certora** | **Sep 2025** | **sGHO Vault** | [PDF](https://github.com/aave-dao/gho-origin/blob/main/audits/2025-09-09_sGHO_Certora.pdf) |
-| TokenLogic Collaborative | Mar 2026 | sGHO + sGhoSteward | [PDF](https://github.com/aave-dao/gho-origin/blob/main/audits/2026.03.04%20-%20Final%20-%20TokenLogic%20Collaborative%20Audit%20Report%201772584390.pdf) |
+| TokenLogic Collaborative | Mar 2026 | sGHO + sGhoSteward | [PDF](https://github.com/aave-dao/gho-origin/blob/main/audits/2026-03-04_sGHO_Sherlock.pdf) |
 | Pashov Audit Group | Oct 2026 | Permissioned GSM (not the live Gsm4626 implementation; that slot is unchanged) | [PDF](https://github.com/aave-dao/gho-origin/blob/main/audits/2026-10-28_PermissionedGSM_Pashov.pdf) |
 | Certora | Nov 2026 | Permissioned GSM, marked draft on the report cover (live Gsm4626 slot unchanged) | [PDF](https://github.com/aave-dao/gho-origin/blob/main/audits/2026-11-06_PermissionedGSM_Certora.pdf) |
 | ChainSecurity | Nov 2026 | GhoRouter (source merged; no mainnet deployment identified) | [PDF](https://github.com/aave-dao/gho-origin/blob/main/audits/2026-11-27_GhoRouter_ChainSecurity.pdf) |
@@ -402,7 +402,7 @@ No top-up has been executed by the Governance Executor L1 or any party other tha
 
 Deposits and withdrawals move `balanceOf` and `totalAssets` together, so they do not repair a deficit. The full transfer log has no funding inflow other than the fifteen above, so between those transfers the buffer only falls as the index accrues. The block before each top-up is the low of that gap, to within one block. The October 15 top-up bought about 12 days of accrual. The next top-up was 28 days later. By November 12 the deficit was 425,240 GHO, 0.20% of `totalAssets` (215.96M) and larger in GHO terms than the ~269,000 peak before July 31. The November 24 top-up closed a smaller −94,212 GHO gap.
 
-**Can withdrawals be met today?** Yes. The balance exceeds claims by 44,381 GHO, so every holder can redeem in full at this snapshot. While a buffer is negative, `maxWithdraw` still lets early redeemers take their full indexed claim, and the shortfall lands on whoever exits last. A 425,240 GHO hole is still under one large top-up, and the AFC closed it in the same block it was measured. It was large enough that a late redeemer in that window could have lost principal.
+**December 4 withdrawal coverage.** At the snapshot the balance exceeded claims by 44,381 GHO, so every holder can redeem in full at this snapshot. While a buffer is negative, `maxWithdraw` still lets early redeemers take their full indexed claim, and the shortfall lands on whoever exits last. A 425,240 GHO hole is still under one large top-up, and the AFC closed it in the same block it was measured. It was large enough that a late redeemer in that window could have lost principal.
 
 **The mechanism that makes a deficit dangerous is unchanged.** Because `maxWithdraw` lets a single owner extract up to the *full* GHO balance (capped only by the vault total, not by a fair-share-of-shortfall), **early redeemers take their full virtual entitlement out of the shared GHO pool, and the residual is borne entirely by whoever is last**. The buffer was negative in July, around September 6–8, on the morning of October 15, through early November (measured −425,240 GHO on November 12), and again just before the November 24 top-up. Any of those shortfalls could reach a late redeemer's principal. Historical funding is not a protected cushion.
 
@@ -458,7 +458,7 @@ GHO is deposited into the sGHO ERC-4626 vault. Shares are issued based on the cu
 
 - **Deposits:** Permissionless — anyone can deposit GHO and receive sGHO shares (ERC-4626). Subject to supply cap (400M GHO; 200.05M used, 199.95M headroom)
 - **Withdrawals:** Permissionless, atomic, no cooldown. Capped by actual GHO balance in vault (see Virtual Yield section above) — 200.09M GHO available today
-- **GSM:** Permissionless — `sellAsset` and `buyAsset` available to anyone. GSM USDC is subject to a 10M-share exposure cap (≈11.96M GHO) and, on the `buyAsset` side, to 68,395 shares of inventory. GSM USDT `sellAsset` now charges 10 bps. Either GSM can be frozen by its oracle freezer or by governance
+- **GSM:** Permissionless — `sellAsset` and `buyAsset` available to anyone. GSM USDC is subject to a 10M-share exposure cap (≈11.96M GHO) and, on the `buyAsset` side, to 68,395 shares of inventory. GSM USDT `sellAsset` charged 10 bps at the December 4 snapshot. Either GSM can be frozen by its oracle freezer or by governance
 - **Fees:** 0% on sGHO deposit/withdrawal. 0 bps GSM USDC sell fee (waEthUSDC → GHO). 15 bps GSM USDC buy fee (GHO → waEthUSDC). GSM USDT is 10 bps on both buy and sell
 
 ### Collateralization
@@ -479,6 +479,17 @@ GHO is deposited into the sGHO ERC-4626 vault. Shares are issued based on the cu
 - **GHO Reserve balance:** On-chain verifiable at [`0x54C58157DeF387A880AE62332D1445f03adbE7E9`](https://etherscan.io/address/0x54C58157DeF387A880AE62332D1445f03adbE7E9)
 
 ## Liquidity Risk
+
+**December 14 published evidence.** [TokenLogic's Ethereum GSM dashboard](https://aave.tokenlogic.xyz/gho) showed both modules operational:
+
+| Module | Wrapped shares held | Exposure cap (shares) | GHO used / limit | Fee to sell GHO |
+|---|---:|---:|---:|---:|
+| USDC | 9.38M waEthUSDC | 20M | 11.23M / 30M | 15 bps |
+| USDT | 37.82M waEthUSDT | 65M | 44.83M / 100M | 10 bps |
+
+The inventory is shared. The direct stablecoin exit is bounded by the wrapped shares the module can sell, the amount the wrapper can redeem into liquid underlying, and the applicable fee and freeze state. Exposure-cap headroom is room for new backing deposits. The dashboard does not give an executable end-to-end quote. The two GSMs settle into different stablecoins.
+
+The December 4 funding buffer and route quotes are historical inputs to the 2.58 score. **TODO:** At one Ethereum block, recompute `GHO.balanceOf(sGho) - totalAssets()`, identify subsequent funding transfers, verify both GSMs' inventory and wrapper liquidity, and quote the full sGHO-to-USDC exit at strategy size before refreshing the liquidity score. The published router source and audit are tracked in [issue #194](https://github.com/yearn/risk-score/issues/194) pending deployment confirmation.
 
 **Leg 1 — sGho → GHO: atomic and, at this snapshot, fully backed.** ERC-4626 `withdraw()`/`redeem()` has no cooldown or queue. On December 4 the vault holds 200.09M GHO against 200.05M of claims, a 44,381 GHO surplus. When the funding buffer is negative, as it was by 425,240 GHO on November 12, early redeemers can still exit in full and the deficit falls on the last claims, including those holders' principal.
 
