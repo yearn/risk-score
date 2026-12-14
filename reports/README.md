@@ -63,9 +63,6 @@ The scope is based on existing assessments and confirmed Yearn integration conte
 - `flex` covers the [Flex allocator and lending markets](report/flex.md) used by Yearn.
 - `paxos-usdg` covers [USDG](report/paxos-usdg.md), used by Yearn on Robinhood Chain
   as confirmed in the scope request.
-- `venice-vvv` covers [VVV](report/venice-vvv.md) as collateral in the Morpho USDC/VVV
-  market that Yearn plans to add to Yearn OG USDC on Base, as confirmed in
-  [PR #636](https://github.com/yearn/risk-score/pull/636).
 
 Maintain this list when Yearn integrations are added or removed, including uses
 outside the currently assessed vaults. External eligibility is maintained manually;
