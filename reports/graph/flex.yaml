@@ -15,66 +15,108 @@ categories:
     label: External Dependency
 
 nodes:
-  # Vault layer — what a depositor holds
+  # Yearn capital — the only lenders
   - id: yvflexusdc
     label: yvFlexUSDC (Yearn allocator)
     address: "0x863687e4E9751b57F38b4B0ebA04744C72d0f7B8"
-    category: vault
+    category: dependency
     note: >-
-      Yearn V3 allocator vault holding $1,111,920 of USDC, 81.0% of it in Flex. Role manager is the
-      Yearn Strategist MultiSig, with a handover to Yearn's RoleManager pending. 90.9% of shares are held
-      by the Yearn Treasury; a public FlexUSDC listing is expected. Users exit Flex legs through the
-      FlexExitRouter; the Sky USDS leg holds the vault's idle cash.
+      Assessed in its own report (yearn-yvflexusdc). Yearn V3 allocator vault holding $1,121,972 of USDC, 62.3%
+      of it in three Flex markets and 37.7% in yvUSDS-1. Governed by Yearn's RoleManager; strategy additions go
+      through the 7-day Yearn timelock. 90.9% of shares are held by the Yearn Treasury.
+  - id: yvflexweth
+    label: yvFlexWETH (Yearn allocator)
+    address: "0xfaC55fAFD0b55BFb8dD41F735EfCc195adA9891F"
+    category: dependency
+    note: >-
+      Assessed in its own report (yearn-yvflexweth). Yearn V3 allocator vault holding 310.61 WETH, all of it in
+      the Flex yvWETH-2/WETH Lender. 96.8% of shares are held by the Yearn yETH Recovery Vault.
+  - id: yvusdc1
+    label: yvUSDC-1 (Yearn core vault)
+    address: "0xBe53A109B494E5c9f97b9Cd39Fe969BE68BF6204"
+    category: dependency
+    note: Lends $250,000 (1.38% of the vault) into the siUSD/USDC market through an InfinifiFlexLenderStrategy outside its default queue.
+  - id: yvweth1
+    label: yvWETH-1 (Yearn core vault)
+    address: "0xc56413869c6CDf96496f2b1eF801fEDBdFA7dDB0"
+    category: dependency
+    note: Lends 717.05 WETH (13.31% of the vault) into the wstETH/WETH market through a LidoFlexLenderStrategy outside its default queue.
+
+  # Lenders — the assessed token and its siblings
   - id: lender-yvusd
     label: Flex yvUSD/USDC Lender (ysUSDC)
     address: "0xD93Dade7Ac8b5d1687da5d074835cB4404Dee8bA"
     category: vault
     note: >-
-      The assessed token. ERC-4626 Yearn TokenizedStrategy holding $600,901 with a price per share of
-      1.001133 and zero idle USDC. Management and performance-fee recipient are both Daddy; the 10%
-      lender performance fee is live and profit unlocks over 4 days. Deposit limit is $2M. There is no
-      privileged minter — shares are minted only by permissionless ERC-4626 deposit.
+      The assessed token. ERC-4626 Yearn TokenizedStrategy holding $437,687 with a price per share of 1.012101.
+      Management and performance-fee recipient are both Daddy; the 10% lender performance fee is live and
+      profit unlocks over 4 days. Deposit limit is $2M. No privileged minter.
   - id: lender-ysybold
     label: Flex ysyBOLD/USDC Lender (ysUSDC)
     address: "0xf4996Ca4190A1a3e7CF19AbE2F6eb712abd4a03C"
     category: vault
-    note: >-
-      Second Flex position Yearn holds, $200,088 with a price per share of 1.000211 and zero idle USDC.
-      Same Lender code, same Daddy-controlled parameters and same bad-debt socialization as the yvUSD market.
+    note: $191,905, price per share 1.007773. Same Lender code and Daddy-controlled parameters as the yvUSD market.
   - id: lender-yvcrvusd
     label: Flex yvcrvUSD-2/USDC Lender (ysUSDC)
     address: "0xc1f281A3643F219636F97F6E687A33704950eC84"
     category: vault
-    note: >-
-      Third Flex position, funded a day after deployment: $100,013 with a price per share of 1.000068
-      and zero idle USDC. Same Lender code and Daddy-controlled parameters as the other two markets.
+    note: $70,530 with $13,164 idle, price per share 1.009206.
+  - id: lender-yvweth
+    label: Flex yvWETH-2/WETH Lender (ysWETH)
+    address: "0x0d57098e501D68905fC4B0A3397f7D4Aa4889E36"
+    category: vault
+    note: 310.75 WETH, price per share 1.002316. Deposit limit 10,000 WETH.
+  - id: lender-siusd
+    label: Flex siUSD/USDC Lender (ysUSDC)
+    address: "0xd3E15f39A381620c1400cEBd06CF92AD100E0071"
+    category: vault
+    note: $260,264 with $10,743 idle; 96.08% held by yvUSDC-1's strategy, the rest by Yearn's SMS.
+  - id: lender-wsteth
+    label: Flex wstETH/WETH Lender (ysWETH)
+    address: "0xa411c4D26EF24e8A727F1cdeeabf85F1fA50498D"
+    category: vault
+    note: 720.59 WETH with 1.60 WETH idle; 99.51% held by yvWETH-1's strategy, the rest by Yearn's SMS.
 
-  # Allocator strategies
+  # Yearn strategies
   - id: strat-yvusd
-    label: FlexLenderStrategy — yvUSD (54.0%)
+    label: FlexLenderStrategy — yvUSD (38.9%)
     address: "0x7501EAE6b5C2Cb0A6EDAC908E3A679B20eDd737b"
     category: strategy
     note: >-
-      Deposit-gated Yearn strategy; only the allow-listed yvFlexUSDC vault may deposit. Lenders stay
-      fully deployed (availableWithdrawLimit is idle cash, currently 0) by design; users exit through
-      the FlexExitRouter. Reporting reverts while a redemption auction is unsettled.
+      Deposit-gated to yvFlexUSDC; holds 99.81% of its Lender. Withdrawable only up to Lender idle cash unless the
+      FlexExitRouter sets a proceeds receiver. Reporting reverts while a redemption auction is unsettled.
   - id: strat-ysybold
-    label: FlexLenderStrategy — ysyBOLD (18.0%)
+    label: FlexLenderStrategy — ysyBOLD (17.1%)
     address: "0xDd58AeFE74585DA2C7Ad3D3dF0F3aeEAb05b5176"
     category: strategy
-    note: Same strategy code as the yvUSD leg; idle cash is 0 by design, exit is via FlexExitRouter.
+    note: Same strategy code as the yvUSD leg; holds 99.89% of its Lender.
   - id: strat-yvcrvusd
-    label: FlexLenderStrategy — yvcrvUSD-2 (9.0%)
+    label: FlexLenderStrategy — yvcrvUSD-2 (6.3%)
     address: "0xC818A0Be1BB2cE820CfdefAD5f890667e885f39d"
     category: strategy
-    note: Same strategy code as the other two Flex legs; idle cash is 0 by design, exit is via FlexExitRouter.
-  - id: strat-sky
-    label: USDC → SKY USDS Depositor (19.0%)
-    address: "0xfb4F83c3923eab7B6254cD2399C206109970F95e"
+    note: Same strategy code; holds 99.85% of its Lender.
+  - id: strat-yvusds
+    label: USDC to yvUSDS-1 Depositor (37.7%)
+    address: "0x3bf60b6Cd2a0d5543Fbb680a287E204B49B3544b"
     category: strategy
     note: >-
-      Not a Flex position. Holds the allocator vault's idle USDC (~$211,491). Flex legs stay deployed
-      and exit through FlexExitRouter.
+      Not a Flex position. Replaced the Sky sUSDS strategy on November 24, 2026; holds 378,116.85 yvUSDS-1
+      (423,661 USDS), all withdrawable.
+  - id: strat-yvweth
+    label: FlexLenderStrategy — yvWETH-2 (100%)
+    address: "0x7E4a6A89583e117C641aB3ce8897209800A3F2E3"
+    category: strategy
+    note: Same strategy code as the USDC legs, deposit-gated to yvFlexWETH; holds 99.97% of its Lender.
+  - id: strat-siusd
+    label: InfinifiFlexLenderStrategy (yvUSDC-1)
+    address: "0x774b9e40C571867cA5f5660D245467Ff631126ef"
+    category: strategy
+    note: Newer strategy code with minimum-collateral checks on forceFreeFunds; uses router 0xFf492Abc…7f7a.
+  - id: strat-wsteth
+    label: LidoFlexLenderStrategy (yvWETH-1)
+    address: "0x61b1DEf6D44D5052dBAc0aD20E4648F7F9d708d5"
+    category: strategy
+    note: Newer strategy code with minimum-collateral checks on forceFreeFunds; uses router 0xFf492Abc…7f7a.
 
   # Protocol machinery
   - id: tm-yvusd
@@ -82,70 +124,101 @@ nodes:
     address: "0x8ee72c388aA73096338EE18CD46a39D98b8983c9"
     category: infra
     note: >-
-      Deployed August 5, 2026 as an EIP-1167 clone of an immutable Vyper template. Pledged collateral of
-      666,406 yvUSD ($684,661) against $601,088 of interest-accrued debt — a backing CR of 113.9% versus a
-      110% MCR, across 10 Troves between 110.19% and 171.41%. First-loss reserve $90.74.
+      EIP-1167 clone of the immutable template. 487,653 yvUSD ($508,750) pledged against $435,173 of
+      interest-accrued debt — backing CR 116.91% across 9 Troves (110.34–185.71%). First-loss reserve $251.04.
   - id: tm-ysybold
     label: TroveManager — ysyBOLD/USDC
     address: "0xADf4E0226d59aac20272023c04B4DcF5Ade7Fc6E"
     category: infra
     note: >-
-      Deployed August 12, 2026. Pledged collateral of 209,460 ysyBOLD ($229,134) against $200,194 of
-      interest-accrued debt — a backing CR of 114.5% across 6 Troves between 110.09% and 133.21%. The
-      contract holds a further 30,362 ysyBOLD ($33,213) in three fully-redeemed Troves that back no debt,
-      so its naive collateral-to-debt ratio reads a misleading 131.1%. First-loss reserve $80.34.
+      200,568 ysyBOLD ($227,165) pledged against $192,331 — backing CR 118.11% across 6 Troves. A further
+      7,683 ysyBOLD ($8,702) sits in fully-redeemed Troves, so the naive ratio reads 122.64%. One liquidation on
+      November 5, 2026 cleared without bad debt.
   - id: tm-yvcrvusd
     label: TroveManager — yvcrvUSD-2/USDC
     address: "0x7582b47486F75F5D675f260d357972cD0DbEeA2E"
     category: infra
     note: >-
-      Deployed August 23, 2026 and endorsed the next day. Pledged collateral of 100,993 yvcrvUSD-2
-      ($116,365) against $100,025 of interest-accrued debt — a backing CR of 116.3% across 6 Troves
-      between 110.07% and 124.81%. An EIP-1167 clone of the same template as the other markets.
-  - id: oracle-yvcrvusd
-    label: Price Oracle — yvcrvUSD-2/USDC
-    address: "0x01821e20e102A9c9878298fde6b87B1885Baa8B2"
+      57,220 yvcrvUSD-2 ($66,939) pledged against $57,422 — backing CR 116.58% across 6 Troves. Three
+      liquidations between October 29 and November 8, 2026 followed crvUSD dips to ~0.995 and cleared without bad debt.
+  - id: tm-yvweth
+    label: TroveManager — yvWETH-2/WETH
+    address: "0xEe27D81Bd4f54bA978e5dC0C335fC25C00e8334C"
+    category: infra
+    note: 324.73 yvWETH-2 (355.38 WETH) pledged against 310.89 WETH — backing CR 114.31% across 10 Troves.
+  - id: tm-siusd
+    label: TroveManager — siUSD/USDC
+    address: "0x0D50e97b521D62E1509Ca408ADE621658c367bed"
     category: infra
     note: >-
-      Converts yvcrvUSD-2 to crvUSD through the vault rate, then prices crvUSD/USDC off the Curve
-      pool's EMA oracle. Capped at 1.01 with no floor and no privileged switch — structurally the
-      soundest of the three market oracles. Source lives on pull request #23; reviewed by Yearn
-      security and Zero Cool.
+      Endorsed October 29, 2026. One Trove carries all $249,655 of debt against 258,437 siUSD ($285,244) —
+      backing CR 114.26%. The borrower is yvUSD's InfinifiFlexLooperStrategy (8.0x leverage).
+  - id: tm-wsteth
+    label: TroveManager — wstETH/WETH (104% MCR)
+    address: "0x5fF405CC51705D609F7F2CCc2Bb36a66675938fC"
+    category: infra
+    note: >-
+      Endorsed November 8, 2026 with ETH-looping parameters (MCR 104%, max-penalty 102%, fee 0.5–2%). 638.87
+      wstETH (798.97 WETH) against 719.10 WETH — backing CR 111.11%. 99.7% of debt is yvWETH-2's
+      LidoFlexLooperStrategy (~10x leverage), so Yearn lends and borrows in this market.
+  - id: tm-stcusd
+    label: TroveManager — stcUSD/USDC (unfunded)
+    address: "0x29e3962CB7a153bFB79c2a5b4466121422154ff9"
+    category: infra
+    note: Endorsed November 24, 2026; no lender or debt yet. Oracle reuses the Ojo/RedStone/Chainlink feed set of yvUSDC-1's Pawn Broker.
   - id: oracle-yvusd
     label: Price Oracle — yvUSD/USDC
     address: "0xDB8DBB6c0548341Aea85ebAAFa681B4A8c077D2e"
     category: infra
-    note: >-
-      Immutable Vyper wrapper over a Morpho oracle. Because the Morpho oracle is configured with yvUSD as
-      its base vault and no price feeds, the reported price is yvUSD's own convertToAssets rescaled —
-      appropriate here since yvUSD's underlying is USDC and lenders deposit USDC.
+    note: Immutable wrapper over a feedless Morpho oracle reading yvUSD's convertToAssets (1.043264).
   - id: oracle-ysybold
     label: Price Oracle — ysyBOLD/USDC
     address: "0x405568114Ee8058d0ca1Bbe95DA1f929279BaE65"
     category: infra
     note: >-
-      Converts ysyBOLD to BOLD through the two vault exchange rates, then prices BOLD/USDC off the Curve
-      pool's EMA oracle. The BOLD leg is capped at 1.01, and a 0.99 floor applies unless Daddy sets
-      set_depeg_mode — which it did on August 24, 2026, so the floor is currently lifted and a real BOLD
-      depeg registers. The same key can switch it back with no timelock. Source lives on pull request
-      #22; reviewed by Yearn security and Zero Cool.
+      Converts ysyBOLD to BOLD through the vault rates and prices BOLD/USDC off the Curve pool EMA, capped at 1.01.
+      A 0.99 floor applies unless Daddy sets depeg_mode; it reads true, so the floor is off. The same key can
+      switch it back with no timelock.
+  - id: oracle-yvcrvusd
+    label: Price Oracle — yvcrvUSD-2/USDC
+    address: "0x01821e20e102A9c9878298fde6b87B1885Baa8B2"
+    category: infra
+    note: Prices crvUSD/USDC off the Curve EMA (0.99841), capped at 1.01, no floor and no privileged switch.
+  - id: oracle-yvweth
+    label: Price Oracle — yvWETH-2/WETH
+    address: "0x4E2cAD94B2139f03C65B5677A84C2aeAC259B96C"
+    category: infra
+    note: Wrapper over a feedless Morpho oracle reading yvWETH-2's convertToAssets (1.094361).
+  - id: oracle-siusd
+    label: Price Oracle — siUSD/USDC (Daddy-approved iUSD)
+    address: "0xb11a3D2F05fc9424325ACBcB38eEC59e7745C297"
+    category: infra
+    note: >-
+      siUSD → iUSD through the vault rate, iUSD priced off infiniFi's accounting only when Daddy has approved
+      that exact price (≤1); otherwise iUSD = 1. An infiniFi markdown is ignored until Daddy acts. Source on
+      open PR #27; review status undocumented.
+  - id: oracle-wsteth
+    label: Price Oracle — wstETH/WETH
+    address: "0xd70329b03B368529E6FeC2d231Af534Be4cD6432"
+    category: infra
+    note: Wrapper over a Morpho oracle using Chainlink's wstETH/stETH exchange-rate adapter (1.250598), stETH taken as 1 ETH.
   - id: registry
     label: Registry (endorsed markets)
     address: "0x9117440a7D03238905d1C8908157Bd7a547c77c8"
     category: infra
     note: >-
-      Enumerates five markets, of which three are endorsed (the live ones above) and two were unendorsed
-      on August 24, 2026 — the retired v1 yvUSD/USDC market, which still holds ~$24,975 of yvUSD in a
-      zombie Trove, and a never-funded siUSD/USDC market. Only Daddy can endorse or unendorse, with no
-      timelock.
+      Enumerates nine markets: seven endorsed and two unendorsed on August 24, 2026 (retired v1 yvUSD/USDC
+      and a never-funded siUSD/USDC). Only Daddy can endorse or unendorse, with no timelock.
   - id: exit-router
-    label: FlexExitRouter
+    label: FlexExitRouter (allocator strategies)
     address: "0xe8a511403B0C83e7b85513e00Ed39996B48c2aeD"
     category: infra
-    note: >-
-      Permissionless user exit. Sets a proceeds receiver on the strategy so the withdrawal goes
-      straight to the exiting user — idle liquidity atomically, the rest asynchronously via a
-      redemption auction. Lenders stay fully deployed by design; this is the intended exit path.
+    note: Permissionless async exit for the four allocator strategies; no per-strategy collateral minimum.
+  - id: exit-router-v2
+    label: FlexExitRouter (min collateral out)
+    address: "0xFf492Abc3f45e482Ad5C7aF22e045cEDcA207f7a"
+    category: infra
+    note: Newer router used by the yvUSDC-1 and yvWETH-1 strategies; redeem takes a minimum collateral amount per strategy.
 
   # Governance
   - id: daddy
@@ -153,134 +226,211 @@ nodes:
     address: "0x4e8341C77c94cCE982AB96d92BB28D69f4638290"
     category: governance
     note: >-
-      Holds every privileged power in the protocol despite the risks page claiming there are no admin keys.
-      It is each Lender's management, the Registry owner, the recipient of both the 10% lender performance
-      fee and the borrower upfront fees, and the only caller of set_depeg_mode on the ysyBOLD oracle. On
-      August 24, 2026 it unendorsed two markets, lifted the ysyBOLD price floor and endorsed a third market
-      in two transactions, all effective immediately. It cannot seize borrower collateral or lender shares.
+      Every Lender's management and performance-fee recipient, the Registry owner, and the only caller of
+      set_depeg_mode (ysyBOLD oracle) and approve_iusd_price (siUSD oracle). Cannot seize borrower collateral or
+      Lender assets. No timelock.
   - id: daddy-safe
     label: Daddy owner Safe (3-of-5)
     address: "0x687b82dA9753C9db280d4D9aBD7BCAC022Ef3B67"
     category: governance
     note: >-
-      Safe v1.4.1. Threshold raised from 2 to 3 on June 24, 2026 and a fifth owner added on August 13, 2026.
-      No timelock sits in front of it.
+      Safe v1.4.1, nonce 25. Owners since November 8, 2026: the developer's deployer EOA, Yearn's SMS, one
+      original owner and two unattributed keys. The deployer key signed all 25 executions; SMS has signed none
+      and is not needed for a quorum. No timelock.
+  - id: yearn-role-manager
+    label: Yearn RoleManager
+    address: "0xb3bd6B2E61753C311EFbCF0111f75D29706D9a41"
+    category: governance
+    note: Role manager of both allocator vaults.
+  - id: yearn-timelock
+    label: Yearn TimelockController (7 days)
+    address: "0x88ba032be87d5eF1FbE87336B7090767F367BF73"
+    category: governance
+    note: Holds ADD_STRATEGY, REVOKE_STRATEGY, FORCE_REVOKE, ACCOUNTANT_MANAGER and MAX_DEBT_MANAGER on both allocator vaults.
   - id: yearn-sms
     label: Yearn Strategist MultiSig (SMS)
     address: "0x16388463d60FFE0661Cf7F1f31a7D658aC790ff7"
     category: governance
     note: >-
-      Holds all 14 roles on the yvFlexUSDC vault and is management on the Flex strategies. forceFreeFunds
-      is an optional curator unwind; depositors exit through the FlexExitRouter.
+      3-of-6 Safe. Brain role on both allocator vaults and management on all six Flex strategies. Since
+      November 8, 2026 also one of the five owners of Flex's governance Safe.
 
   # External dependencies
+  - id: dep-yeth-recovery
+    label: Yearn yETH Recovery Vault
+    address: "0xd7a540ba3626c0aa66e7DB4088971d0CD64695B6"
+    category: dependency
+    note: Holds 96.8% of yvFlexWETH.
   - id: dep-yvusd
     label: yvUSD (Yearn V3 USDC vault)
     address: "0x696d02Db93291651ED510704c9b286841d506987"
     category: dependency
-    note: >-
-      Sole collateral of the largest market and, through the Morpho oracle, its only price input. A yvUSD
-      impairment feeds straight into Flex solvency. Both legs are USD, so the market runs near a 110% MCR by design.
+    note: Sole collateral of the assessed market and, through the Morpho oracle, its only price input.
   - id: dep-morpho-oracle
-    label: Morpho ChainlinkOracleV2 (feedless)
+    label: Morpho ChainlinkOracleV2 (feedless, yvUSD)
     address: "0xC44Ee741C22957e6b3d40022894Eb50e6a7069EF"
     category: dependency
+    note: Immutable Morpho oracle with BASE_VAULT yvUSD and no feeds.
+  - id: dep-morpho-oracle-weth
+    label: Morpho ChainlinkOracleV2 — yvWETH-2
+    address: "0xcDf094B6Ba4a90A9d6c06F2b8D00D2a74920Cb52"
+    category: dependency
+    note: Immutable feedless Morpho oracle with BASE_VAULT yvWETH-2.
+  - id: dep-yvweth2
+    label: yvWETH-2 (Yearn V3 WETH vault)
+    address: "0xAc37729B76db6438CE62042AE1270ee574CA7571"
+    category: dependency
     note: >-
-      Immutable Morpho oracle with BASE_VAULT set to yvUSD and no Chainlink feeds configured, so it simply
-      rescales the vault's own exchange rate. Well-audited, but an added link in the pricing chain.
+      Collateral of the yvWETH-2 market: 4,904.96 WETH, of which the market holds ~7.2%. 51.1% wstETH→USDS
+      lender-borrower accumulator into yvUSD, 25.9% yvWETH-1, 21.3% 7.9x wstETH/WETH Spark looper, 1.6% a
+      wstETH/WETH looper that borrows from Flex's wstETH market. Not assessed in this repository.
   - id: dep-ysybold
     label: ysyBOLD (Staked yBOLD)
     address: "0x23346B04a7f55b8760E5860AA5A77383D63491cD"
     category: dependency
-    note: >-
-      Yearn V3 vault over yBOLD, which is itself a vault over Liquity V2's BOLD. A three-layer chain
-      terminating in a protocol Yearn has not assessed, and unlike yvUSD it introduces real BOLD/USD price
-      discovery rather than a pure USDC accounting question.
+    note: Yearn V3 vault over yBOLD, itself over Liquity V2's BOLD.
   - id: dep-liquity-bold
     label: Liquity V2 / BOLD
     address: "0x6440f144b7e50D6a8439336510312d2F54beB01D"
     category: dependency
-    note: >-
-      Terminal dependency of the ysyBOLD collateral chain. Not assessed by Yearn. A BOLD depeg below 0.99
-      is the scenario the ysyBOLD oracle floor is designed around and, until depeg mode is enabled, hides.
+    note: Terminal dependency of the ysyBOLD chain. Not assessed by Yearn.
   - id: dep-curve-bold-usdc
     label: Curve BOLD/USDC pool (EMA oracle)
     address: "0xEFc6516323FbD28e80B85A497B65A86243a54B3E"
     category: dependency
-    note: >-
-      Single price source for the BOLD/USDC leg of the ysyBOLD oracle, read via its EMA price_oracle.
-      The 0.99–1.01 band bounds manipulation impact and equally bounds the oracle's ability to recognize
-      a genuine depeg.
+    note: Single price source for BOLD/USDC (implied 1.00454 at the snapshot).
   - id: dep-yvcrvusd
     label: yvcrvUSD-2 (Yearn V3 crvUSD vault)
     address: "0xBF319dDC2Edc1Eb6FDf9910E39b37Be221C8805F"
     category: dependency
-    note: >-
-      Collateral of the third market. A publicly-listed Yearn V3 vault holding ~$1.20M of crvUSD, of
-      which Flex's market holds roughly 9.7%. Neither this vault nor crvUSD has a report in this
-      repository.
+    note: Collateral of the yvcrvUSD-2 market. Neither this vault nor crvUSD has a report in this repository.
   - id: dep-curve-crvusd
     label: Curve USDC/crvUSD pool (EMA oracle)
     address: "0x4DEcE678ceceb27446b35C672dC7d61F30bAD69E"
     category: dependency
-    note: >-
-      Single price source for the crvUSD/USDC leg of the yvcrvUSD-2 oracle, read via its EMA
-      price_oracle. Capped at 1.01 with no floor, so a genuine crvUSD depeg is reflected downward.
-  - id: dep-sky-susds
-    label: Sky / sUSDS (Savings Rate)
-    address: "0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD"
+    note: Single price source for crvUSD/USDC, capped at 1.01 with no floor.
+  - id: dep-siusd
+    label: infiniFi siUSD
+    address: "0xDBDC1Ef57537E34680B898E1FEBD3D68c7389bCB"
     category: dependency
-    note: Destination of the allocator vault's non-Flex leg.
+    note: Collateral of the siUSD market (1.103725 iUSD per share). Assessed in the infinifi report.
+  - id: dep-infinifi-accounting
+    label: infiniFi Accounting (iUSD price)
+    address: "0x7A5C5dbA4fbD0e1e1A2eCDBe752fAe55f6E842B3"
+    category: dependency
+    note: Source of the iUSD price, used by the siUSD oracle only once Daddy approves it.
+  - id: dep-wsteth
+    label: Lido wstETH
+    address: "0x7f39C581F595B53c5cb19bD0b3f8dA6c935E2Ca0"
+    category: dependency
+    note: Collateral of the wstETH/WETH market, priced at stEthPerToken via Chainlink's exchange-rate adapter.
+  - id: dep-yvusds
+    label: yvUSDS-1
+    address: "0x182863131F9a4630fF9E27830d945B1413e347E8"
+    category: dependency
+    note: Destination of yvFlexUSDC's non-Flex leg.
+  - id: looper-siusd
+    label: yvUSD siUSD/USDC Flex Looper
+    address: "0x763907dF6CE37BAEf1b7EAf7E67E43Ac59578568"
+    category: dependency
+    note: yvUSD strategy (added November 24, 2026) that borrows the siUSD market's entire $249,655 of debt at 8.0x leverage.
+  - id: looper-wsteth
+    label: yvWETH-2 wstETH/WETH Flex Looper
+    address: "0xFEDBE4377C42365b2349f85869e8464d15bA704b"
+    category: dependency
+    note: yvWETH-2 strategy (added November 24, 2026) that borrows 717.03 WETH from the wstETH market at ~10x leverage.
   - id: dep-usdc
     label: USDC (borrow token)
     address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
     category: dependency
-    note: Borrow token in every Flex market, carrying standard Circle centralization and freeze risk.
+    note: Borrow token in the four USDC markets.
 
 edges:
   # Governance
   - { from: daddy-safe, to: daddy, kind: controls, label: "owner, 3-of-5, no timelock" }
+  - { from: yearn-sms, to: daddy-safe, kind: holds-role, label: "one of five Safe owners (since November 8, 2026)" }
   - { from: daddy, to: lender-yvusd, kind: holds-role, label: "management + performanceFeeRecipient" }
   - { from: daddy, to: lender-ysybold, kind: holds-role, label: "management + performanceFeeRecipient" }
   - { from: daddy, to: lender-yvcrvusd, kind: holds-role, label: "management + performanceFeeRecipient" }
+  - { from: daddy, to: lender-yvweth, kind: holds-role, label: "management + performanceFeeRecipient" }
+  - { from: daddy, to: lender-siusd, kind: holds-role, label: "management + performanceFeeRecipient" }
+  - { from: daddy, to: lender-wsteth, kind: holds-role, label: "management + performanceFeeRecipient" }
   - { from: daddy, to: registry, kind: holds-role, label: "endorse / unendorse markets" }
-  - { from: daddy, to: oracle-ysybold, kind: holds-role, label: "set_depeg_mode — lifts the 0.99 BOLD floor" }
-  - { from: yearn-sms, to: yvflexusdc, kind: holds-role, label: "role_manager, all 14 roles" }
-  - { from: yearn-sms, to: strat-yvusd, kind: holds-role, label: "management — sole caller of forceFreeFunds" }
-  - { from: yearn-sms, to: strat-ysybold, kind: holds-role, label: "management — sole caller of forceFreeFunds" }
-  - { from: yearn-sms, to: strat-yvcrvusd, kind: holds-role, label: "management — sole caller of forceFreeFunds" }
+  - { from: daddy, to: oracle-ysybold, kind: holds-role, label: "set_depeg_mode — lifts or restores the 0.99 BOLD floor" }
+  - { from: daddy, to: oracle-siusd, kind: holds-role, label: "approve_iusd_price — required before an iUSD markdown counts" }
+  - { from: yearn-role-manager, to: yvflexusdc, kind: controls, label: "role_manager" }
+  - { from: yearn-role-manager, to: yvflexweth, kind: controls, label: "role_manager" }
+  - { from: yearn-timelock, to: yvflexusdc, kind: holds-role, label: "ADD_STRATEGY, REVOKE, FORCE_REVOKE, ACCOUNTANT, MAX_DEBT (7-day delay)" }
+  - { from: yearn-timelock, to: yvflexweth, kind: holds-role, label: "ADD_STRATEGY, REVOKE, FORCE_REVOKE, ACCOUNTANT, MAX_DEBT (7-day delay)" }
+  - { from: yearn-sms, to: strat-yvusd, kind: holds-role, label: "management" }
+  - { from: yearn-sms, to: strat-ysybold, kind: holds-role, label: "management" }
+  - { from: yearn-sms, to: strat-yvcrvusd, kind: holds-role, label: "management" }
+  - { from: yearn-sms, to: strat-yvweth, kind: holds-role, label: "management" }
+  - { from: yearn-sms, to: strat-siusd, kind: holds-role, label: "management" }
+  - { from: yearn-sms, to: strat-wsteth, kind: holds-role, label: "management" }
   - { from: registry, to: tm-yvusd, kind: manages, label: "endorsed market" }
   - { from: registry, to: tm-ysybold, kind: manages, label: "endorsed market" }
   - { from: registry, to: tm-yvcrvusd, kind: manages, label: "endorsed market" }
+  - { from: registry, to: tm-yvweth, kind: manages, label: "endorsed market" }
+  - { from: registry, to: tm-siusd, kind: manages, label: "endorsed market" }
+  - { from: registry, to: tm-wsteth, kind: manages, label: "endorsed market" }
+  - { from: registry, to: tm-stcusd, kind: manages, label: "endorsed market (unfunded)" }
 
   # Money flow
-  - { from: yvflexusdc, to: strat-yvusd, kind: allocates-to, label: "54.0%" }
-  - { from: yvflexusdc, to: strat-ysybold, kind: allocates-to, label: "18.0%" }
-  - { from: yvflexusdc, to: strat-yvcrvusd, kind: allocates-to, label: "9.0%" }
-  - { from: yvflexusdc, to: strat-sky, kind: allocates-to, label: "19.0%" }
+  - { from: dep-yeth-recovery, to: yvflexweth, kind: deposits-into, label: "96.8% of shares" }
+  - { from: yvflexusdc, to: strat-yvusd, kind: allocates-to, label: "38.9%" }
+  - { from: yvflexusdc, to: strat-yvusds, kind: allocates-to, label: "37.7%" }
+  - { from: yvflexusdc, to: strat-ysybold, kind: allocates-to, label: "17.1%" }
+  - { from: yvflexusdc, to: strat-yvcrvusd, kind: allocates-to, label: "6.3%" }
+  - { from: yvflexweth, to: strat-yvweth, kind: allocates-to, label: "100%" }
+  - { from: yvusdc1, to: strat-siusd, kind: allocates-to, label: "$250,000 (1.38%)" }
+  - { from: yvweth1, to: strat-wsteth, kind: allocates-to, label: "717.05 WETH (13.31%)" }
   - { from: strat-yvusd, to: lender-yvusd, kind: deposits-into, label: "USDC → ysUSDC" }
   - { from: strat-ysybold, to: lender-ysybold, kind: deposits-into, label: "USDC → ysUSDC" }
   - { from: strat-yvcrvusd, to: lender-yvcrvusd, kind: deposits-into, label: "USDC → ysUSDC" }
-  - { from: strat-sky, to: dep-sky-susds, kind: deposits-into, label: "USDC → sUSDS" }
+  - { from: strat-yvusds, to: dep-yvusds, kind: deposits-into, label: "USDC → USDS → yvUSDS-1" }
+  - { from: strat-yvweth, to: lender-yvweth, kind: deposits-into, label: "WETH → ysWETH" }
+  - { from: strat-siusd, to: lender-siusd, kind: deposits-into, label: "USDC → ysUSDC" }
+  - { from: strat-wsteth, to: lender-wsteth, kind: deposits-into, label: "WETH → ysWETH" }
   - { from: lender-yvusd, to: tm-yvusd, kind: deposits-into, label: "lends USDC to Troves" }
   - { from: lender-ysybold, to: tm-ysybold, kind: deposits-into, label: "lends USDC to Troves" }
   - { from: lender-yvcrvusd, to: tm-yvcrvusd, kind: deposits-into, label: "lends USDC to Troves" }
-  - { from: tm-yvusd, to: dep-yvusd, kind: deposits-into, label: "yvUSD collateral, 113.9% CR" }
-  - { from: tm-ysybold, to: dep-ysybold, kind: deposits-into, label: "ysyBOLD collateral, 114.5% CR" }
-  - { from: tm-yvcrvusd, to: dep-yvcrvusd, kind: deposits-into, label: "yvcrvUSD-2 collateral, 116.3% CR" }
+  - { from: lender-yvweth, to: tm-yvweth, kind: deposits-into, label: "lends WETH to Troves" }
+  - { from: lender-siusd, to: tm-siusd, kind: deposits-into, label: "lends USDC to Troves" }
+  - { from: lender-wsteth, to: tm-wsteth, kind: deposits-into, label: "lends WETH to Troves" }
+  - { from: tm-yvusd, to: dep-yvusd, kind: deposits-into, label: "yvUSD collateral, 116.91% CR" }
+  - { from: tm-ysybold, to: dep-ysybold, kind: deposits-into, label: "ysyBOLD collateral, 118.11% CR" }
+  - { from: tm-yvcrvusd, to: dep-yvcrvusd, kind: deposits-into, label: "yvcrvUSD-2 collateral, 116.58% CR" }
+  - { from: tm-yvweth, to: dep-yvweth2, kind: deposits-into, label: "yvWETH-2 collateral, 114.31% CR" }
+  - { from: tm-siusd, to: dep-siusd, kind: deposits-into, label: "siUSD collateral, 114.26% CR" }
+  - { from: tm-wsteth, to: dep-wsteth, kind: deposits-into, label: "wstETH collateral, 111.11% CR (MCR 104%)" }
+  - { from: looper-siusd, to: tm-siusd, kind: routes-through, label: "borrower: $249,655 (100% of debt)" }
+  - { from: looper-wsteth, to: tm-wsteth, kind: routes-through, label: "borrower: 717.03 WETH (99.7% of debt)" }
+  - { from: dep-yvusd, to: looper-siusd, kind: allocates-to, label: "$34,594 (0.27%)" }
+  - { from: dep-yvweth2, to: looper-wsteth, kind: allocates-to, label: "79.46 WETH (1.6%)" }
+  - { from: dep-yvweth2, to: dep-yvusd, kind: routes-through, label: "accumulator lends borrowed USDS into yvUSD" }
   - { from: dep-yvcrvusd, to: dep-curve-crvusd, kind: routes-through, label: "crvUSD" }
   - { from: dep-ysybold, to: dep-liquity-bold, kind: deposits-into, label: "ysyBOLD → yBOLD → BOLD" }
   - { from: lender-yvusd, to: dep-usdc, kind: routes-through, label: "borrow token" }
   - { from: lender-ysybold, to: dep-usdc, kind: routes-through, label: "borrow token" }
   - { from: lender-yvcrvusd, to: dep-usdc, kind: routes-through, label: "borrow token" }
+  - { from: lender-siusd, to: dep-usdc, kind: routes-through, label: "borrow token" }
 
-  # Oracles and exit path
+  # Oracles and exit paths
   - { from: tm-yvusd, to: oracle-yvusd, kind: routes-through, label: "liquidation / redemption oracle" }
   - { from: tm-ysybold, to: oracle-ysybold, kind: routes-through, label: "liquidation / redemption oracle" }
   - { from: tm-yvcrvusd, to: oracle-yvcrvusd, kind: routes-through, label: "liquidation / redemption oracle" }
-  - { from: oracle-yvcrvusd, to: dep-curve-crvusd, kind: routes-through, label: "crvUSD/USDC EMA, capped at 1.01" }
+  - { from: tm-yvweth, to: oracle-yvweth, kind: routes-through, label: "liquidation / redemption oracle" }
+  - { from: tm-siusd, to: oracle-siusd, kind: routes-through, label: "liquidation / redemption oracle" }
+  - { from: tm-wsteth, to: oracle-wsteth, kind: routes-through, label: "liquidation / redemption oracle" }
   - { from: oracle-yvusd, to: dep-morpho-oracle, kind: routes-through, label: "price() passthrough" }
-  - { from: oracle-ysybold, to: dep-curve-bold-usdc, kind: routes-through, label: "BOLD/USDC EMA, floored at 0.99" }
-  - { from: exit-router, to: strat-yvusd, kind: routes-through, label: "setProceedsReceiver — permissionless async exit" }
-  - { from: exit-router, to: strat-ysybold, kind: routes-through, label: "setProceedsReceiver — permissionless async exit" }
-  - { from: exit-router, to: strat-yvcrvusd, kind: routes-through, label: "setProceedsReceiver — permissionless async exit" }
+  - { from: oracle-yvweth, to: dep-morpho-oracle-weth, kind: routes-through, label: "price() passthrough" }
+  - { from: oracle-ysybold, to: dep-curve-bold-usdc, kind: routes-through, label: "BOLD/USDC EMA, capped at 1.01 (floor off)" }
+  - { from: oracle-yvcrvusd, to: dep-curve-crvusd, kind: routes-through, label: "crvUSD/USDC EMA, capped at 1.01" }
+  - { from: oracle-siusd, to: dep-infinifi-accounting, kind: routes-through, label: "iUSD price, only if Daddy-approved" }
+  - { from: exit-router, to: strat-yvusd, kind: routes-through, label: "setProceedsReceiver — async exit" }
+  - { from: exit-router, to: strat-ysybold, kind: routes-through, label: "setProceedsReceiver — async exit" }
+  - { from: exit-router, to: strat-yvcrvusd, kind: routes-through, label: "setProceedsReceiver — async exit" }
+  - { from: exit-router, to: strat-yvweth, kind: routes-through, label: "setProceedsReceiver — async exit" }
+  - { from: exit-router-v2, to: strat-siusd, kind: routes-through, label: "async exit with min collateral out" }
+  - { from: exit-router-v2, to: strat-wsteth, kind: routes-through, label: "async exit with min collateral out" }

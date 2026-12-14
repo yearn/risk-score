@@ -1,10 +1,11 @@
 # Protocol Risk Assessment: Sky — USDS & sUSDS
 
-- **Assessment Date:** June 18, 2026 (Updated: November 24, 2026)
+- **Assessment Date:** June 18, 2026 (Updated: December 14, 2026)
 - **Token:** USDS (Sky Dollar) and sUSDS (Savings USDS)
 - **Chain:** Ethereum
 - **Token Address:** [`0xdC035D45d973E3EC169d2276DDab16f1e407384F`](https://etherscan.io/address/0xdC035D45d973E3EC169d2276DDab16f1e407384F) (USDS) · [`0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD`](https://etherscan.io/address/0xa3931d71877C0E7a3148CB7Eb4463524FEc27fbD) (sUSDS)
-- **Final Score: 1.80/5.0**
+- **Final Score: 1.90/5.0**
+- **Evidence dates:** November 24, 2026 fixed-block balances and exposure. December 14 published update for LitePSM, executive voting, and Osero debt.
 
 ## Overview + Links
 
@@ -225,7 +226,7 @@ USDS has no dedicated CDP system. Every USDS in existence has come from one of t
    - **Fees:** `tin = tout = 0` (zero). The LitePSM `buf` (800M DAI) acts as a hot supply buffer so user swaps do not have to wait for VAT bookkeeping. 794.7M DAI was held against that target at the snapshot
    - **Capacity:**
      - USDC → USDS direction: bounded by `buf` (800M DAI per refill cycle, keeper-replenished) and ultimately by the Sky governance-set `line` for the PSM ilk in the VAT
-     - USDS → USDC direction: bounded by the **Pocket USDC balance** (currently **~1.82B USDC**)
+     - USDS → USDC direction: bounded by the **Pocket USDC balance** (**~1.82B USDC** at the November 24 snapshot)
    - **Atomic:** yes — entire path completes in one transaction
 
 3. **Prime allocator vaults** — the largest issuance channel after the PSM. Sky governance grants an allocator (a "Prime" or "Star") a VAT ilk with a debt ceiling; the allocator draws USDS and deploys it into onchain lending, tokenized treasuries, and credit strategies. At the snapshot, per-ilk debt (`Art × rate` from `MCD_VAT.ilks`): **Spark** (`ALLOCATOR-SPARK-A`) **~$2.77B**, **Grove** (`ALLOCATOR-BLOOM-A`) **~$1.30B**, **Obex** (`ALLOCATOR-OBEX-A`) **~$227M**, plus `ALLOCATOR-GROVE-A` (~$130.0M) and `ALLOCATOR-PRYSM-A` (~$25.0M, administered by the Osero SubProxy); **Keel** (`ALLOCATOR-NOVA-A`), `ALLOCATOR-PATTERN-A` and `ALLOCATOR-INTERVAL-A` are at 0. Together ~$4.45B, ~52.8% of VAT debt. Each ilk's `line` is raised by the permissionless AutoLine up to a governance-set maximum (Spark: up to $10B, at most +$1.5B per 24 h; Grove `BLOOM`: $5B, +$500M; Obex: $2.5B, +$50M). What backs these positions is discussed under [Collateralization](#collateralization)
@@ -308,6 +309,8 @@ Cutting the same book by *underlying asset* rather than by ilk, SkyEco / Observa
 
 ### Primary Exit Path: LitePSM Wrapper (USDS → USDC)
 
+**December 14 published evidence.** Sky's [LitePSM dashboard](https://financial.skyeco.com/capital/psm), as of **10:43 UTC**, showed **3,175,769,551 USDC** in the Pocket after its latest listed swap at 10:42 UTC. The same row lists **791.61M DAI** of pre-minted swap inventory. The Pocket balance supplies the USDS-to-USDC exit while the wrapper is enabled. The pre-minted buffer serves the reverse direction. The November 24 figures below document the original fixed-block snapshot.
+
 - **Direct 1:1 redemption** with zero fee. Atomic in a single transaction
 - **Capacity (USDS → USDC):** bounded by **USDC balance in the Pocket = 1,817,800,321 USDC** at snapshot. That is ~1.82B exit capacity in a single tx with **0% slippage**
 - **No cooldown, no queue, no per-user cap**. Anyone holding USDS can swap to USDC by calling `WRAPPER_USDS_LITE_PSM_USDC_A.buyGem(usr, gemAmt)`
@@ -383,10 +386,10 @@ Sky uses **token-weighted continuous-approval voting** rather than a multisig:
 - No EOA holds direct admin powers on USDS, sUSDS, LitePSM, or the Pocket. All `wards` on these contracts point to PauseProxy or Sky contracts; the one non-governance signer path is the SP-BEAM 2-of-3 Safe, which can move rates only within code-enforced bounds (see [Critical Permission Paths](#critical-permission-paths-and-weakest-link))
 
 **Weaknesses:**
-- **SKY token concentration risk:** voting weight is proportional to SKY locked. Onchain at the snapshot:
+- **SKY token concentration risk:** voting weight is proportional to SKY locked. November 24 snapshot:
   - Total SKY locked in Chief: **7,120,918,969 SKY** (~30.4% of the 23.44B SKY supply)
   - Approvals for the current hat ([`0x8c7eE657FcbEda789F45A6660Dc592a6E30fE88c`](https://etherscan.io/address/0x8c7eE657FcbEda789F45A6660Dc592a6E30fE88c), the November 19, 2026 spell executed November 23): **6,698,176,582 SKY** (~28.6% of total supply; **~94.1% of locked SKY votes for the hat**)
-  - Sky's [current-hat API](https://vote.sky.money/api/executive/hat?network=mainnet) and [supporter API](https://vote.sky.money/api/executive/supporters?network=mainnet), read on November 24, 2026, show six supporters for the current hat. The largest supporter, **cloaky**, has **2.78B SKY** (**41.48%** of hat approvals). The top 2 have **~79.4%** and the top 3 **~98.3%**. No single supporter currently exceeds 50%, but any two of the top three delegates exceed a majority of current-hat approvals. Tango, the largest supporter of the previous hat, does not support this one.
+  - Sky's [current-hat API](https://vote.sky.money/api/executive/hat?network=mainnet) and [supporter API](https://vote.sky.money/api/executive/supporters?network=mainnet), read on November 24, 2026, show six supporters for the current hat. The largest supporter, **cloaky**, has **2.78B SKY** (**41.48%** of hat approvals). The top 2 have **~79.4%** and the top 3 **~98.3%**. No individual supporter exceeded 50% in that snapshot, but any two of the top three delegates exceed a majority of current-hat approvals. Tango, the largest supporter of the previous hat, does not support this one.
 
 | Rank | Supporter | Vote-delegate address | SKY approving current hat | % of hat approvals |
 |------|-----------|-----------------------|---------------------------|--------------------|
@@ -396,6 +399,10 @@ Sky uses **token-weighted continuous-approval voting** rather than a multisig:
 | 4 | PBG | [`0x5552…b850`](https://etherscan.io/address/0x555230eca835a808518ec3ea3082f05502bab850) | 48,367,525 | 0.72% |
 | 5 | Max Staking Yield | [`0xff76…ee2f`](https://etherscan.io/address/0xff7615e05ec1c8d5ded24ab50bf74432666bee2f) | 46,982,805 | 0.70% |
 | 6 | WBC | [`0x4bed…ae90`](https://etherscan.io/address/0x4bed44a9839b8778f69bb6a6d9f843414377ae90) | 21,552,419 | 0.32% |
+
+**December 14 governance and allocator update.** Sky's [current-hat API](https://vote.sky.money/api/executive/hat?network=mainnet) reported the December 3 executive as hat, with approximately **6.891B SKY** in approvals. The [supporter API](https://vote.sky.money/api/executive/supporters?network=mainnet) attributed **4.815B SKY (69.87% of hat approvals)** to Tango, up from 41.48% for the largest supporter of the November hat. These percentages measure backing for the selected executive. The 48-hour governance delay still applies to core upgrades and mint-role changes.
+
+The [December 9 execution](https://etherscan.io/tx/0xca4f104c09c622e86f9b65d14d56b1de5c5055bf9df5b1e6a86b810d5dbed34b) raised Osero's DC-IAM maximum from **100M to 500M USDS**, widened its target headroom from **15M to 150M USDS**, and activated Spark's Diamond PAU cBEAM. Sky's [risk dashboard](https://financial.skyeco.com/risk/parameters) reports **45.02M USDS of drawn debt**, **185.02M USDS as the operative debt ceiling**, and a **500M USDS maximum** for Osero. The full allocator backing and the newly activated control paths still need fixed-block reconciliation. The November allocator coverage and counterparty figures remain historical inputs.
 
 - **48 h delay is at the low end** for upgradeable stablecoin systems (compared to 7-day on many newer protocols). A determined attacker with sufficient SKY could theoretically push through harmful changes if they can hold the hat for 48 h without being out-voted
 - **Privileged role: PauseProxy can mint USDS to anyone** by granting `wards = 1` to a new address. This is the same "governance can do anything" property all DAO-controlled stablecoins share. The 48 h delay + onchain visibility is the only constraint
@@ -740,13 +747,13 @@ Diagram address key: [`0xA188…f98c`](https://etherscan.io/address/0xA188EEC8F8
 | Factor | Assessment |
 |--------|-----------|
 | Upgradeability | USDS and sUSDS are **UUPS upgradeable**. Upgrades gated by `wards[PauseProxy]=1` and a 48 h GSM delay |
-| Vote / consensus | **SKY token-weighted continuous voting in Chief**. No multisig. Functionally more decentralized than a typical 3/5 safe but exposes governance to SKY holder concentration |
+| Vote / consensus | **SKY token-weighted continuous voting in Chief**. On December 14, one delegate accounted for 69.87% of current-hat approvals |
 | Timelock | **48 h** GSM delay on MCD_PAUSE (`delay = 172800`) on every upgrade, `rely`, and parameter change. Meets the rubric's Score-1 bar ("48h+ timelock on critical operations") with no margin above it |
 | Emergency channel | LITE_PSM_MOM can halt PSM swaps **without** the 48 h delay (authority = Chief, owner = PauseProxy) |
 | Privileged roles | PauseProxy holds direct wards on USDS, sUSDS, all PSM components, and can `rely` new minters. SP-BEAM (2-of-3 Safe `bud`) holds a bounded rate-setting ward on sUSDS |
 | EOA risk | None. Weakest material path is the Chief hat + 48 h delay (see [Critical Permission Paths](#critical-permission-paths-and-weakest-link)) |
 
-**Governance Score: 1.0 / 5** — Sky's Chief is one of the most decentralized governance systems in DeFi: token-weighted continuous-approval voting with **no multisig on the upgrade or minting path**, no EOA roles, and all upgrade and minting wards held by PauseProxy. The rubric awards Score 1 to "Immutable OR fully decentralized DAO" with "Multisig above 3/5 threshold, no EOA roles, multi-party approval" — Sky meets the decentralized-DAO criterion and *exceeds* the multisig criterion (the entire SKY-holder set is the approver). The timelock column is met exactly: every upgrade, `rely`, and parameter change passes the 48 h `MCD_PAUSE` delay, which is the rubric's Score-1 threshold ("48h+"; the rubric gives no extra credit above it). Continuous re-voting in Chief lets holders replace a malicious hat during the delay, but it does not lengthen the 48 h window and is not relied on for this score. Governance powers are broad — PauseProxy can upgrade both proxies and `rely` new minters — and SKY approval is concentrated (current hat: top supporter ~41.5%, top-2 ~79.4%, top-3 ~98.3% of approvals), so any reduction of `delay()` below 48 h would drop the timelock column to Score 2, and a single supporter exceeding 50% of hat approvals triggers a governance re-review (see [Reassessment Triggers](#reassessment-triggers)). **Caveat:** the LITE_PSM_MOM emergency channel lets the elected hat halt PSM swaps *without* the 48 h delay. This is a one-sided emergency mechanism (it can pause but not extract value), and it has never been invoked since deployment.
+**Governance Score: 2.0 / 5** — The November snapshot used 1.0. The December 14 supporter figures show enough concentration to move away from the fully decentralized Score-1 row. The 48-hour public delay and the ability for voters to change their vote or delegation constrain the governance path. The active hat can authorize broad upgrade and minting powers through PauseProxy.
 
 **Subcategory B: Programmability**
 
@@ -772,7 +779,7 @@ Diagram address key: [`0xA188…f98c`](https://etherscan.io/address/0xA188EEC8F8
 
 **Dependencies Score: 4.0 / 5** — the rubric's Score 4 is "Many or newer protocol dependencies; critical functionality depends on them", and that is what the enumerated allocator book shows: a dozen-plus counterparties (Circle for the swap path; Galaxy, Maple, Janus Henderson/Anemoy, Anchorage, Securitize, Arkis and Apollo for offchain credit; SparkLend, Morpho and Uniswap for onchain deployment; Ripple and Paxos stablecoins), and USDS solvency — a core requirement of a stablecoin — depends on them collectively. Score 3 ("2-3 established protocol dependencies") understates the count. ~52.8% of VAT debt sits in allocator vaults with named downstream exposure. Mitigants are real but do not change the rubric row: the counterparties are predominantly established, no single offchain counterparty exceeds ~7.1% of backing (Galaxy, ~$447.9M across the Warehouse and Arch CLO positions), the largest single onchain lines are the Sentora x Spark RLUSD vault (~$500M, ~7.9%) and SparkLend USDS (~$496M, ~7.8%), and holding USDS, converting to DAI, and accruing SSR remain mechanically operational even if backing is impaired. No single dependency's failure breaks the protocol, so Score 5 does not apply.
 
-**Cat 2 Score = (1.0 + 1.5 + 4.0) / 3 = 2.17 / 5**
+**Cat 2 Score = (2.0 + 1.5 + 4.0) / 3 = 2.50 / 5**
 
 #### Category 3: Funds Management (Weight: 30%)
 
@@ -809,13 +816,13 @@ Mitigants keep this at 3.0 rather than higher: ~76.5% of backing is onchain, the
 | Factor | Assessment |
 |--------|-----------|
 | Exit mechanism | Direct 1:1 atomic redemption via LitePSM Wrapper (USDS → USDC), zero fee. sUSDS withdrawal via ERC-4626, zero fee, atomic |
-| Liquidity depth | USDC Pocket: ~1.82B USDC → multi-hundred-million-dollar exits with 0% slippage |
+| Liquidity depth | Sky's December 14 dashboard reported ~3.176B USDC in the Pocket. The November 24 fixed block had ~1.82B USDC |
 | Same-value asset | USDS is a 1:1 stablecoin; no PPS divergence risk |
 | Withdrawal restrictions | None — no cooldown, no queue, no per-user cap |
 | Historical stress behavior | PSM remained functional during the October 2025 stablecoin stress (hourly low 0.9947). On November 19, 2026 it cleared ~$1.58B of redemptions in 20 minutes, including a single 1,488M exit, with zero fees, no halt or queue, and the Pocket never below ~$800M; the hourly low was 0.9962. The deepest daily print over the past year was 0.32% below peg (0.9968, October 30, 2026) |
-| Single-tx exit capacity | Pocket balance ($1.82B) far exceeds any plausible Yearn integration size |
+| Exit capacity | Pocket USDC is the inventory ceiling while the module is active. Swap fees and emergency controls apply to execution |
 
-**Score: 1.0 / 5** — Textbook score-1 liquidity profile: atomic 1:1 redemption with ~$1.8B of depth and no friction, now demonstrated under a ~40% one-week supply run.
+**Score: 1.0 / 5** — The direct USDC exit remains deep based on Sky's published Pocket balance. The November redemption wave documents execution through the LitePSM during stress.
 
 #### Category 5: Operational Risk (Weight: 5%)
 
@@ -836,13 +843,13 @@ Mitigants keep this at 3.0 rather than higher: ~76.5% of backing is onchain, the
 | Category | Score | Weight | Weighted |
 |----------|------:|-------:|---------:|
 | Audits & Historical | 1.0 | 20% | 0.200 |
-| Centralization & Control | 2.17 | 30% | 0.650 |
+| Centralization & Control | 2.50 | 30% | 0.750 |
 | Funds Management | 2.50 | 30% | 0.750 |
 | Liquidity Risk | 1.0 | 15% | 0.150 |
 | Operational Risk | 1.0 |  5% | 0.050 |
-| **Final Score** | | | **1.80/5.0** |
+| **Final Score** | | | **1.90/5.0** |
 
-**Final Score: 1.80 / 5.0** — in the Low-Risk tier (1.50–2.49). The move out of Minimal Risk comes from scoring the Prime-allocator backing and counterparty set and the SP-BEAM rate path that the June 2026 assessment did not document, not from a deterioration in the protocol. The Centralization weighted value uses the unrounded 6.5 / 3 × 0.30 = 0.650.
+**Final Score: 1.90 / 5.0** — Low Risk. The November 24 score of 1.80 used Governance 1.0. The December update moves Governance to 2.0, adding 0.10 overall. The existing allocator collateral and dependency inputs remain anchored to November 24 pending the next fixed-block reconciliation.
 
 ### Risk Tier
 
@@ -854,7 +861,7 @@ Mitigants keep this at 3.0 rather than higher: ~76.5% of backing is onchain, the
 | 3.50–4.49 | Elevated Risk | Limited approval, strict limits |
 | 4.50–5.00 | High Risk | Not recommended |
 
-**Final Risk Tier: Low Risk (1.80 / 5.0) — Approved with standard monitoring**
+**Final Risk Tier: Low Risk (1.90 / 5.0) — Approved with standard monitoring**
 
 ---
 
@@ -900,3 +907,4 @@ Mitigants keep this at 3.0 rather than higher: ~76.5% of backing is onchain, the
 | --- | --- | --- |
 | [June 18, 2026](https://github.com/yearn/risk-score/pull/204) | 1.3 | Initial assessment |
 | [November 24, 2026](https://github.com/yearn/risk-score/pull/457) | 1.80 | Reassessment documenting the Prime allocator book (~53% of VAT debt, coverage ~99.5%+) and the SP-BEAM rate path; USDS fell from 7.82B to 3.16B, including ~$1.6B redeemed through the LitePSM in 20 minutes on November 19 without a halt. Collateralization 2.0 → 3.0; Provability 1.5 → 2.0; External Dependencies 1.5 → 4.0; Programmability 1.0 → 1.5; Governance held at 1.0. Minimal Risk → Low Risk |
+| [December 14, 2026](https://github.com/yearn/risk-score/pull/457) | 1.90 | Governance 1.0 → 2.0 after one delegate reached 69.87% of current-hat approvals. Published LitePSM inventory ~3.176B USDC. Osero 45.02M drawn against a 500M maximum. The allocator changes await a fixed-block exposure reconciliation. |

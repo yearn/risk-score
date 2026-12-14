@@ -40,11 +40,12 @@ nodes:
     label: USDC Pocket
     address: "0x37305B1cD40574E4C5Ce33f8e8306Be057fD7341"
     category: infra
-    note: "Holds ~1.82B USDC at November 24, 2026 reassessment."
+    note: "Sky reported ~3.176B USDC in the Pocket on December 14. The November 24 snapshot was ~1.82B USDC."
   - id: vat
     label: MCD VAT
     address: "0x35D1b3F3D7966A1DFe207aa4514C12a259A0492B"
     category: infra
+    note: "Sky reported 45.02M USDS drawn by Osero on December 14, with a 185.02M operative ceiling and 500M maximum."
   - id: lite-psm-mom
     label: LitePSM Mom
     address: "0x467b32b0407Ad764f56304420Cddaa563bDab425"
@@ -53,6 +54,7 @@ nodes:
     label: MCD Chief
     address: "0x929d9A1435662357F54AdcF64DcEE4d6b867a6f9"
     category: governance
+    note: "Tango held 69.87% of current-hat approvals in Sky's December 14 supporter data."
   - id: pause
     label: MCD Pause
     address: "0xbE286431454714F511008713973d3B053A2d38f3"
