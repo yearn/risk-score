@@ -64,7 +64,7 @@
 | Adaptive Curve IRM | [`0x46415998764C29aB2a25CbeA6254146D50D22687`](https://basescan.org/address/0x46415998764C29aB2a25CbeA6254146D50D22687) | Morpho's standard IRM on Base |
 | USDC (loan asset) | [`0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`](https://basescan.org/address/0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913) | Native Circle USDC on Base. `FiatTokenProxy` `admin()` is the EOA [`0x4fc7850364958d97B4d3f5A08f79db2493f8cA44`](https://basescan.org/address/0x4fc7850364958d97B4d3f5A08f79db2493f8cA44) (Circle), with instant upgrade authority |
 
-**Morpho market parameters** (`idToMarketParams`, immutable): loan USDC, collateral VVV, oracle [`0xFc48…1ED9`](https://basescan.org/address/0xFc48e69A7eEB1BEE57d3A937912b32b0182A1ED9), IRM [`0x4641…2687`](https://basescan.org/address/0x46415998764C29aB2a25CbeA6254146D50D22687), **LLTV 77%**. Under Morpho's formula `LIF = min(1.15, 1 / (1 − 0.3 × (1 − LLTV)))`, the liquidation incentive is **7.41%**. A position becomes liquidatable above 77% LTV. It can create bad debt only above **93.1% LTV** (1 / 1.0741). A liquidator breaks even only if it sells seized VVV within **6.90%** of the oracle price (1 − 1/1.0741).
+**Morpho market parameters** (`idToMarketParams`, immutable): loan USDC, collateral VVV, oracle [`0xFc48…1ED9`](https://basescan.org/address/0xFc48e69A7eEB1BEE57d3A937912b32b0182A1ED9), IRM [`0x4641…2687`](https://basescan.org/address/0x46415998764C29aB2a25CbeA6254146D50D22687), **LLTV 77%**. Under Morpho's formula `LIF = min(1.15, 1 / (1 − 0.3 × (1 − LLTV)))`, the liquidation incentive is **7.41%**. A position becomes liquidatable above 77% LTV. At **93.1% LTV** (1 / 1.0741), full repayment would consume all collateral once the liquidation incentive is included. A liquidator breaks even only if it sells seized VVV within **6.90%** of the oracle price (1 − 1/1.0741).
 
 ## Audits and Due Diligence Disclosures
 
@@ -104,7 +104,7 @@ VVV does not delegate funds. It is a plain ERC-20 with no reserves. This section
 
 - VVV is freely transferable. There is no mint/redeem path against collateral, so exit is market-only (see [Liquidity Risk](#liquidity-risk)).
 - Staking: anyone can `stake`. Unstaking has a **7-day cooldown** (`cooldownDuration` = 604,800 s), which the Safe can change at will. Staked VVV is not the Morpho collateral. This matters only because stakers cannot quickly add sell-side liquidity in a crash.
-- Morpho: anyone can supply VVV collateral and borrow USDC up to 77% LTV. Liquidation is permissionless and can be partial or full, with no close factor.
+- Morpho: anyone can supply VVV collateral and borrow USDC up to 77% LTV. Liquidation is permissionless. While a position is below health factor 1, a liquidator can repay any portion of its debt up to the full balance, subject to available collateral. [Morpho Blue liquidation](https://docs.morpho.org/learn/concepts/blue/liquidation/)
 
 ### Token Mint Authority
 
@@ -166,7 +166,7 @@ Six smaller Aerodrome CL and Uniswap V3 pools ([`0x7eC6C9D993D9832Aa654593f2Dbc2
 
 #### Liquidation simulation (Base fork at block 70,371,841)
 
-On a local Base fork, a helper split each VVV tranche into 80 chunks. Before each swap it quoted all 11 pools and chose the one with the highest USDC-equivalent output. Each successful swap updated the pool state for the next chunk. The helper measured USDC directly and valued WETH at the Chainlink ETH price less 0.5%, based on the observed difference between 2,000-WETH and 100-WETH KyberSwap quotes. The estimate covers the sale leg before gas and financing. The fork executed the swaps in sequence. An end-to-end Morpho liquidation, WETH conversion and USDC repayment in one transaction remain to be tested. [Fork inputs, routes and replay results](https://github.com/yearn/risk-score/blob/49235875f52f66ec66481e67bce58a73aadd5c3c/reports/evidence/venice-vvv-liquidation-2026-12-15.md)
+On a local Base fork, a helper split each VVV tranche into 80 chunks. Before each swap it quoted all 11 pools and chose the one with the highest USDC-equivalent output. Each successful swap updated the pool state for the next chunk. The helper measured USDC directly and valued WETH at the Chainlink ETH price less 0.5%, based on the observed difference between 2,000-WETH and 100-WETH KyberSwap quotes. The estimate covers the sale leg before gas and financing. The fork executed the swaps in sequence. An end-to-end Morpho liquidation, WETH conversion and USDC repayment in one transaction remain to be tested. [Fork inputs, routes and replay results](#liquidation-sale-replay)
 
 | Tranche sold | At today's price ($22.55): discount | At liquidation trigger ($15.88): discount | Trigger proceeds |
 |-------------:|-----------------:|-----------------:|----------------:|
@@ -183,11 +183,25 @@ On a local Base fork, a helper split each VVV tranche into 80 chunks. Before eac
 | 300,000 VVV | **7.73% (loss)** | 58.74% (loss) | $1.97M |
 | 386,159 VVV (main borrower, full) | 17.80% (loss) | 65.24% (loss) | $2.13M |
 
-The trigger scenario first sells VVV into the pools to move them toward $15.88. It keeps LP positions fixed, prices ETH at $1,462.4152 and values USDC at $1. Each tranche starts from the same post-repricing state.
+The trigger scenario first sells VVV into the pools to move them toward $15.88. It keeps LP positions fixed, prices ETH at $1,462.4152 and values USDC at $1. Each tranche starts from the same post-repricing state. The results describe individual sale sizes and exclude the price impact of earlier liquidations.
 
 - **At snapshot spot:** the largest tested tranche below the pre-cost break-even discount was **250,000 VVV (~$5.6M at the oracle)**.
 - **At the trigger:** **23,000 VVV (~$0.37M at the oracle)** is the largest tested sale inside break-even. Its modeled proceeds exceed the USDC repayment by only **$94 before gas and financing**. At 25,000 VVV the sale is already below break-even. A full ~$5.71M repayment would seize ~386k VVV worth ~$6.13M at the oracle. Selling all of it yields ~$2.13M in modeled proceeds, leaving a ~$3.58M shortfall for the liquidator.
 - **Why depth collapses:** the concentrated liquidity that provides today's depth is ranged around $22.5. A 30% fall converts it into VVV, leaving little WETH or USDC bid below. ALM re-ranging can move the remaining WETH closer to the price, but cannot add WETH. Only new capital can. The constant-product vAMM keeps quoting, but its WETH reserve falls with √price. A further stress test that also removes the largest LP manager's position was not run, because the static case already falls below the main position's needs by an order of magnitude.
+
+#### How much a partial liquidation needs to repay
+
+A sufficiently large partial liquidation restores the position to the 77% LLTV at the prevailing oracle price. The position becomes ineligible for further liquidation until its LTV rises above 77% again. Let `D` be debt in USDC, `V` the oracle value of the collateral, and `R` the repayment. After liquidation, debt is `D − R` and collateral value is `V − LIF × R`. Just reaching 77% LTV therefore takes `R = (D − 0.77 × V) / (1 − 0.77 × LIF)`, ignoring rounding. [Morpho Blue liquidation](https://docs.morpho.org/learn/concepts/blue/liquidation/)
+
+Using the main borrower's snapshot debt and collateral, the minimum repayment grows as the oracle moves further below the $15.88 trigger.
+
+| Oracle price | Partial repayment to reach 77% LTV | VVV seized |
+|-------------:|-----------------------------------:|-----------:|
+| $15.80 | ~$161K | ~10.9K |
+| $15.50 | ~$785K | ~54.4K |
+| $15.00 | ~$1.82M | ~130.6K |
+
+These are separate scenarios starting from the same position, before any earlier deleveraging. The table gives the liquidation size implied by Morpho's rules. Executable sales at these prices, including repeat liquidations against pools depleted by earlier trades, still need testing.
 
 **Offchain bid depth (December 14, 2026 17:23 UTC, public order books):**
 
@@ -201,7 +215,7 @@ The trigger scenario first sells VVV into the pools to move them toward $15.88. 
 | **Total** | | **~$0.80M** | **~$0.94M** | **~$1.29M** |
 
 - **CEX spot depth.** Standing bids within 10% of spot totaled ~$1.29M across the five venues. The band extends beyond the 6.90% break-even discount. Bids can be filled or canceled before the price reaches $15.88, and new bids can enter. Upbit, KuCoin and Bitstamp were outside the sample. **TODO:** measure executable bids and refill during a drawdown to the liquidation trigger.
-- **Implication:** selling the whole seizure through the modeled pools at the trigger would leave the liquidator with a loss. Partial liquidation needs smaller tranches and sufficient liquidity to refill between them. The price has 17.3% further to fall before bad debt ($15.88 → $13.13). VVV has fallen 26.6% in 3 days and 40.9% in 7 days within the past year. **A fast crash from the trigger can therefore leave bad debt in this market.**
+- **Implication:** a timely partial liquidation just below the trigger can restore the borrower's health. A larger price gap or a continued decline can require larger or repeated liquidations. Pool depletion and time between refills matter in that scenario. With the snapshot debt and collateral held fixed, the oracle has 17.3% to fall from the trigger to the bad-debt price ($15.88 → $13.13). VVV has fallen 26.6% in 3 days and 40.9% in 7 days within the past year.
 - **LP concentration (largest pool):** 99.3% of the Slipstream VVV/WETH pool's in-range liquidity is staked in its [Aerodrome gauge](https://basescan.org/address/0xFc8922E268CCcbe8160e5C1AD546Af9705Cf0A61). Enumerating all 442 gauge depositors (`stakedValues` × NFPM `positions`) reconciles exactly to `stakedLiquidity()` = 4,647,383,006,301,496,747,797,885. Five **unverified contracts**, likely automated LP managers, hold **~95.5%** of in-range liquidity:
   - [`0xc67489dbd11f4d980db4313890dcfe4ca3f3ea27`](https://basescan.org/address/0xc67489dbd11f4d980db4313890dcfe4ca3f3ea27): 46.3%
   - [`0x61040e143a77f165ba44543af4a079f2c809d14b`](https://basescan.org/address/0x61040e143a77f165ba44543af4a079f2c809d14b): 16.0%
@@ -365,6 +379,69 @@ The Chainlink feed Safe also has a 4-signature threshold. It is established orac
 
 Full addresses for the diagram are in [Contract Addresses](#contract-addresses); the market ID is [`0x6b18063dad27c7493f47350f7c066f430e004feb78d00e9b1d46d6b5098fee92`](https://app.morpho.org/base/market/0x6b18063dad27c7493f47350f7c066f430e004feb78d00e9b1d46d6b5098fee92/usdc-vvv).
 
+## Appendix: Liquidation Sale Replay <span id="liquidation-sale-replay"></span>
+
+Replayed December 15, 2026 on a local Anvil fork of [Base block 70,371,841](https://basescan.org/block/70371841).
+The block hash is `0xe42aeb06be6379256ffe027fdb73a22de725e922d03ed71352b36737d3105b36`.
+
+### Inputs and execution
+
+- **Prices.** Oracle reference $22.5453 at snapshot spot and $15.8774 at the main borrower's trigger. ETH was held at $1,462.4152 and USDC was valued at $1. The Morpho market LLTV is 77%.
+- **Fork setup.** A local swap helper was funded with 20M VVV from the Venice treasury's fork balance. The helper called the listed pools directly. Each tested tranche started from a fresh snapshot of either the spot state or the repriced state.
+- **Trigger repricing.** Sell VVV into each concentrated pool with 5M VVV as the input limit and `sqrtPriceLimitX96 = floor(sqrt(rawPrice × 2^192))`. VVV is token1 in these pools. Use `rawPrice = ETH_USD / 15.8774` for WETH pairs or `10^12 / 15.8774` for USDC pairs. The vAMM was repriced with up to six iterations. While its reserve-ratio price exceeded `15.8774 × 1.0005`, sell `max(1 VVV, reserveVVV × (sqrt(currentPrice / 15.8774) − 1) / 0.997)` using the pool's actual `getAmountOut`. LP positions stayed fixed.
+- **Routing.** Split each tranche in raw token units into 80 chunks, with any remainder in the final chunk. Use `eth_call` to quote each chunk against the pools in the order below and reject reverted or partial fills. Execute the best quote by USDC-equivalent output, favoring the first pool on ties. The next chunk sees the updated pool state.
+- **Settlement assumption.** Count USDC received and value WETH received at the ETH reference less 0.5%. The swaps ran in sequential fork transactions. Actual WETH-to-USDC conversion, Morpho seizure and repayment in the same transaction, transaction gas, financing costs, LP withdrawals and offchain liquidity refill are outside the replay.
+- **Break-even.** With a liquidation incentive factor of `1 / 0.931`, repaying USDC to seize a tranche costs `VVV sold × oracle price × 0.931`, before rounding and execution costs. A sale clears modeled break-even when proceeds meet that repayment, equivalent to a maximum 6.90% sale discount. [Morpho Blue liquidation](https://docs.morpho.org/learn/concepts/blue/liquidation/)
+
+### Pools and route allocations
+
+The 1-VVV quotes are USDC equivalents gross of the WETH valuation haircut. They reflect pool fees and the trade's price impact. Repricing and tranche columns count executed pool swaps.
+
+| Pool | Shape | Quote asset | Spot quote | Trigger quote | Reprice swaps | 23,000 VVV at trigger | Full seizure at trigger |
+|------|-------|-------------|-----------:|--------------:|--------------:|---------------------:|------------------------:|
+| [`0xdeBA…1626`](https://basescan.org/address/0xdeBAEbE5B2729f7D62072b2eA40472d78d2C1626) | Concentrated | WETH | 22.503 | 15.820 | 1 | 29 | 3 |
+| [`0x0178…A5Ce`](https://basescan.org/address/0x01784ef301D79e4B2DF3a21ad9a536d4cF09A5Ce) | vAMM | WETH | 22.501 | 15.830 | 1 | 37 | 72 |
+| [`0x1D2b…bB69`](https://basescan.org/address/0x1D2bdB7117a5A7D7fE4c1d95681a92e4Df13bB69) | Concentrated | WETH | 22.502 | 15.718 | 1 | 6 | 2 |
+| [`0x67A1…6530`](https://basescan.org/address/0x67A11022B7B6ed66f81233F6C8Ed6e48F7826530) | Concentrated | USDC | 22.508 | 15.828 | 1 | 2 | 1 |
+| [`0xc5De…533A`](https://basescan.org/address/0xc5De7F0514E7531dea5d71A30597c4cf131f533A) | Concentrated | USDC | 22.530 | 15.635 | 1 | 0 | 0 |
+| [`0x7eC6…Bc6c`](https://basescan.org/address/0x7eC6C9D993D9832Aa654593f2Dbc21303650Bc6c) | Concentrated | WETH | 22.493 | 15.819 | 1 | 4 | 1 |
+| [`0x9f11…3ffE`](https://basescan.org/address/0x9f11C9E86Ef74dD8Bc6b3eEfA9Ff20a96B7f3ffE) | Concentrated | WETH | 22.520 | 15.709 | 1 | 0 | 0 |
+| [`0xA135…9fbE`](https://basescan.org/address/0xA135B59Fe221C0c8D441294f97f96Fbc37Bc9fbE) | Concentrated | WETH | 22.498 | 15.819 | 1 | 2 | 1 |
+| [`0x8eaF…A0D9`](https://basescan.org/address/0x8eaF39189c73819D3949cAB2b1a7AFCE8e3bA0D9) | Concentrated | WETH | 22.521 | 15.817 | 1 | 0 | 0 |
+| [`0x46D3…d7dd`](https://basescan.org/address/0x46D398A5b33709877f50c8918A7eE96F1Be1d7dd) | Concentrated | WETH | 22.501 | 15.711 | 1 | 0 | 0 |
+| [`0xF85f…9191`](https://basescan.org/address/0xF85fA96193f411AE7bAA892Dd4AbB7dAceDF9191) | Concentrated | USDC | 22.451 | 15.635 | 1 | 0 | 0 |
+
+### Trigger results
+
+| VVV sold | Oracle value | USDC-equivalent proceeds | Sale discount | Modeled repayment | Surplus before costs |
+|---------:|-------------:|-------------------------:|--------------:|------------------:|---------------------:|
+| 2,000 | $31,754.80 | $31,307.53 | 1.4085% | $29,563.72 | 1,743.81 USDC |
+| 10,000 | $158,774.00 | $153,173.54 | 3.5273% | $147,818.59 | 5,354.94 USDC |
+| 20,000 | $317,548.00 | $298,144.46 | 6.1104% | $295,637.19 | 2,507.28 USDC |
+| 22,000 | $349,302.80 | $326,178.24 | 6.6202% | $325,200.91 | 977.34 USDC |
+| 23,000 | $365,180.20 | $340,076.77 | 6.8743% | $339,982.77 | 94.00 USDC |
+| 25,000 | $396,935.00 | $367,640.29 | 7.3802% | $369,546.49 | -1,906.19 USDC |
+| 50,000 | $793,870.00 | $684,209.89 | 13.8134% | $739,092.97 | -54,883.08 USDC |
+| 100,000 | $1,587,740.00 | $1,146,894.07 | 27.7656% | $1,478,185.94 | -331,291.87 USDC |
+| 200,000 | $3,175,480.00 | $1,676,169.36 | 47.2152% | $2,956,371.88 | -1,280,202.52 USDC |
+| 250,000 | $3,969,350.00 | $1,836,937.04 | 53.7220% | $3,695,464.85 | -1,858,527.81 USDC |
+| 300,000 | $4,763,220.00 | $1,965,154.54 | 58.7431% | $4,434,557.82 | -2,469,403.28 USDC |
+| 386,159 | $6,131,200.91 | $2,131,022.58 | 65.2430% | $5,708,148.04 | -3,577,125.46 USDC |
+
+### Snapshot spot results
+
+| VVV sold | Oracle value | USDC-equivalent proceeds | Sale discount | Modeled repayment | Surplus before costs |
+|---------:|-------------:|-------------------------:|--------------:|------------------:|---------------------:|
+| 25,000 | $563,632.50 | $559,628.89 | 0.7103% | $524,741.86 | 34,887.04 USDC |
+| 50,000 | $1,127,265.00 | $1,118,314.98 | 0.7940% | $1,049,483.72 | 68,831.27 USDC |
+| 100,000 | $2,254,530.00 | $2,233,398.07 | 0.9373% | $2,098,967.43 | 134,430.64 USDC |
+| 200,000 | $4,509,060.00 | $4,442,406.49 | 1.4782% | $4,197,934.86 | 244,471.63 USDC |
+| 250,000 | $5,636,325.00 | $5,442,645.40 | 3.4363% | $5,247,418.58 | 195,226.83 USDC |
+| 300,000 | $6,763,590.00 | $6,240,495.27 | 7.7340% | $6,296,902.29 | -56,407.02 USDC |
+| 386,159 | $8,706,070.50 | $7,156,551.05 | 17.7981% | $8,105,351.64 | -948,800.59 USDC |
+
+The 23,000 VVV trigger run passes before costs with about $94 of modeled headroom. The 25,000 VVV run loses money before costs. The full-seizure run uses a whole-token approximation of the borrower's ~386,160 VVV seizure to compare with the original simulation.
+
 ---
 
 ## Risk Summary
@@ -379,7 +456,7 @@ Full addresses for the diagram are in [Contract Addresses](#contract-addresses);
 ### Key Risks
 
 - **Uncapped mint behind a 4-of-6 Safe with no timelock.** The Venice Safe can raise emissions without limit or upgrade the Staking minter. Nothing onchain limits VVV supply.
-- **One borrower accounts for 91% of the market.** At $15.88 a full liquidation would repay ~$5.71M of debt and seize ~386k VVV (~$6.13M at the oracle price). Selling it through the modeled pools returns ~$2.13M in USDC-equivalent proceeds. The largest tested sale within the pre-cost break-even discount was 23k VVV (~$0.37M at the oracle). Profitable offchain depth at the trigger remains unverified.
+- **One borrower accounts for 91% of the market.** Partial liquidations can restore health near the trigger. At $15.88 the largest tested sale within the pre-cost break-even discount was 23k VVV (~$0.37M at the oracle), with $94 of modeled headroom. The executable depth of partial liquidations further below the trigger and the pace of any pool refill remain unverified.
 - **High volatility.** VVV has fallen 20% in a day, 41% in a week and 52% peak to trough within the past year. The 17.3% gap between the liquidation and bad-debt prices can be crossed within days.
 - **Concentrated, mercenary LP.** In the largest pool, five unverified contracts hold ~95.5% of in-range liquidity, staked for AERO emissions and withdrawable at any time.
 - **Young feed and young market.** The Chainlink feed is in the "New Token" category (~8 months on the current aggregator), and the market is 45 days old. The audited commits cannot be matched to deployed code (private repositories), and the self-hosted bug bounty states no maximum Critical payout.
@@ -387,7 +464,7 @@ Full addresses for the diagram are in [Contract Addresses](#contract-addresses);
 ### Critical Risks
 
 - No critical gate is triggered.
-- **Liquidation capacity at the trigger is far below the main position.** At $15.88 the 23k VVV tranche that cleared before gas and financing is about 6% of the ~386k VVV seizure. The bad-debt price ($13.13) is 17.3% further down, a move VVV has made within 3 days before. A fast crash can leave bad debt that all suppliers share.
+- **Delayed partial liquidation can leave bad debt.** The amount needed to restore health grows quickly when VVV gaps below $15.88. With the snapshot position held fixed, the bad-debt price ($13.13) is 17.3% below the trigger, a move VVV has made within 3 days before. A fast crash can leave bad debt that all suppliers share.
 - The issuer-controlled, uncapped mint without a timelock remains the dominant governance tail risk to lenders.
 
 ---
@@ -425,7 +502,7 @@ Full addresses for the diagram are in [Contract Addresses](#contract-addresses);
 
 #### Category 3: Funds Management (Weight: 30%)
 
-- **Collateralization: 4.5.** Loans are over-collateralized onchain (54.1% aggregate LTV), but the collateral is a volatile, unbacked token with uncapped issuer mint. 91% of the collateral sits in one position. The trigger-price simulation puts pre-cost sale capacity at about 6% of that position's full seizure. Recovery would require repeated liquidations and enough liquidity to refill the pools as the price falls.
+- **Collateralization: 4.5.** Loans are over-collateralized onchain (54.1% aggregate LTV), but the collateral is a volatile, unbacked token with uncapped issuer mint. 91% of the collateral sits in one position. A modest partial liquidation can restore health just below the trigger. A sustained decline can require more profitable tranches after earlier sales have depleted the pools. The fork results cover standalone sales at the trigger.
 - **Provability: 2.0.** Supply, positions and mint authority are verifiable onchain in real time. The price is CEX-derived through Chainlink, with no independent onchain reference in the oracle.
 
 **Score: 3.25/5** = (4.5 + 2.0) / 2
@@ -435,7 +512,7 @@ Full addresses for the diagram are in [Contract Addresses](#contract-addresses);
 Exit is market-based only.
 
 - **At today's price:** about $15.6M of DEX TVL clears ~250k VVV (~$5.6M) within 3.4%, which is rows 2–3.
-- **At the liquidation trigger:** the largest tested sale within break-even was ~$0.37M at oracle value before gas and financing. Selling the full seizure produces about 65% less than its oracle value. That fits row 4 (under $1M of depth and more than 10% impact for a large holder). Profitable exchange depth and refill at $15.88 remain unverified, so the score uses the modeled DEX liquidity.
+- **At the liquidation trigger:** the largest tested sale within break-even was ~$0.37M at oracle value before gas and financing. Selling a 100,000 VVV tranche costs 27.77% relative to the oracle. That fits row 4 (under $1M of depth and more than 10% impact for a large holder). Profitable exchange depth and refill at $15.88 remain unverified, so the score uses the modeled DEX liquidity.
 - LP is concentrated in unverified managers and can be removed.
 
 **Score: 4.0/5**
@@ -461,20 +538,16 @@ No optional modifiers apply: the market is new, and the token is under 2 years o
 
 ### Risk Tier
 
-**Final Risk Tier: Medium Risk.** The rating covers VVV as collateral in this market. It is **not** an approval to allocate: Yearn OG USDC's cap for this market should stay at 0 until the conditions below are met.
+**Final Risk Tier: Medium Risk.** The rating covers VVV as collateral in this market. Yearn OG USDC's recommended cap is 0 USDC pending validation of profitable partial liquidations.
 
 **Yearn OG USDC cap: defer.** The evidence does not support a specific cap for this market today.
 
-- At the main borrower's $15.88 trigger, the 23k VVV sale had just $94 of modeled headroom before costs, against a full seizure of ~386k VVV.
+- A partial liquidation can restore health near $15.88. The fork measures the sale leg of individual tranches at the trigger. It has yet to establish how much can be repaid after costs during a further price gap or after earlier liquidations consume liquidity.
 - Profitable exchange depth and arbitrage refill at $15.88 are unverified. The cap analysis gives the spot order-book snapshot zero credit.
 - Every USDC Yearn supplies can be borrowed against VVV, which would enlarge the position that must be liquidated.
 - Yearn's share of any bad debt would be at least `X / (7.19M + X)`. It would approach `X / totalBorrow` if Re7 withdraws first.
 
-Revisit the cap when any of these holds:
-
-- the largest position's full seizure at its trigger fits in an end-to-end liquidation simulation after execution costs;
-- DEX bid depth below the trigger grows materially;
-- the main borrower's share or health factor changes enough to move its trigger well below today's DEX liquidity.
+Revisit the cap after an end-to-end stress replay tests the largest borrower's partial liquidations after execution costs. Include a small move through the trigger and a larger price gap. Carry each repayment forward into the next health-factor check, carry forward the pool impact of earlier trades, and measure residual bad debt with stressed LP liquidity. Re-run the analysis if borrower concentration, the trigger price or executable depth changes materially.
 
 If Yearn allocates before then, size the cap as a loss budget rather than for yield, and monitor the borrower's health factor, Re7's supply and the Venice Safe's Staking admin events in real time.
 
@@ -485,7 +558,7 @@ If Yearn allocates before then, size the cap as a loss budget rather than for yi
 - **Time-based:** reassess in 3 months; the market and oracle are young.
 - **Governance-based:** any `Upgraded`, `OwnershipTransferred` or emission-rate *increase* on Staking; any change to the Venice Safe threshold or owners; any VVV `owner()` change. Introducing a timelock would improve Governance.
 - **Market-based:** main-borrower HF < 1.15, any bad debt, market collateral > 600k VVV, a single borrower > 95% of debt, or Yearn OG USDC becoming the majority supplier.
-- **Integration-based:** when a Yearn OG USDC cap for this market is submitted or raised, re-run the trigger-price liquidation simulation against the largest position. Add `venice-vvv` to `reports/reassessment.json` only once there is documented Yearn approval or an accepted cap (a `SetCap` above 0 on Yearn OG USDC).
+- **Integration-based:** when a Yearn OG USDC cap for this market is submitted or raised, re-run the partial-liquidation stress replay against the largest position and include the proposed supply cap in the exposure analysis. Add `venice-vvv` to `reports/reassessment.json` only once there is documented Yearn approval or an accepted cap (a `SetCap` above 0 on Yearn OG USDC).
 - **Liquidity-based:** the largest tranche that sells within 6.90% of the oracle at spot falls below 150k VVV (baseline ~250k), or Slipstream in-range liquidity falls more than 30%. A drop below $1M in exchange bids within 10% of spot is a separate market deterioration signal and triggers a new liquidation-depth check.
 - **Oracle-based:** a Chainlink aggregator change (`phaseId` > 2), a change of feed category, or heartbeat/deviation parameter changes.
 - **Audit-based:** a new Staking implementation (`Upgraded`) without a published audit; evidence that deployed code differs from the audited fix commits; or changes to the bug bounty's scope, tiers or status.
@@ -494,4 +567,4 @@ If Yearn allocates before then, size the cap as a loss budget rather than for yi
 
 | Date | Score | Notes |
 | --- | --- | --- |
-| [December 14, 2026](https://github.com/yearn/risk-score/pull/636) | 3.35 | Initial assessment of VVV as Morpho USDC/VVV (77% LLTV) collateral on Base. The Historical score uses the assessed lending market's age and scale. The cap is deferred pending stronger liquidation capacity at the main borrower's trigger. |
+| [December 14, 2026](https://github.com/yearn/risk-score/pull/636) | 3.35 | Initial assessment of VVV as Morpho USDC/VVV (77% LLTV) collateral on Base. The Historical score uses the assessed lending market's age and scale. The cap is deferred pending validation of profitable partial liquidations through a price decline. |

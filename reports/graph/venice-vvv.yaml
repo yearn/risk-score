@@ -60,8 +60,8 @@ nodes:
       (immutable). 511,935.90 VVV collateral vs 6.25M USDC borrowed (54.1% LTV,
       86.9% utilization); one EOA is 91% of collateral and debt. LIF 7.41%
       (6.90% break-even sale discount). At the $15.88 trigger, 23k VVV was the
-      largest tested fork sale inside break-even before gas and financing,
-      against a ~386k VVV seizure. Morpho owner 5-of-9 Safe can set a fee up
+      largest tested partial sale inside break-even before gas and financing.
+      Morpho owner 5-of-9 Safe can set a fee up
       to 25% of interest (0 today).
   - id: re7-vault
     label: Re7 Venice ecosystem USDC (V2)
