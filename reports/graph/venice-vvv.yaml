@@ -59,15 +59,17 @@ nodes:
       Market 0x6b18063dad27c7493f47350f7c066f430e004feb78d00e9b1d46d6b5098fee92
       (immutable). 511,935.90 VVV collateral vs 6.25M USDC borrowed (54.1% LTV,
       86.9% utilization); one EOA is 91% of collateral and debt. LIF 7.41%
-      (6.90% break-even sale discount). Fork simulation at the $15.88 trigger:
-      ~22k VVV sells within break-even vs a ~386k VVV seizure. Morpho owner
-      5-of-9 Safe can set a fee up to 25% of interest (0 today).
+      (6.90% break-even sale discount). At the $15.88 trigger, 23k VVV was the
+      largest tested fork sale inside break-even before gas and financing,
+      against a ~386k VVV seizure. Morpho owner 5-of-9 Safe can set a fee up
+      to 25% of interest (0 today).
   - id: re7-vault
     label: Re7 Venice ecosystem USDC (V2)
     address: "0xcC4e96a59599A121014CB3351eaAc44020ACeD29"
     category: dependency
     note: >-
-      Co-lender: Morpho Vault V2 supplying 100% of the market's 7.19M USDC today.
+      Co-lender: Morpho Vault V2 supplying virtually all of the market's 7.19M USDC at
+      the snapshot via adapter 0x5D8D71bCA1711B1265ED477f5a108bBf9d6A20da.
       Owner/curator EOA 0xa58f41ddFD3E8e601349DbF5ac0213F614150f0f cannot touch
       other suppliers' positions; shares bad debt pro rata and competes for
       withdrawable liquidity.
@@ -146,7 +148,7 @@ edges:
   - from: re7-vault
     to: morpho-blue
     kind: deposits-into
-    label: "7.19M USDC (100% of supply)"
+    label: "7.19M USDC (99.99997% of supply shares)"
   - from: yearn-og-usdc
     to: morpho-blue
     kind: deposits-into
