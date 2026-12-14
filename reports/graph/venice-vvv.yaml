@@ -57,12 +57,11 @@ nodes:
     category: dependency
     note: >-
       Market 0x6b18063dad27c7493f47350f7c066f430e004feb78d00e9b1d46d6b5098fee92
-      (immutable). 511,935.90 VVV collateral vs 6.25M USDC borrowed (54.1% LTV,
-      86.9% utilization); one EOA is 91% of collateral and debt. LIF 7.41%
-      (6.90% break-even sale discount). At the $15.88 trigger, 23k VVV was the
-      largest tested partial sale inside break-even before gas and financing.
-      Morpho owner 5-of-9 Safe can set a fee up
-      to 25% of interest (0 today).
+      (immutable). $942K of USDC was withdrawable at the snapshot. At 77% LLTV,
+      the pre-cost break-even sale discount is 6.90%. The largest tested sale
+      within that discount was 250k VVV at spot and 23k VVV in the 29.6%
+      drawdown scenario. Morpho's 5-of-9 owner Safe can set a fee on interest
+      up to 25% (0 at the snapshot).
   - id: re7-vault
     label: Re7 Venice ecosystem USDC (V2)
     address: "0xcC4e96a59599A121014CB3351eaAc44020ACeD29"
@@ -73,14 +72,14 @@ nodes:
       Owner/curator EOA 0xa58f41ddFD3E8e601349DbF5ac0213F614150f0f cannot touch
       other suppliers' positions; shares bad debt pro rata and competes for
       withdrawable liquidity.
-  - id: yearn-og-usdc
-    label: Yearn OG USDC (Base, planned)
-    address: "0xef417a2512C5a41f69AE4e021648b69a7CdE5D03"
-    category: dependency
+  - id: chainlink-safe
+    label: Chainlink VVV/USD owner (4-of-9)
+    address: "0xf0Db7318A51a21C413CaDd4AbDC1E8a500fE5B1b"
+    category: governance
     note: >-
-      Yearn MetaMorpho vault (2.02M USDC) planning to supply this market; cap 0
-      at Base block 70,380,636. 3-day timelock; curator 2-of-3 Safe, guardian
-      3-of-5 Safe, owner 4-of-7 Safe.
+      Owns the feed proxy and OCR2 aggregator. Can confirm an aggregator
+      replacement or change OCR configuration with no onchain delay.
+      The ConfirmedTransactionModule executes transactions the Safe approved.
   - id: morpho-oracle
     label: MorphoChainlinkOracleV2
     address: "0xFc48e69A7eEB1BEE57d3A937912b32b0182A1ED9"
@@ -149,10 +148,6 @@ edges:
     to: morpho-blue
     kind: deposits-into
     label: "7.19M USDC (99.99997% of supply shares)"
-  - from: yearn-og-usdc
-    to: morpho-blue
-    kind: deposits-into
-    label: "planned supply (cap 0)"
   - from: vvv
     to: morpho-blue
     kind: deposits-into
@@ -173,6 +168,10 @@ edges:
     to: morpho-oracle
     kind: routes-through
     label: "BASE_FEED_1 VVV/USD"
+  - from: chainlink-safe
+    to: chainlink-vvv
+    kind: controls
+    label: "owner: aggregator replacement and OCR config"
 
   # === Liquidation exits ===
   - from: morpho-blue
