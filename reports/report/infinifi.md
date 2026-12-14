@@ -355,13 +355,9 @@ Monad's L1 mirror reports **$4,340,206.74** of assets, 260.873012 iUSD and 2,818
 ## Operational Risk
 
 - **Team**: InfiniFi Labs. Known team. Key contributors identified via GitHub:
-  - **eswak (Erwan Beauvois)**: Lead architect. Former European Space Agency engineer, Fei Protocol core dev (2021-2022), Ethereum Credit Guild core dev (2022-2024). Toulouse, France.
-  - **RobAnon (@RobAnon94)**: Contributor.
-  - **nikollamalic (Nikola Malic)**: Developer.
-  - No public team page. GitHub org has zero public members listed.
 - **Funding**: $3M Pre-Seed (Feb 2025) led by Electric Capital, with participation from New Form Capital, Axiom, Kraynos Capital, Sam Kazemian (Frax Finance founder), Defi Dad.
 - **Legal Structure**: The linked GDADF holding statement names infiniFi Foundation. **TODO:** jurisdiction, enforceable investor rights, custody arrangements and the entity responsible for each escrow agreement.
-- **Documentation**: Technical documentation in the GitHub README and [public docs](https://docs.infinifi.xyz/) describes architecture, vaults and security reviews. The [security page](https://docs.infinifi.xyz/audits) describes a 4/7 Safe with 1-day and 7-day timelocks, matching the onchain state; current reserve and deployment-specific audit evidence remains incomplete.
+- **Documentation**: Technical documentation in the GitHub README and [public docs](https://docs.infinifi.xyz/) describes architecture, vaults and security reviews. The [security page](https://docs.infinifi.xyz/audits) describes a 4/7 Safe with 1-day and 7-day timelocks, matching the onchain state.
 - **Communication**: Twitter/X at [@infinifilabs](https://x.com/infinifilabs). No public governance forum found (not on Snapshot, Tally, or Commonwealth).
 - **Incident Response**: No documented incident response plan found. Emergency capabilities exist via EMERGENCY_WITHDRAWAL role (multisig, no timelock) and system pause (8 PAUSE-role holders — multisig, Long Timelock, EmergencyWithdrawal/MaturedFarmCleaner contracts, and four individual EOAs).
 
@@ -636,4 +632,4 @@ LayerZero OFT adapters → escrow existing iUSD/siUSD (no native mint role)
 | [May 18, 2026](https://github.com/yearn/risk-score/pull/192) | 3.2 | Reassessment — Liquidity 2.0→4.0: iUSD redemption queue-only pending maturity wave |
 | [July 4, 2026](https://github.com/yearn/risk-score/pull/288) | 3.4 | Reassessment — offchain concentration up, TVL down |
 | [July 29, 2026](https://github.com/yearn/risk-score/pull/357) | 3.19 | Reassessment — offchain exposure restated to 84.4% with a fourth RWA escrow; farm-bucket semantics corrected (`FarmTypes.LIQUID` = bucket 1): instant-exit capacity is $5.45M and the redemption queue has never been used (Liquidity 4.0→3.0) |
-| [December 3, 2026](https://github.com/yearn/risk-score/pull/510) | 3.15 | Reassessment at the December 3 snapshot: TVL $64.18M and an RWA book of 65.8%, with GDADF, mF-ONE and New Silver 2 Senior held as onchain tokens. Governance 3.2→3.0 (parameter timelock 1h→24h; the 4/7 Safe can transfer whitelisted RWA tokens with no further delay); Programmability 3.0→3.5; Collateralization 4.5→4.0. Audits & Historical held at 2.0; reported instant liquidity $6.19M; Safe 4/8→4/7. |
+| [December 3, 2026](https://github.com/yearn/risk-score/pull/510) | 3.15 | Reassessment at the December 3 snapshot: TVL $64.18M and an RWA book of 65.8%, with GDADF, mF-ONE and New Silver 2 Senior held as onchain tokens. Governance 3.2→3.0 (parameter timelock 1h→24h; the 4/7 Safe can transfer whitelisted RWA tokens with no further delay). |
