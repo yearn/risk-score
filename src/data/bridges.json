@@ -19,6 +19,7 @@
       ],
       "ignore": [
         "cap-stcusd",
+        "flare-fxrp",
         "fx-fxusd",
         "infinifi",
         "midas-mhyper",
@@ -48,6 +49,14 @@
           "model": "transport",
           "integration": "vbUSDC MetaVault on Katana",
           "detail": "A live MetaVault on Katana holds Vault Bridge USDC, the MetaVault share itself is not bridged, but its backing sits behind the AggLayer bridge"
+        },
+        {
+          "slug": "alchemix-mixusdc",
+          "name": "Alchemix mixUSDC",
+          "kind": "indirect",
+          "model": "transport",
+          "integration": "yvUSD liquidity adapter (39.93% of MYT)",
+          "detail": "mixUSDC itself uses no bridge. Its liquidity adapter [`0xdFDC17F784e16D7634AC270911D98755C68Ae220`](https://etherscan.io/address/0xdFDC17F784e16D7634AC270911D98755C68Ae220) holds 24.3% of yvUSD, and yvUSD runs a Katana strategy that bridges USDC through the AggLayer LxLy unified bridge via a VaultBridgeToken. A loss there reduces yvUSD's price per share and passes into MYT's share price. Verified November 16, 2026."
         }
       ]
     },
@@ -67,7 +76,8 @@
       ],
       "ignore": [
         "midas-mglobal",
-        "midas-mhyper"
+        "midas-mhyper",
+        "superstate-ustb"
       ],
       "dependencies": [
         {
@@ -76,7 +86,7 @@
           "kind": "direct",
           "model": "mint",
           "integration": "Axelar GMP (2-of-2 MultiAdapter)",
-          "detail": "Axelar is the second leg on JAAA's **four highest-supply remote chains**. `MultiAdapter` [`0x35C8…73BE`](https://etherscan.io/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE) `adapters(centrifugeId, 281474976710663, i)` returns LayerZero V2 [`0xD517…0295`](https://etherscan.io/address/0xD517BC7ba17271a8D87BE7355B2523bF5c750295) plus the AxelarAdapter [`0x34e9…6484`](https://etherscan.io/address/0x34e904237341C3de02D4447C3fF0ca8880ca6484) at quorum 2 / threshold 2 for Base (centrifugeId 2), Arbitrum (3), Avalanche (5) and BNB (6). Monad also holds live JAAA supply but pairs LayerZero with Chainlink CCIP, so both are live dependencies — see the Chainlink CCIP row. Both adapters must deliver a matching payload before a JAAA mint message executes, so compromising Axelar alone is not enough; MultiAdapter/admin or Spoke vulnerabilities could still bypass the quorum. Verified onchain August 20, 2026.",
+          "detail": "Axelar is the second leg on JAAA routes into Ethereum from Base, Arbitrum, Avalanche and BNB. `MultiAdapter` [`0x35C8…73BE`](https://etherscan.io/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE) `adapters(centrifugeId, 281474976710663, i)` returns LayerZero V2 [`0xD517…0295`](https://etherscan.io/address/0xD517BC7ba17271a8D87BE7355B2523bF5c750295) plus the AxelarAdapter [`0x34e9…6484`](https://etherscan.io/address/0x34e904237341C3de02D4447C3fF0ca8880ca6484) at quorum 2 / threshold 2 for Base (centrifugeId 2), Arbitrum (3), Avalanche (5) and BNB (6). Monad, Pharos, X Layer and Arc pair LayerZero with Chainlink CCIP instead — see the Chainlink CCIP row. Both adapters must deliver a matching payload before a JAAA mint message executes, so compromising Axelar alone is not enough. The adapter set is pool-scoped: the Fordefi pool manager [`0x7bf0…02ec`](https://etherscan.io/address/0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec) can replace it with arbitrary adapters and threshold via `Hub.setAdapters` with no timelock, so the quorum is bounded by that key. Verified onchain October 26, 2026.",
           "owner": "Mint authority: Spoke [`0xEC35…25aB`](https://etherscan.io/address/0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB), governed by Centrifuge Root — 48h timelock [`0x7Ed4…368f`](https://etherscan.io/address/0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f)."
         }
       ]
@@ -123,8 +133,8 @@
           "name": "Centrifuge JAAA",
           "kind": "direct",
           "model": "mint",
-          "integration": "Chainlink CCIP (2-of-2 MultiAdapter, new chains only)",
-          "detail": "CCIP is the second leg on Centrifuge's **newer chains**, one of which carries live supply. Reading `MultiAdapter` [`0x35C8…73BE`](https://etherscan.io/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE) `adapters(centrifugeId, poolId, i)` for the JAAA pool (`281474976710663`), the ChainlinkAdapter [`0x39CF…D955`](https://etherscan.io/address/0x39CF679Eb0Ac9075CFb5f94930A367Ba1557D955) pairs with LayerZero V2 on Monad (centrifugeId 11) and Pharos (12) at quorum 2 / threshold 2. **Monad holds ~483,418 JAAA**, so this is a live path, not a pre-wired one. JAAA's four highest-supply remote chains (Base, Arbitrum, Avalanche, BNB) use LayerZero + **Axelar**, not CCIP — see the Axelar row. X Layer (13) is configured with LayerZero alone (quorum 1). Verified onchain August 20, 2026.",
+          "integration": "Chainlink CCIP (2-of-2 MultiAdapter, newer chains)",
+          "detail": "CCIP is the second leg on routes into Ethereum from Monad, Pharos, X Layer and Arc. Reading `MultiAdapter` [`0x35C8…73BE`](https://etherscan.io/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE) `adapters(centrifugeId, poolId, i)` for the JAAA pool (`281474976710663`), the ChainlinkAdapter [`0x39CF…D955`](https://etherscan.io/address/0x39CF679Eb0Ac9075CFb5f94930A367Ba1557D955) pairs with LayerZero V2 at quorum 2 / threshold 2 on Monad (centrifugeId 11), Pharos (12), X Layer (13) and Arc (14). X Layer and Arc ran LayerZero-only at 1 / 1 until [tx `0x0a8a…f837`](https://etherscan.io/tx/0x0a8a2e8e3a51a798a7e9af019ddb3df279f93bdb952eb432bcf9ce390044f837) on 2026-09-30. **Monad holds ~483,418 JAAA** (rwa.xyz), so this is a live path; X Layer and Arc supply is unverified (TODO). Base/Arbitrum/Avalanche/BNB use LayerZero + **Axelar** — see the Axelar row. The adapter set is pool-scoped: the Fordefi pool manager [`0x7bf0…02ec`](https://etherscan.io/address/0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec) can replace it with arbitrary adapters and threshold via `Hub.setAdapters` with no timelock, so the quorum is bounded by that key. Verified onchain October 26, 2026.",
           "owner": "Mint authority: Spoke [`0xEC35…25aB`](https://etherscan.io/address/0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB), governed by Centrifuge Root — 48h timelock [`0x7Ed4…368f`](https://etherscan.io/address/0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f)."
         },
         {
@@ -171,6 +181,14 @@
           "detail": "hyAUSD lends AUSD into a Curvance market that accepts Avant savUSD as collateral at 92% LTV. Monad savUSD [`0x9648…06c6`](https://monadscan.com/address/0x9648dB94F1e6B19e7D755585542981F97dc806c6) is a `FactoryBurnMintERC20` whose sole minter/burner is pool [`0xc5cA…8D3E`](https://monadscan.com/address/0xc5cAAC64Dd93b6E2B369d52610Fdae069e568D3E) (`BurnMintTokenPool 1.5.1`). The Avalanche lane's inbound capacity is 44.88M savUSD against 18.55M posted as collateral, so the rate limiter is not a meaningful throttle; a CCIP or pool-owner compromise could mint unbacked savUSD, post it and borrow out the market's AUSD, socialising bad debt into hyAUSD. Seizure is not possible — `burnFrom` still spends allowance (simulated: reverts `ERC20: insufficient allowance`). Full custody analysis in the report's Appendix B. Verified onchain September 7, 2026.",
           "icon": "protocol:curvance",
           "owner": "Pool owner + token owner + CCIP admin: [`0xd4d2…57cb`](https://snowtrace.io/address/0xd4d23209aaE8630bf386b7393763a5b7865e57cb) — no code on either chain, so not an onchain multisig and not timelocked; also owner/admin of avUSD, savUSD and AvantMintingV2 on Avalanche. `getRateLimitAdmin()` is unset, so limits are owner-only."
+        },
+        {
+          "slug": "alchemix-mixusdc",
+          "name": "Alchemix mixUSDC",
+          "kind": "indirect",
+          "model": "transport",
+          "integration": "Fluid Lite USD vault (19.67% of MYT)",
+          "detail": "MYT's Fluid Lite adapter [`0x320e38ca23FB11cC1f673b204E301210d3758653`](https://etherscan.io/address/0x320e38ca23FB11cC1f673b204E301210d3758653) holds fLiteUSD [`0x273DA948ACa9261043fbdb2a857BC255ECC29012`](https://etherscan.io/address/0x273DA948ACa9261043fbdb2a857BC255ECC29012). Fluid Lite's `SolanaStrategyL1` [`0x442287DAFF78D5491a93d537aC96f38732bf7d6F`](https://etherscan.io/address/0x442287DAFF78D5491a93d537aC96f38732bf7d6F) bridged 1,000,010 USDC to Solana over CCIP (provider 1, CCTP-backed lane) between August 10 and September 4, 2026. On Solana it was forwarded in 100K chunks to operator wallet [`5tjChpn1rVdtXpE1vonj6npMPh1PELDfucASi1nmLKzv`](https://solscan.io/account/5tjChpn1rVdtXpE1vonj6npMPh1PELDfucASi1nmLKzv), which opened three Jupiter Lend PST/USDC → JUPUSD positions. On September 25, 2026, Fluid's 6-of-12 Avocado multisig [`0x4F6F977aCDD1177DCD81aB83074855EcB9C2D49e`](https://etherscan.io/address/0x4F6F977aCDD1177DCD81aB83074855EcB9C2D49e) returned 5,100,000 USDC through `returnFunds` ([tx](https://etherscan.io/tx/0x771f43b3dea2566d0ab5b3f79c9a738246cabe1492794321c52c3eaea25a9518)). `returnFunds` floors `outstanding` at 0, so USDC outstanding was 0 at Ethereum block 26,428,200; the 4.1M excess has no matching CCIP leg. That 5.1M reached the multisig over CCTP V2 from the strategy's own Solana wallet [`4TtxvZPbCYiA2yLpzdYCG2iARJF5EULnk7eKEj1B6KRu`](https://solscan.io/account/4TtxvZPbCYiA2yLpzdYCG2iARJF5EULnk7eKEj1B6KRu), vault 0 of a 3-of-5 Squads v4 multisig with no time lock; it is USDC borrowed on Jupiter Lend against the bridged sUSDai. Later Solana returns arrive over CCTP V2 (see the Circle CCTP row). The strategy handler [`0x066e84CA92529B500592867D0Be89E78563fA965`](https://etherscan.io/address/0x066e84CA92529B500592867D0Be89E78563fA965) also funds Arbitrum and Plasma strategies through Fluid's BridgeAggregator [`0x5126A82E52F78B73fdE29B0D9800170e77AbfdcA`](https://etherscan.io/address/0x5126A82E52F78B73fdE29B0D9800170e77AbfdcA); its USDC route to Arbitrum is also CCIP (41.42M out and 29.96M back to the snapshot). Both CCIP USDC lanes use `USDCTokenPoolProxy 2.0.0` [`0xf70B4B6ec7AdB8822b23119c844729E9b1B1683D`](https://etherscan.io/address/0xf70B4B6ec7AdB8822b23119c844729E9b1B1683D) (`TokenAdminRegistry.getPool(USDC)`), a CCTP-backed burn-and-mint pool owned by Chainlink's `RBACTimelock` [`0x44835bBBA9D40DEDa9b64858095EcFB2693c9449`](https://etherscan.io/address/0x44835bBBA9D40DEDa9b64858095EcFB2693c9449) (`getMinDelay()` = 10,800 s). Other Fluid Lite routes are not CCIP: USDT to Arbitrum and Plasma and PYUSD to Arbitrum go over LayerZero (USDT0 adapter [`0x6C96dE32CEa08842dcc4058c14d3aaAD7Fa41dee`](https://etherscan.io/address/0x6C96dE32CEa08842dcc4058c14d3aaAD7Fa41dee), PYUSD adapter [`0xa2C323fE5A74aDffAd2bf3E007E36bb029606444`](https://etherscan.io/address/0xa2C323fE5A74aDffAd2bf3E007E36bb029606444)), and 2.50M USDG went to Arbitrum through a manual custodian leg held by the Avocado multisig."
         }
       ]
     },
@@ -234,6 +252,14 @@
           "model": "transport",
           "integration": "CCTP V2 underlying USDC transport + CCIP accounting notification",
           "detail": "Ethereum connector [`0x3373…2c52`](https://etherscan.io/address/0x3373784A7a52A07F9339aA8F60403420cC602c52) burns underlying USDC via TokenMessengerV2 [`0x28b5…cf5d`](https://etherscan.io/address/0x28b5a0e9C621a5BadaA536219b3a228C8168cf5d), configured for Monad domain 15. CCIP separately authenticates accounting notifications; a keeper processes them. CCTP itself does not authorize native iUSD minting. The Monad farm is $4,340,206.75 in Ethereum accounting; it reconciles to $4,341,079.12 in Monad AccountingL2 (Aave V3 USDC and August USDC V2). Snapshot: December 3, 2026."
+        },
+        {
+          "slug": "alchemix-mixusdc",
+          "name": "Alchemix mixUSDC",
+          "kind": "indirect",
+          "model": "transport",
+          "integration": "yvUSD liquidity adapter (39.93% of MYT) and Fluid Lite Solana returns (19.67% of MYT in Fluid Lite)",
+          "detail": "mixUSDC itself uses no bridge. Two of its venues move USDC over CCTP. (1) Its yvUSD adapter [`0xdFDC17F784e16D7634AC270911D98755C68Ae220`](https://etherscan.io/address/0xdFDC17F784e16D7634AC270911D98755C68Ae220) holds 24.3% of yvUSD, which bridges USDC to Arbitrum and Base over CCTP V2 (see the Yearn yvUSD row); a loss there reduces yvUSD's price per share and MYT's share price. (2) Fluid Lite's `SolanaStrategyL1` [`0x442287DAFF78D5491a93d537aC96f38732bf7d6F`](https://etherscan.io/address/0x442287DAFF78D5491a93d537aC96f38732bf7d6F) received 16,479,350 USDC from Solana (CCTP domain 5) through `MessageTransmitterV2` [`0x81D40F21F12A8F0E3252Bccb954D722d4c464B64`](https://etherscan.io/address/0x81D40F21F12A8F0E3252Bccb954D722d4c464B64) on October 9–12, 2026 ([tx](https://etherscan.io/tx/0xae570b835d2a5accd034c9e024fb1a7f74c05d50af45cbea490cd0dd8aa5065b), [tx](https://etherscan.io/tx/0x7e90106e861167cdd6265015ea053ff092379c53012cc062ac8c685400b4139b), [tx](https://etherscan.io/tx/0x0215a0ea2b18bdbb6538f1b09a654a501aa894ca146ff4863b61700ad0468150)); a CCTP failure on that return path would strand Fluid Lite's Solana capital. Verified November 23, 2026."
         }
       ],
       "ignore": []
@@ -288,23 +314,46 @@
       ],
       "dependencies": [
         {
+          "slug": "alchemix-mixusdc",
+          "name": "Alchemix mixUSDC",
+          "kind": "indirect",
+          "model": "transport",
+          "integration": "Fluid Lite sUSDai hop to Solana (USD.AI sUSDai OFT; 19.67% of MYT in Fluid Lite)",
+          "detail": "MYT's Fluid Lite adapter [`0x320e38ca23FB11cC1f673b204E301210d3758653`](https://etherscan.io/address/0x320e38ca23FB11cC1f673b204E301210d3758653) holds fLiteUSD [`0x273DA948ACa9261043fbdb2a857BC255ECC29012`](https://etherscan.io/address/0x273DA948ACa9261043fbdb2a857BC255ECC29012). Fluid Lite's `SolanaStrategyL1` [`0x442287DAFF78D5491a93d537aC96f38732bf7d6F`](https://etherscan.io/address/0x442287DAFF78D5491a93d537aC96f38732bf7d6F) sent 25,225,000 sUSDai (Sep 22 – Oct 12, 2026) through `FluidSolanaBridgeRouter` [`0x9abF0Bb5D3a0dDcbB5Cf64D12f781B6740F80748`](https://etherscan.io/address/0x9abF0Bb5D3a0dDcbB5Cf64D12f781B6740F80748), which hops Ethereum → Arbitrum → Solana over USD.AI's sUSDai OFT. The position is booked as an outstanding claim (`getOutstanding(sUSDai)`, about $28.4M) and cannot be verified from EVM state. The Arbitrum OAdapter's send config to Solana (eid 30168) requires three DVNs with 20 confirmations. The route security below covers the Arbitrum → Solana hop, which delivers the sUSDai now held on Solana. Fluid's BridgeAggregator [`0x5126A82E52F78B73fdE29B0D9800170e77AbfdcA`](https://etherscan.io/address/0x5126A82E52F78B73fdE29B0D9800170e77AbfdcA) also sends USDT (USDT0) to Arbitrum and Plasma and PYUSD to Arbitrum over LayerZero; their receive-side configs at the snapshot timestamp are all 3-of-3: USDT0 Ethereum→Arbitrum ([`0x14E4A1B13bf7F943c8ff7C51fb60FA964A298D92`](https://arbiscan.io/address/0x14E4A1B13bf7F943c8ff7C51fb60FA964A298D92); LayerZero Labs, USDT0, Canary Sponsored; 65 confirmations), USDT0 Ethereum→Plasma ([`0x02ca37966753bDdDf11216B73B16C1dE756A7CF9`](https://plasmascan.to/address/0x02ca37966753bDdDf11216B73B16C1dE756A7CF9); LayerZero Labs, Canary Sponsored, USDT0; 65 confirmations), and PYUSD Ethereum→Arbitrum ([`0xFaB5891ED867a1195303251912013b92c4fc3a1D`](https://arbiscan.io/address/0xFaB5891ED867a1195303251912013b92c4fc3a1D); LayerZero Labs, Paxos, Canary; 15 confirmations). On Solana all 25,225,000 sUSDai is posted as collateral in Jupiter Lend vaults 101 and 103 (vault 101 at ~85% LTV), held by a 3-of-5 Squads multisig with no time lock (see the report).",
+          "security": {
+            "label": "3-of-3",
+            "confirmations": 20,
+            "providers": [
+              "LayerZero Labs",
+              "Canary",
+              "Nethermind (Twinstake)"
+            ],
+            "route": "Arbitrum→Solana (second hop, receive side on the Solana sUSDai OFT)",
+            "note": "Read onchain through the public Solana RPC on November 23, 2026: ULN ReceiveConfig PDA 7Gf55K5iwxPLU9u2HgY5EkbTXpAN643eUkq65fNhPKYd for the Solana sUSDai OFT and source eid 30110 sets confirmations = 20, three required DVNs (LayerZero Labs 4VDjp6XQaxoZf5RGwiPU9NR1EXSZn2TP4ATMmiSzLfhb, Canary 7jMeX5mzXnSSKYd8DxBDP4xMnkNFZZZm5W28FWUTbwU3, Twinstake GPjyWr8vCotGuFubDpTxDxy9Vj1ZeEN4F2dwRmFiaGab), and optional DVN count 255 (none). LayerZero Scan shows the same three DVNs verified the October 12, 2026 4.5M sUSDai message. The first hop (Ethereum→Arbitrum, receive side on the Arbitrum sUSDai OAdapter) is also 3-of-3 with 15 confirmations at Arbitrum block 524,773,450, including DVN 0xa7b5189bca84cd304d8553977c7c614329750d99 (LayerZero metadata id 'nethermind', canonical name 'Twinstake').",
+            "weak": false,
+            "verifiedAt": "2026-11-23",
+            "link": "https://solscan.io/account/2xVEUsPGGv9Fe3NFc4UmhWd7Y2Ni7MjiSCL8oQJ9bzLZ"
+          },
+          "owner": "sUSDai adapter owner: 3-of-3 Safe [`0x5F0BC72FB5952b2f3F2E11404398eD507B25841F`](https://arbiscan.io/address/0x5F0BC72FB5952b2f3F2E11404398eD507B25841F) (see the Fluid report). Fluid Lite strategy owner and custody multisig: Fluid's 6-of-12 Avocado [`0x4F6F977aCDD1177DCD81aB83074855EcB9C2D49e`](https://etherscan.io/address/0x4F6F977aCDD1177DCD81aB83074855EcB9C2D49e)."
+        },
+        {
           "slug": "cap-stcusd",
           "name": "Cap stcUSD",
           "kind": "direct",
           "model": "lock",
           "integration": "LayerZero OFT Adapter (\"LayerZero vault\")",
-          "detail": "Adapter [`0x983a…4137`](https://etherscan.io/address/0x983AEAaA0d0426839158435C43725EA7F45d4137) escrows 6.787M stcUSD (10.21% of Ethereum supply at October 13 block 26,180,755, after a 3.50M release from MegaETH on October 11), pooled across Katana, MegaETH, and Tempo; full remote mesh verified at October 3 blocks; Ethereum receive routes and MegaETH/Tempo inbound routes re-read October 13. It cannot mint canonical stcUSD. All 12 receive routes in the fully enumerated four-chain mesh, with matching send configurations, require LayerZero Labs, Canary, and Nethermind (3-of-3, 15 confirmations). At October 13 matching-time blocks, remote supplies total 6,786,846.913229 stcUSD, 3.000000 below canonical escrow (unchanged surplus since October 3). Tempo uses a separate TIP-20 token; its sole issuer is the [adapter](https://explore.tempo.xyz/address/0x4eec5b8fdfbcdd45dfb29f666d9c34ad38c7afa5), with remote timelock admin.",
+          "detail": "Adapter [`0x983a…4137`](https://etherscan.io/address/0x983AEAaA0d0426839158435C43725EA7F45d4137) escrows 6.763M stcUSD (9.77% of Ethereum supply at October 27 block 26,283,075), pooled across Katana, MegaETH, and Tempo; full remote mesh verified at October 3 blocks; Ethereum send/receive routes and all nine remote receive routes re-read at October 27 matching-time blocks. It cannot mint canonical stcUSD. All 12 receive routes in the fully enumerated four-chain mesh, with matching send configurations, require LayerZero Labs, Canary, and Twinstake (LayerZero metadata id `nethermind`; 3-of-3, 15 confirmations). At October 27 matching-time blocks, remote supplies total 6,763,262.741261 stcUSD, 3.000000 below canonical escrow (unchanged surplus since October 3). Tempo uses a separate TIP-20 token; its sole issuer is the [adapter](https://explore.tempo.xyz/address/0x4eec5b8fdfbcdd45dfb29f666d9c34ad38c7afa5), with remote timelock admin.",
           "security": {
             "label": "3-of-3",
             "confirmations": 15,
             "providers": [
               "LayerZero Labs",
               "Canary",
-              "Nethermind"
+              "Twinstake"
             ],
             "route": "Ethereum↔Katana / MegaETH / Tempo, including remote↔remote peer routes",
             "weak": false,
-            "verifiedAt": "2026-10-04",
+            "verifiedAt": "2026-10-27",
             "link": "https://etherscan.io/address/0x983AEAaA0d0426839158435C43725EA7F45d4137"
           },
           "owner": "Owner/UUPS upgrades: 24h Timelock [`0xD823…29ab`](https://etherscan.io/address/0xD8236031d8279d82E615aF2BFab5FC0127A329ab). Endpoint delegate: Safe [`0xb8FC…8793`](https://etherscan.io/address/0xb8FC49402dF3ee4f8587268FB89fda4d621a8793), with direct security-configuration authority. Remote owners/Tempo role admin: 24h timelocks; local endpoint delegate Safes share the Ethereum Safe’s exact five owners and 3-of-5 threshold. Upgrades, issuer grants, or Tempo token replacement can impair canonical escrow backing."
@@ -315,13 +364,13 @@
           "kind": "direct",
           "model": "lock",
           "integration": "LayerZero V2 OFT Adapter (Ethereum ↔ Base)",
-          "detail": "Ethereum adapter [`0xA07d…A438`](https://etherscan.io/address/0xA07d8cc424421cC2bce0544a65481376f010A438) escrows 308,980.654349 canonical fxUSD, exactly matching the Base OFT supply at [`0x5538…42C5`](https://basescan.org/address/0x55380fe7A1910dFf29A47B622057ab4139DA42C5) (0.48% of Ethereum supply). The adapter cannot mint canonical fxUSD; compromise is bounded to the Base representation and escrow.",
+          "detail": "Ethereum adapter [`0xA07d…A438`](https://etherscan.io/address/0xA07d8cc424421cC2bce0544a65481376f010A438) escrows 39,177.002204 canonical fxUSD, exactly matching the Base OFT supply at [`0x5538…42C5`](https://basescan.org/address/0x55380fe7A1910dFf29A47B622057ab4139DA42C5) (0.31% of Ethereum supply). The adapter cannot mint canonical fxUSD; compromise is bounded to the Base representation and escrow.",
           "security": {
             "label": "4-of-6",
             "confirmations": 20,
             "providers": [
               "LayerZero Labs",
-              "Nethermind",
+              "Twinstake",
               "Google",
               "Horizen",
               "Polyhedra zkBridge",
@@ -330,7 +379,7 @@
             "route": "Base→Ethereum (escrow-release side)",
             "note": "3 required DVNs plus 1-of-3 optional DVNs",
             "weak": false,
-            "verifiedAt": "2026-08-15",
+            "verifiedAt": "2026-12-05",
             "link": "https://etherscan.io/address/0xA07d8cc424421cC2bce0544a65481376f010A438"
           },
           "owner": "Ethereum adapter owner: 6-of-9 Safe [`0x26B2…7BbF`](https://safe.yaudit.dev/1/0x26B2ec4E02ebe2F54583af25b647b1D619e67BbF/). Base OFT owner: 3-of-4 Safe [`0x44E4…D6d2`](https://basescan.org/address/0x44E4158d93ACCf19F7B97a28B88A26DfF3c3D6d2)."
@@ -475,7 +524,7 @@
           "kind": "direct",
           "model": "mint",
           "integration": "LayerZero V2 (2-of-2 MultiAdapter)",
-          "detail": "Spoke [`0xEC35…25aB`](https://etherscan.io/address/0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB) holds mint authority on JAAA (`wards = 1`). LayerZero is one leg of a 2-of-2 MultiAdapter quorum; the **second leg is Axelar** on Base/Arbitrum/Avalanche/BNB and Chainlink CCIP on Monad. The LayerZero leg itself requires Deutsche Telekom + Canary plus 2-of-3 P2P/Nansen/Nethermind. Pharos and X Layer are configured but inactive with zero JAAA supply; X Layer is the sole configuration exception at quorum 1 / threshold 1 and should be reassessed if it gains supply or economic activity.",
+          "detail": "Spoke [`0xEC35…25aB`](https://etherscan.io/address/0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB) holds mint authority on JAAA (`wards = 1`). LayerZero is one leg of a 2-of-2 MultiAdapter [`0x35C8…73BE`](https://etherscan.io/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE) quorum on every configured JAAA inbound route to Ethereum; the **second leg is Axelar** on Base/Arbitrum/Avalanche/BNB and Chainlink CCIP on Monad/Pharos/X Layer/Arc. The LayerZero leg requires Deutsche Telekom + Canary plus 2-of-3 P2P/Nansen/Twinstake on every inbound route except Arc, which requires Canary + Twinstake plus 2-of-3 P2P/Horizen/LayerZero Labs. The adapter set is pool-scoped: the Fordefi pool manager [`0x7bf0…02ec`](https://etherscan.io/address/0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec) can replace it with arbitrary adapters and threshold via `Hub.setAdapters` with no timelock, so the quorum is bounded by that key.",
           "security": {
             "label": "4-of-5",
             "confirmations": 15,
@@ -484,12 +533,12 @@
               "Canary",
               "P2P",
               "Nansen",
-              "Nethermind"
+              "Twinstake"
             ],
-            "route": "10 chains→Ethereum (native-mint side)",
-            "note": "2 required DVNs plus 2-of-3 optional DVNs, identical across all 10 configured inbound routes. LayerZero is one leg of Centrifuge's 2-of-2 MultiAdapter quorum on every supply-carrying destination — paired with Axelar on Base/Arbitrum/Avalanche/BNB and with Chainlink CCIP on Monad. Pharos and X Layer are configured but inactive at zero supply; X Layer is the sole quorum-1 exception.",
+            "route": "Remote chains→Ethereum (native-mint side)",
+            "note": "2 required DVNs plus 2-of-3 optional DVNs on every configured inbound route. Arc (eid 30417) uses a different set: Canary + Twinstake required, 2-of-3 of P2P/Horizen/LayerZero Labs. Optional DVN [`0xa59B…0BA5`](https://etherscan.io/address/0xa59BA433ac34D2927232918Ef5B2eaAfcF130BA5) is listed by the LayerZero metadata as Twinstake (id `nethermind`). LayerZero is one leg of Centrifuge's 2-of-2 MultiAdapter quorum on every JAAA inbound route to Ethereum, paired with Axelar on Base/Arbitrum/Avalanche/BNB and with Chainlink CCIP on Monad/Pharos/X Layer/Arc. The pool manager can change the adapter set without a timelock.",
             "weak": false,
-            "verifiedAt": "2026-08-20",
+            "verifiedAt": "2026-10-26",
             "link": "https://etherscan.io/address/0xD517BC7ba17271a8D87BE7355B2523bF5c750295"
           },
           "owner": "Mint authority: Spoke [`0xEC35…25aB`](https://etherscan.io/address/0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB), governed by Centrifuge Root — 48h timelock [`0x7Ed4…368f`](https://etherscan.io/address/0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f)."
@@ -610,6 +659,30 @@
             "link": "https://etherscan.io/address/0x85d456B2DfF1fd8245387C0BfB64Dfb700e98Ef3"
           },
           "owner": "rsETH adapter owner: 3-of-6 Safe [`0xCbcd…29A1`](https://safe.yaudit.dev/1/0xCbcdd778AA25476F203814214dD3E9b9c46829A1/)."
+        },
+        {
+          "slug": "flare-fxrp",
+          "name": "Flare FXRP",
+          "kind": "direct",
+          "model": "lock",
+          "integration": "LayerZero V2 OFT (canonical FXRP locked on Flare)",
+          "detail": "Ethereum FXRP [`0xCE61…F0110`](https://etherscan.io/address/0xCE6170EA245dC8D1f275A710a062b70f125F0110) is a native OFT (token() == self, oftVersion 1) backed 1:1 by canonical FXRP locked in the Flare OFT Adapter [`0xd706…7E07E`](https://flare-explorer.flare.network/address/0xd70659a6396285BF7214d7Ea9673184e7C72E07E). The adapter holds token() = canonical FXRP and cannot mint it, so canonical supply and the XRP backing are out of reach. At the August 21 snapshot, escrow of 15,829,539.356684 FXRP matches all six remote OFT supplies exactly. This reconciles remote FXRP to canonical FXRP. **Mesh topology:** the Ethereum OFT peers six chains directly — Flare (30295), Monad (30390), HyperEVM (30367), Base (30184), BNB (30102), Katana (30375) — so a mint on any sibling chain can be bridged in as Ethereum FXRP without touching the Flare escrow. All six OFTs plus the adapter are owned by 6-of-11 Safes sharing one identical 11-signer set, with no timelock.",
+          "security": {
+            "label": "4-of-4",
+            "confirmations": 20,
+            "providers": [
+              "LayerZero Labs",
+              "Nethermind",
+              "Canary",
+              "Horizen"
+            ],
+            "route": "Flare→Ethereum (bridged-FXRP mint side)",
+            "note": "0 optional DVNs. All six inbound routes were verified individually and share the same 4-of-4 quorum; source-chain confirmations vary (Flare/BNB/Katana 20, Base 10, Monad 5, HyperEVM 3). The Ethereum→Flare escrow-release path uses the same four providers with 15 confirmations. The quorum is mutable by the 6-of-11 Safe as LayerZero delegate, with no timelock.",
+            "weak": false,
+            "verifiedAt": "2026-08-21",
+            "link": "https://etherscan.io/address/0xCE6170EA245dC8D1f275A710a062b70f125F0110"
+          },
+          "owner": "Ethereum OFT owner: 6-of-11 Safe [`0x42D6…67D3`](https://etherscan.io/address/0x42D660C6C871a9176cEb102E9ad9722459Aa67D3). Flare adapter owner: 6-of-11 Safe [`0xbe65…49F3`](https://flare-explorer.flare.network/address/0xbe653C54DF337F13Fcb726101388F4a4803049F3)."
         }
       ]
     },
