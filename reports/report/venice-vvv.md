@@ -421,4 +421,4 @@ No optional modifiers apply: the market is new, and the token is under 2 years o
 
 | Date | Score | Notes |
 | --- | --- | --- |
-| December 14, 2026 | 3.20 | Initial assessment of VVV as Morpho USDC/VVV (77% LLTV) collateral on Base. |
+| [December 14, 2026](https://github.com/yearn/risk-score/pull/636) | 3.20 | Initial assessment of VVV as Morpho USDC/VVV (77% LLTV) collateral on Base. |
