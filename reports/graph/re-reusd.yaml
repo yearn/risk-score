@@ -64,7 +64,7 @@ nodes:
     category: infra
     note: User-facing entrypoint; KYC-gated
   - id: redeem-vault
-    label: RedemptionVault (~$18.42M sUSDe)
+    label: RedemptionVault (~$18.42M sUSDe on Dec 7)
     address: "0x5C454f5526e41fBE917b63475CD8CA7E4631B147"
     category: infra
     note: Only atomic instant-redemption liquidity; Safe can emergencyWithdraw to any address with no delay
@@ -107,15 +107,15 @@ nodes:
 
   # === Capital deployment legs (~88.5% of onchain reserves at plain EOAs) ===
   - id: icl-custodial
-    label: ICL Custodial Wallet (EOA, ~$61.55M)
+    label: ICL Custodial Wallet (EOA, ~$61.55M on Dec 7)
     address: "0x295F67Fdb21255A3Db82964445628a706FBe689E"
     category: strategy
     note: Fireblocks MPC (claimed); plain EOA onchain
   - id: redeem-custodian
-    label: Redemption Reserves Custodian (EOA, ~$68.67M)
+    label: Redemption Reserves Custodian (EOA, ~$68.67M on Dec 7)
     address: "0x9eA38e09F41A9DE53972a68268BA0Dcc6d2fAdf8"
     category: strategy
-    note: Fireblocks MPC (claimed); plain EOA onchain; refills RedemptionVault
+    note: EOA can transfer reserves without onchain restrictions; Fireblocks quorum is unverified. Funds become available for instant redemptions after a vault refill.
 
   # === External dependencies ===
   - id: ethena-susde
@@ -205,7 +205,7 @@ edges:
   - from: gov-safe
     to: nav-oracle
     kind: holds-role
-    label: eth.emergency — forceNAVUpdate / Protection Mode / markdown (0 delay)
+    label: eth.emergency — force update has no role delay; markdown has a 24h in-contract delay
   - from: access-manager
     to: instant-redeem
     kind: controls

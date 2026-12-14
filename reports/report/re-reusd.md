@@ -4,16 +4,18 @@
 - **Token:** reUSD (Re Protocol Deposit Token)
 - **Chain:** Ethereum (primary), multi-chain via Chainlink CCIP (Arbitrum, Avalanche, Base, BNB Chain, Katana, Ink, Plasma, Berachain, Tempo, Monad, Sei, Solana)
 - **Token Address:** [`0x5086bf358635B81D8C47C66d1C8b9E567Db70c72`](https://etherscan.io/address/0x5086bf358635B81D8C47C66d1C8b9E567Db70c72)
-- **Final Score: 3.43/5.0** — Medium Risk (just below the 3.5 Medium/Elevated boundary). Snapshot: Ethereum block [26,577,392](https://etherscan.io/block/26577392), December 7, 2026. The dominant risk is plain-EOA custody (~$143.0M across three EOAs; per-wallet max ~$68.67M) of a reserve that is ~99.5% sUSDe and now covers only ~50.5% of reUSD's Ethereum NAV (reUSD-only), right at Re's stated 50% floor after a ~57M reUSD redemption wave in the four weeks to December 7. See Risk Score Assessment.
+- **Final Score: 5.00/5.0**
+- **Status:** GATED — the weakest-link custody gate applies to reserve EOAs. Ungated December 7 weighted score: **3.42/5.0**.
+- **Snapshot:** December 7, 2026, Ethereum block [26,577,392](https://etherscan.io/block/26577392). The December 14 published reserve figures in Liquidity Risk have a separate scope.
 
 ## Overview + Links
 
 Re Protocol is a decentralized onchain reinsurance marketplace that tokenizes real-world reinsurance treaties, enabling DeFi participants to earn insurance-backed yields. The protocol is designed as a blockchain-native version of Lloyd's of London, connecting onchain capital with regulated reinsurance programs.
 
-**reUSD** is the protocol's principal-protected, yield-accruing deposit token (branded "Basis-Plus"). It is designed as the "stable core" of the Re Protocol, analogous to a tokenized money-market fund with blockchain composability.
+**reUSD** is the protocol's senior, yield-accruing deposit token (branded "Basis-Plus"). It is designed as the "stable core" of the Re Protocol, analogous to a tokenized money-market fund with blockchain composability.
 
 **Yield Mechanism:**
-reUSD accrues yield daily. The base rate is a **single blended rate** — a weighted average of (i) **deployed** capital earning the risk-free rate (SOFR) and (ii) **undeployed** capital capturing the Ethena USDe hedged basis trade — plus **one 250 bps spread** applied to the blend (per [docs.re.xyz](https://docs.re.xyz/products/about-reusd) and the NAV formula in Funds Management → Token Mechanism). The 250 bps spread is added once to the weighted blend, not to each path.
+reUSD accrues yield daily. The base rate is a **single blended rate** — a weighted average of (i) **deployed** capital earning the risk-free rate (SOFR) and (ii) **undeployed** capital capturing the Ethena USDe hedged basis trade — plus a single spread applied to the blend. The spread was **250 bps** at the December 7 snapshot. [Re announced](https://x.com/re/status/2131901338988826928) a **350 bps** spread effective December 13, also shown on the [reUSD product page](https://app.re.xyz/reusd).
 
 The resulting "Applicable APY" is converted to a daily rate, and reUSD's **token price** (not quantity) increases daily. A third-party write-up cites a seven-day annualized reUSD yield of 6.82% as of October 30, 2026 ([MEXC Learn](https://www.mexc.com/learn/article/what-is-re-protocol-crypto-reinsurance-yield-explained/1)). See Funds Management → Token Mechanism for how the price is written onchain.
 
@@ -179,7 +181,7 @@ reUSD is an **ERC-20 deposit token** that uses a **price-appreciation model** (n
 - **Price guards live in `NAVOracle`, not `NAVConsumer`.** Because the adapter uses `forceNAVUpdate`, the legacy `NAVConsumer` 10% deviation cap (`maxDeviationBps = 1000`) is bypassed (its force path is limited only to one update per 4h). `NAVOracle` enforces: automated reports are non-decreasing, within `normalBandBps = 50` (0.5%) per write, within a velocity bucket of `maxCumulativeBps = 200` (2%) per `velocityWindow = 14 days` (immutable), observation age ≤ `stalenessWindow = 36h`, and `NAV ≤ maxNAV = 2.0` (increase-only setter). `forceNAVUpdate` is up-or-flat within `forceBandBps = 150` (1.5%), once per 4h. Decreases need `applyMarkdown`, which requires Protection Mode and a 24h in-contract `markdownDelay`. Re's [docs](https://docs.re.xyz/transparency-and-data-show-me-the-receipts/audits-attestations-custody-structure) describe force updates as gated through "the existing AccessManager scheduled-op (delayed) flow", but onchain `AccessManager.canCall(Safe, NAVOracle, forceNAVUpdate)` returns `(true, 0)` — **the Safe can force-update immediately**.
 - **Consumers of the price**: `PriceRouter` [`0xFe76cF5eD606593fB7764f33627B8D7E0f9Fab66`](https://etherscan.io/address/0xFe76cF5eD606593fB7764f33627B8D7E0f9Fab66) reads the calculator via `SharePriceOracle` [`0x0764BFa862164D28799F31e7e1e7206F5177B6bB`](https://etherscan.io/address/0x0764BFa862164D28799F31e7e1e7206F5177B6bB) and sUSDe via `SimpleOracle` [`0xb6aD3633cB3FAfed3D375d8c64240f122E19fB4D`](https://etherscan.io/address/0xb6aD3633cB3FAfed3D375d8c64240f122E19fB4D) wrapping Chainlink's `sUSDe/USD` aggregator. PriceRouter feeds (`setPriceFeed`/`removePriceFeed`) are now set by the Timelock through the AccessManager (48h target-admin delay). Pending, executable Timelock operations map `removePriceFeed` to a new `PRICE_FEED_REMOVER_ROLE` already granted to the Safe.
 - **Token- and oracle/ICL-level admin**: the Timelock holds `DEFAULT_ADMIN_ROLE` on reUSD (since [Aug 10, 2026](https://etherscan.io/tx/0x6ea549c77800ce8d14aa710b3999dee0a6175b62ed9aad36a5f588e32d662254)) and on ICL, SharePriceCalculator, NAVConsumer, KYC Registry, and Deposit Token Registry (since [Sep 9, 2026](https://etherscan.io/tx/0xef2b8171d06c92f7e67d973ef562ab71fa1b73d570101a98d834303fc3a346ae)); the Safe holds none of these. Any `MINTER_ROLE` or `PRICE_SETTER_ROLE` grant is 48h Timelock-gated.
-- **NAV formula**: `(Spread/365) + max[sUSDe(T)/sUSDe(T-7d) - 1 ; TBILL(T)/TBILL(T-7d) - 1] × (undeployed capital / total capital) + SOFR × (deployed capital / total capital)`. Spread = 250 bps.
+- **NAV formula**: `(Spread/365) + max[sUSDe(T)/sUSDe(T-7d) - 1 ; TBILL(T)/TBILL(T-7d) - 1] × (undeployed capital / total capital) + SOFR × (deployed capital / total capital)`. Spread at the December 7 snapshot = 250 bps.
 
 ### Capital Deployment
 
@@ -293,7 +295,11 @@ Re's modeled impairment likelihoods: **105% → ~3.9%**, **110% → ~1.9%**, **1
 
 ## Liquidity Risk
 
-### Primary Exit Mechanisms
+**December 14 published evidence.** [Re's metrics dashboard](https://app.re.xyz/metrics) showed **$16.83M** in onchain capital across the protocol, with about **$15.34M** attributed to custody addresses and **$1.36M** to redemption contracts. Across all listed onchain reserves, about **$0.61M** was USDC. The dashboard also reported **$255.25M** in offchain capital deployed into insurance and reinsurance markets. These aggregates have a wider scope than the Ethereum reUSD vault. Executable reUSD redemption capacity requires the vault balance, payout token, and redemption limits.
+
+[Re announced](https://x.com/re/status/2131901338988826928) that it was seeking to release reinsurance surplus and would open a pro-rata queue if available onchain liquidity was exhausted. [Re's redemption documentation](https://docs.re.xyz/minting-and-redemptions/redemptions) gives a queue threshold of 1% of reUSD supply. Available funds require a transfer into the redemption vault. **TODO:** At a fixed block, refresh the reUSD-only reserve reconciliation, payout token and vault balance, residual per-wallet and daily caps, and queue state. For a USDC exit, quote a size-specific secondary-market swap. At the December 7 snapshot, the Ethereum Fluid pool settled into USDT, and the direct Ethereum Curve reUSD/USDC pool had about $20K in total pool value.
+
+### Primary Exit Mechanisms at the December 7 Snapshot
 
 1. **Instant Redemption**: atomic, paid in sUSDe from the RedemptionVault (~$18.42M) within 20%/day and 10%/wallet caps; refilled by the custodian EOA.
 2. **Windowed / Quarterly Redemption**: pro-rata against available capital not reserved for reinsurance plus actuarially released funds.
@@ -316,7 +322,7 @@ DeFi Llama yields API, matched on Re reUSD as an underlying token (December 7, 2
 
 Avalanche: no Re reUSD pool appears in DeFi Llama's listings, and Avalanche reUSD `totalSupply()` is only ~0.394M, which bounds any Avalanche DEX liquidity.
 
-### Liquidity Summary
+### December 7 Liquidity Summary
 
 - **DEX liquidity (Re reUSD only)**: ~$27.55M on Ethereum (Fluid reUSD/USDT ~$25.28M, Curve ~$2.27M) plus ~$3.50M on Arbitrum — **~$31.05M, ~10.0% of the ~$310.1M market cap**. Fluid reUSD/USDT is ~81% of the total.
 - **24h volume (CoinGecko)**: ~$4.38M.
@@ -336,7 +342,7 @@ Avalanche: no Re reUSD pool appears in DeFi Llama's listings, and Avalanche reUS
 - **$RE governance token**: no DAO/Governor contract holds any role on the reUSD contracts.
 - **MPC signers**: Re team members, not publicly identified; quorums for the admin EOAs are offchain and unverifiable.
 
-### Critical Permission Paths and Weakest Link
+### Critical Permission Paths and Weakest Link (December 7 Snapshot)
 
 Inventory covers reUSD token, ICL, InstantRedemption, RedemptionVault, PayoutTokenRegistry, PriceRouter, SharePriceCalculator, NAVConsumer, NAVOracle, CREReportProvider, CCIP pool, AccessManager, Timelock, the reserve EOAs, and the Arbitrum/Base/Avalanche remote tokens. AccessManager state was reconstructed from its full event history (49 grants, 4 revokes, 121 target-function mappings).
 
@@ -345,6 +351,7 @@ Inventory covers reUSD token, ICL, InstantRedemption, RedemptionVault, PayoutTok
 | Transfer reserves out of the custody EOAs | [Redemption Reserves Custodian](https://etherscan.io/address/0x9eA38e09F41A9DE53972a68268BA0Dcc6d2fAdf8), [ICL Custodial Wallet](https://etherscan.io/address/0x295F67Fdb21255A3Db82964445628a706FBe689E), [reUSDe custodian](https://etherscan.io/address/0xd4374008c88321Eb2e59ABD311156C44B25831e9) — plain EOAs (Fireblocks MPC claimed, unverifiable) | None onchain | $68.67M / $61.55M / $12.74M (sUSDe-dominated) |
 | `RedemptionVault.emergencyWithdraw(asset, to, amount)` | Governance Safe via AccessManager `eth.emergency`; `canCall` = `(true, 0)` | 3-of-5 signatures; **no delay, any recipient** | $18.42M sUSDe |
 | Inflate the share price, then redeem at the inflated price | Safe via `NAVOracle.forceNAVUpdate` (`eth.emergency`, no delay) | +1.5% per call, one call per 4h, ≤ `maxNAV` 2.0; non-decreasing; redemption caps 20%/day and 10%/wallet | Vault and refill buffer, gradually (~9% per day maximum price drift) |
+| Reduce reported NAV | Governance Safe via AccessManager `eth.emergency` and `NAVOracle.applyMarkdown` | Protection Mode and an enforced 24-hour in-contract delay | reUSD redemption value |
 | Automated NAV write | CRE workflow (owner: Safe) → `CREReportProvider` → `NAVOracle.submitReport` | Pinned forwarder + workflow id; +0.5% per write, +2% per 14 days (immutable), non-decreasing, 36h staleness | Price drift ≤ 2% per 14 days |
 | Mint reUSD via CCIP inbound | CCIP pool (`MINTER_ROLE`), Chainlink DON + RMN; remote pools/minters on 12 lanes | Inbound rate limit 1.1M bucket + ~1.1M/hour per lane; **Safe (rateLimitAdmin) can raise limits without delay**; lane changes need Timelock | Unbacked supply competing for vault + DEX liquidity |
 | Grant `MINTER_ROLE` / `PRICE_SETTER_ROLE`, upgrade reUSD or ICL, change custodians, PriceRouter feeds, CCIP lanes, AccessManager roles | Timelock (proposer: Safe; executor: EOA) | 48h public delay; Safe can cancel | All deposits, after delay |
@@ -505,9 +512,9 @@ Inventory covers reUSD token, ICL, InstantRedemption, RedemptionVault, PayoutTok
 
 - [ ] **No audit** -- 5 public smart-contract audit reports (Hacken ×3, Certora, Sherlock). **PASS**
 - [ ] **Unverifiable reserves** -- Onchain reserves fully verifiable (~54.8% of Ethereum NAV); offchain reserves attested by TNF, published via the Avalanche PoR feed, and covered by a Grant Thornton financial audit of the reinsurer. **CONDITIONAL PASS** -- hybrid model; the PoR feed transports the same attestation and is not consumed onchain.
-- [ ] **Total centralization** -- Admin root is a 3-of-5 Safe behind a 48h Timelock; reserve custody is EOA-based (claimed MPC) but no single EOA controls the protocol. **PASS**
+- [x] **Total centralization — TRIGGERED.** The ICL Custodial Wallet and the Redemption Reserves Custodian are EOAs able to transfer material reUSD backing without an onchain quorum, recipient restriction, or delay. The Fireblocks MPC quorum and policies are unverified. The 48-hour Timelock governs contract administration. The custody EOAs transfer funds directly.
 
-**All gates conditionally pass.** Proceed to category scoring.
+**The custody gate fixes the final score at 5.00/5.0.** The original category inputs below are retained as the ungated December 7 snapshot.
 
 ### Category Scores
 
@@ -598,32 +605,24 @@ Inventory covers reUSD token, ICL, InstantRedemption, RedemptionVault, PayoutTok
 | Funds Management | 4.0 | 30% | 1.20 |
 | Liquidity Risk | 3.75 | 15% | 0.5625 |
 | Operational Risk | 2.25 | 5% | 0.1125 |
-| **Final Score** | | | **3.43** |
+| **Ungated weighted score** | | | **3.42** |
 
-**Final Score: 3.43** (`2.5×0.20 + 3.50×0.30 + 4.0×0.30 + 3.75×0.15 + 2.25×0.05 = 3.425`).
+**Ungated calculation:** `2.5×0.20 + 3.50×0.30 + 4.0×0.30 + 3.75×0.15 + 2.25×0.05 = 3.425`, floored to **3.42** under the rubric. **Final score: 5.00/5.0 (GATED)**.
 
 ### Risk Tier
 
-| Final Score | Risk Tier | Recommendation |
-|------------|-----------|----------------|
-| **1.00–1.49** | **Minimal Risk** | Approved, high confidence |
-| **1.50–2.49** | **Low Risk** | Approved with standard monitoring |
-| **2.50–3.49** | **Medium Risk** | Approved with enhanced monitoring |
-| **3.50–4.49** | **Elevated Risk** | Limited approval, strict limits |
-| **4.50–5.00** | **High Risk** | Not recommended |
-
-**Final Risk Tier: Medium Risk** (3.43, near the 3.5 boundary). Reserve coverage below 50%, further growth in EOA custody, exhaustion of the custodian refill buffer, or a CCIP-related mint incident would push it to Elevated.
+**Final risk tier: High Risk (5.00/5.0, GATED).** The gated rating follows from the custody permissions. The ungated score describes the December 7 inputs only.
 
 ---
 
 reUSD is a novel product that bridges DeFi capital with traditional reinsurance markets. Re reports ~$500M of premiums written inception-to-date across ~40 carriers and ~1M policyholders (Re-asserted), and reUSD sits in the senior tranche behind Re Capital (~$73M) and reUSDe, attaching above a 115% combined ratio (~0.9% modeled). Control is rooted in a 3-of-5 Safe behind a 48h Timelock that now also administers the AccessManager, the CCIP pool, and price-feed configuration; the daily NAV arrives through a Chainlink CRE workflow into a tightly bounded `NAVOracle`. The dominant risks are custodial and liquidity-related: ~88.5% of a ~99.5%-sUSDe onchain reserve sits at three plain EOAs (per-wallet max ~$68.67M), reUSD-only coverage is ~50.5% after a ~57M reUSD redemption wave, and the Safe holds zero-delay emergency withdrawal and force-update powers.
 
-**Key conditions for exposure:**
+**Monitoring and reassessment:**
 - Monitor reUSD-only onchain coverage against Re's 50% floor and the custodian refill buffer
 - Monitor custody EOA outflows and any RedemptionVault `emergencyWithdraw`
 - Monitor NAVOracle force-updates, Protection Mode, and round freshness
 - Monitor CCIP rate-limit and lane changes and inbound mint volume
-- Monitor the Dec 10, 2026 PT-reUSD maturity and subsequent redemption flows
+- Monitor redemption flows following the December 10 PT-reUSD maturity and any pro-rata queue
 - Monitor Timelock `CallScheduled` and AccessManager role changes
 - Track DEX depth on Fluid reUSD/USDT (~$25.28M)
 
@@ -728,4 +727,4 @@ Chainlink Functions + Automation (the original `NAVConsumer` design, Hacken-audi
 | [April 17, 2026](https://github.com/yearn/risk-score/pull/84) | 3.6 | Initial assessment |
 | [June 21, 2026](https://github.com/yearn/risk-score/pull/262) | 3.51 | Reassessment: governance improvements (EOA PRICE_SETTER revoked; Timelock CUSTODIAN_MANAGER/UPGRADER); score held near Elevated floor after coverage/attachment review |
 | [September 7, 2026](https://github.com/yearn/risk-score/pull/446) | 3.45 | Sep 7 economic snapshot; Sep 23 verification update: phase-2 Timelock migration executed Sep 9 (12 revoke targets); InstantRedemption vault-vs-custodian split; EOA loss scenario per-wallet max ~$93.50M; critical gates unchecked; scores → Final 3.45 |
-| [December 7, 2026](https://github.com/yearn/risk-score/pull/627) | 3.43 | Redemption wave cut reUSD-only coverage to ~50.5%; CRE NAVOracle path, CCIP pool `MINTER_ROLE`, and Safe zero-delay vault-withdraw/force-update powers documented. Programmability 3.5 → 3.25 (rescored on corrected oracle-path facts, live since July); other categories held. |
+| [December 7, 2026](https://github.com/yearn/risk-score/pull/627) | 5.00 | Applied the weakest-link custody gate to the reserve EOAs; ungated weighted score 3.42. The redemption wave cut reUSD-only coverage to ~50.5%; CRE NAVOracle path, CCIP pool `MINTER_ROLE`, and Safe zero-delay vault-withdraw/force-update powers documented. Programmability 3.5 → 3.25 (rescored on corrected oracle-path facts, live since July); other categories held. |
