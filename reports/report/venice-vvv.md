@@ -11,6 +11,8 @@
 **VVV** is the utility token of [Venice.ai](https://venice.ai/), a privacy-focused AI inference platform. Holders stake VVV for emissions-based yield and Venice Pro access. Staked VVV (sVVV) can be locked to mint **DIEM**, a token worth $1 of daily Venice API credit ([DIEM page](https://cdn.venice.ai/lp/diem)). VVV is not backed by reserves and cannot be redeemed. Its value is set by the market. Venice says it buys back and burns VVV each month from revenue ([VVV page](https://venice.ai/lp/vvv)).
 
 > **Scope (issue [yearn/risk-score#635](https://github.com/yearn/risk-score/issues/635)).** This report assesses VVV **as collateral in the Morpho Blue USDC/VVV market** [`0x6b18063d…fee92`](https://app.morpho.org/base/market/0x6b18063dad27c7493f47350f7c066f430e004feb78d00e9b1d46d6b5098fee92/usdc-vvv) on Base. It focuses on the **oracle** and on whether **liquidations can clear** at the market's 77% LLTV. The material loss for a USDC lender is **bad debt**: a borrower's debt exceeds the value of collateral that can be seized and sold. The score covers VVV's quality as collateral. It is not a recommendation to hold VVV. Staking (sVVV) and DIEM appear only where they control VVV supply.
+>
+> **Planned Yearn use.** Yearn plans to add this market to the [Yearn OG USDC](https://basescan.org/address/0xef417a2512C5a41f69AE4e021648b69a7CdE5D03) MetaMorpho vault on Base ([`0xef417a2512C5a41f69AE4e021648b69a7CdE5D03`](https://basescan.org/address/0xef417a2512C5a41f69AE4e021648b69a7CdE5D03)). At Base block 70,380,636 the vault held 2,019,111.56 USDC, and this market was not yet enabled (`config(id)` cap 0, no `pendingCap`). The vault has a 3-day `timelock`. Its `curator` is a 2-of-3 Safe [`0x90D0f26025571295D18a6c041E47450B81886B51`](https://basescan.org/address/0x90D0f26025571295D18a6c041E47450B81886B51), its `guardian` a 3-of-5 Safe [`0xbfAABa9F56A39B814281D68d2Ad949e88D06b02E`](https://basescan.org/address/0xbfAABa9F56A39B814281D68d2Ad949e88D06b02E), and its `owner` a 4-of-7 Safe [`0xFEaE2F855250c36A77b8C68dB07C4dD9711fE36F`](https://basescan.org/address/0xFEaE2F855250c36A77b8C68dB07C4dD9711fE36F). Yearn's exposure would be a supply position in this market, sized by the cap the curator submits.
 
 **Key metrics (Base block [70,371,841](https://basescan.org/block/70371841), December 14, 2026 16:12:23 UTC):**
 
@@ -24,7 +26,7 @@
 | Market supply / borrow | **7,190,848 USDC / 6,248,405 USDC** (86.9% utilization, $942K withdrawable) |
 | Aggregate market LTV | **54.1%** vs LLTV **77%** |
 | Largest borrower | [`0xc99882e7eFB11e4258dFEe59954226e53Fef4e68`](https://basescan.org/address/0xc99882e7eFB11e4258dFEe59954226e53Fef4e68) (EOA): **466,901.73 VVV / 5,708,167 USDC** (91.2% of collateral, 91.4% of debt), LTV 54.2% |
-| Only lender | Re7 "Venice ecosystem USDC" Morpho Vault V2 [`0xcC4e96a59599A121014CB3351eaAc44020ACeD29`](https://basescan.org/address/0xcC4e96a59599A121014CB3351eaAc44020ACeD29) (via adapter [`0x5D8D71bCA1711B1265ED477f5a108bBf9d6A20da`](https://basescan.org/address/0x5D8D71bCA1711B1265ED477f5a108bBf9d6A20da)), 100% of supply |
+| Only lender today | Re7 "Venice ecosystem USDC" Morpho Vault V2 [`0xcC4e96a59599A121014CB3351eaAc44020ACeD29`](https://basescan.org/address/0xcC4e96a59599A121014CB3351eaAc44020ACeD29) (via adapter [`0x5D8D71bCA1711B1265ED477f5a108bBf9d6A20da`](https://basescan.org/address/0x5D8D71bCA1711B1265ED477f5a108bBf9d6A20da)), 100% of supply |
 | Market created | October 30, 2026 (block [53,289,979](https://basescan.org/block/53289979)), ~45 days |
 | Liquidations to date | 2 (total $589 repaid), **no bad debt** |
 | VVV launched | January 27, 2025 ([launch post](https://venice.ai/blog/introducing-the-venice-token-vvv)), ~22.5 months |
@@ -123,9 +125,11 @@ For a USDC lender, the backing is **overcollateralization in a volatile, unbacke
   - A full liquidation at $15.88 would seize ~**386,160 VVV** (~$6.13M).
   - The borrower received [104,125 VVV directly from the Venice treasury Safe](https://basescan.org/tx/0x132b34adaa4b996fe544134b3daaad210aaa2ccc8c7d7c04e48333f7d94c1142) in February 2026. **TODO:** whether it is affiliated with Venice or an investor is unconfirmed.
 - **Other borrowers:** 18 positions, ~$540K of debt in total. The weakest, [`0x13F210c8…AF12`](https://basescan.org/address/0x13F210c8bAf5f5DBAFf3E917E2e5A49E73BBAF12), has HF 1.16 and is 13.9% from liquidation.
-- **Lender concentration:** 100% of supply comes from the Re7 Morpho Vault V2. That vault's `owner` and `curator` is the **EOA** [`0xa58f41ddFD3E8e601349DbF5ac0213F614150f0f`](https://basescan.org/address/0xa58f41ddFD3E8e601349DbF5ac0213F614150f0f). Adapter and cap increases carry a 3-day timelock; allocator changes have none. This matters only to depositors in that vault, not to direct lenders in the market. It is noted for any Yearn integration that would use the vault.
+- **Co-lender (Re7):** today 100% of supply comes from the Re7 Morpho Vault V2. Its governance is **not a loss path for Yearn**: Morpho Blue isolates supply positions, so Re7's `owner`/`curator` (an EOA, [`0xa58f41ddFD3E8e601349DbF5ac0213F614150f0f`](https://basescan.org/address/0xa58f41ddFD3E8e601349DbF5ac0213F614150f0f)) cannot touch a Yearn position. Re7 matters to Yearn in two ways only:
+  - **Shared bad debt.** Morpho writes bad debt off against `totalSupplyAssets`, so every supplier loses pro rata. If Yearn supplies `X` USDC beside Re7's 7.19M, Yearn bears `X / (7.19M + X)` of any loss.
+  - **Shared exit liquidity.** Both lenders withdraw from the same unborrowed USDC ($942K today). Re7's allocators (no timelock on `setIsAllocator`) or its depositors can pull that first, leaving Yearn's position illiquid until borrowers repay or are liquidated. See [Liquidity Risk](#liquidity-risk).
 - **Other VVV markets on Morpho Base:** USDC/VVV at 62.5% LLTV ([`0x7d3f751b…6755`](https://app.morpho.org/base/market/0x7d3f751bf7006ac705a32784935410ccd661f1c92a96b67df51107fc4ca56755), 50,173 VVV, $502K borrowed) and WETH/VVV at 62.5% LLTV ([`0xa84351c9…3c5b`](https://app.morpho.org/base/market/0xa84351c9d5be1d05f6b2d93df58ff8764ba54b70daa6c41529278ac4d1bc3c5b), 21,764 VVV, $223K borrowed). With this market they account for Morpho's full 583,873.77 VVV balance. In a crash their liquidations would compete for the same DEX depth.
-- **Risk curation:** the market is immutable. LLTV, oracle and IRM cannot change. Only supply-side curation exists, through the Re7 vault's caps.
+- **Risk curation:** the market is immutable. LLTV, oracle and IRM cannot change. The only lever is supply-side: each vault's cap. Yearn's cap also sets how much more USDC borrowers can draw against VVV, and therefore how large future liquidations can become.
 
 ### Provability
 
@@ -175,7 +179,7 @@ Smaller Uniswap V4, Aerodrome and PancakeSwap pools add under $0.5M. The non-VVV
   The gauge's early-withdraw penalty applies only to AERO rewards, so principal can be withdrawn at any time. **TODO:** identify the operators, including whether any are Venice-controlled (Venice allocated 5M VVV to "liquidity deployment" at launch).
 - **Offchain venues:** [CoinGecko](https://www.coingecko.com/en/coins/venice-token) lists Coinbase (~$4.9M/24h), Bybit, Gate, Kraken, OKX, Upbit, KuCoin, Bitstamp and others, ~$20.8M of total daily volume. CEX depth helps liquidators who can bridge and settle offchain, and it drives the Chainlink price. It does not help a single-transaction liquidation.
 - **Stress history:** no liquidation at size has happened in this market. During the January–February 2026 crash (−52%), the market did not exist. **TODO:** historical DEX depth during that period.
-- **Lender exit:** a USDC lender can withdraw only unborrowed liquidity. At 86.9% utilization that is $942K, and the Adaptive Curve IRM raises rates as utilization nears 100%.
+- **Lender exit (relevant to Yearn OG USDC):** a supplier can withdraw only unborrowed liquidity. At 86.9% utilization that is $942K, shared first-come-first-served with Re7, whose withdrawals Yearn does not control. The Adaptive Curve IRM raises rates as utilization nears 100%, which pushes borrowers to repay. Yearn's added supply would initially lower utilization. However, if borrowers draw it, or Re7 exits, Yearn's USDC in this market can become unwithdrawable for the duration. The OG USDC vault's other markets in its withdraw queue cushion this at the vault level.
 
 ## Centralization & Control Risks
 
@@ -198,7 +202,8 @@ A material loss here is **USDC lenders taking bad debt** because the collateral 
 | Change the VVV/USD price used by Morpho | Chainlink Safe [`0xf0Db…5B1b`](https://basescan.org/address/0xf0Db7318A51a21C413CaDd4AbDC1E8a500fE5B1b) (4-of-9): `proposeAggregator` + `confirmAggregator` on the proxy, or OCR config | Chainlink operational controls; no onchain delay | All $7.19M of USDC supply (borrowable against an inflated price) |
 | Report a wrong price | Chainlink OCR2 aggregator, 10 transmitters | Quorum of node operators; CEX-sourced median | Same |
 | Change market LLTV, oracle or IRM | None (Morpho market immutable) | — | — |
-| Reallocate lender funds | Re7 vault EOA owner/curator [`0xa58f…0f0f`](https://basescan.org/address/0xa58f41ddFD3E8e601349DbF5ac0213F614150f0f) | 3-day timelock on adapters/caps | Re7 vault depositors only (not direct market lenders) |
+| Enable this market in Yearn OG USDC and set its cap | Yearn OG USDC curator Safe [`0x90D0…6B51`](https://basescan.org/address/0x90D0f26025571295D18a6c041E47450B81886B51) (2-of-3) `submitCap`; owner Safe [`0xFEaE…E36F`](https://basescan.org/address/0xFEaE2F855250c36A77b8C68dB07C4dD9711fE36F) (4-of-7) | 3-day `timelock` on cap increases; guardian 3-of-5 can `revokePendingCap` | Yearn OG USDC deposits up to the cap (vault TVL 2.02M USDC) |
+| Withdraw co-lender liquidity | Re7 vault EOA owner/curator [`0xa58f…0f0f`](https://basescan.org/address/0xa58f41ddFD3E8e601349DbF5ac0213F614150f0f) and its allocators | No timelock on allocator changes | Not a loss path for Yearn: cannot touch Yearn's position, but can drain shared withdrawable USDC |
 
 **Weakest credible path to material loss:** the **Venice 4-of-6 Safe**. Four signatures, with no timelock and no code-enforced cap, can make Staking mint any amount of VVV: either through `setEmissionRate` followed by any `stake`/`claim` call, or through a UUPS upgrade. The minted VVV could:
 
@@ -243,6 +248,8 @@ The Chainlink feed Safe also has a 4-signature threshold. It is established orac
 | Venice Safe | [`0x2D8CB8DC596daD0e1E34E2042E7ae6Df93B11524`](https://basescan.org/address/0x2D8CB8DC596daD0e1E34E2042E7ae6Df93B11524) | Owner/threshold changes, module/guard changes, large VVV outflows (20.6M VVV treasury) |
 | Morpho Blue market | [`0x6b18063d…fee92`](https://app.morpho.org/base/market/0x6b18063dad27c7493f47350f7c066f430e004feb78d00e9b1d46d6b5098fee92/usdc-vvv) on [`0xBBBB…FFCb`](https://basescan.org/address/0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb) | `market(id)` totals, `position(id, user)` for the main borrower, `Liquidate` events with `badDebtAssets` |
 | Chainlink VVV/USD | [`0xaABc55Ca55D70B034e4daA2551A224239890282F`](https://basescan.org/address/0xaABc55Ca55D70B034e4daA2551A224239890282F) | `latestRoundData` age, `AggregatorProposed`/`AggregatorConfirmed`, `phaseId` change |
+| Yearn OG USDC (Base) | [`0xef417a2512C5a41f69AE4e021648b69a7CdE5D03`](https://basescan.org/address/0xef417a2512C5a41f69AE4e021648b69a7CdE5D03) | `config(0x6b18…fee92)` cap, `SubmitCap`/`SetCap` events, `position(id, vault)` supply share |
+| Re7 Venice USDC V2 (co-lender) | [`0xcC4e96a59599A121014CB3351eaAc44020ACeD29`](https://basescan.org/address/0xcC4e96a59599A121014CB3351eaAc44020ACeD29) | Supply withdrawals from this market (shrink Yearn's exit liquidity) |
 | Main DEX pools | [`0xdeBA…1626`](https://basescan.org/address/0xdeBAEbE5B2729f7D62072b2eA40472d78d2C1626), [`0x0178…A5Ce`](https://basescan.org/address/0x01784ef301D79e4B2DF3a21ad9a536d4cF09A5Ce) | WETH-side reserves, `liquidity()`, `stakedLiquidity()` |
 
 ### Critical Events & Thresholds
@@ -258,6 +265,7 @@ The Chainlink feed Safe also has a 4-signature threshold. It is established orac
 | Slipstream VVV/WETH in-range liquidity | Drop > 30% in 24h | LP managers withdrawing |
 | Market `Liquidate` with `badDebtAssets > 0` | Any | Realized lender loss |
 | Market utilization | > 95% | Lender exit blocked |
+| Re7 supply in market | Drop > 25% in 24h | Co-lender exiting; Yearn's share of supply and of any bad debt rises |
 
 ### Key View Functions
 
@@ -297,8 +305,8 @@ The Chainlink feed Safe also has a 4-signature threshold. It is established orac
                                          │ collateral 511,936 VVV
                                          ▼
   LENDING                ┌───────────────────────────────────────┐   supply 7.19M USDC
-                         │ Morpho Blue USDC/VVV, LLTV 77%        │◀── Re7 Venice USDC V2
-                         │ market 0x6b18…fee92 (immutable)       │    (EOA owner/curator)
+                         │ Morpho Blue USDC/VVV, LLTV 77%        │◀── Re7 Venice USDC V2 (7.19M)
+                         │ market 0x6b18…fee92 (immutable)       │◀ ─ Yearn OG USDC (planned)
                          │ borrow 6.25M USDC · 91% one borrower  │
                          └──────┬─────────────────────────┬──────┘
                                 │ price()                 │ liquidators sell seized VVV
@@ -404,7 +412,9 @@ No optional modifiers apply: the market is new, and the token is under 2 years o
 
 ### Risk Tier
 
-**Final Risk Tier: Medium Risk.** Approved with enhanced monitoring. For USDC lending against VVV, size exposure to liquidation capacity: today's atomic depth of ~$4–5M within the 7.41% incentive is smaller than the main borrower's ~$6.1M full-liquidation seizure. Watch the borrower's health factor and the Venice Safe's Staking admin events in real time.
+**Final Risk Tier: Medium Risk.** Approved with enhanced monitoring.
+
+For the planned Yearn OG USDC allocation, size the cap to liquidation capacity, not to available yield. Today's atomic depth of ~$4–5M within the 7.41% incentive is already smaller than the main borrower's ~$6.1M full-liquidation seizure, and every USDC Yearn supplies can be borrowed against VVV, enlarging that gap. A cap of $0.5–1M (25–50% of the vault's 2.02M USDC) would give Yearn 6.5–12.2% of the market's supply, and so of any bad debt. Watch the borrower's health factor, Re7's supply, and the Venice Safe's Staking admin events in real time.
 
 ---
 
@@ -412,7 +422,8 @@ No optional modifiers apply: the market is new, and the token is under 2 years o
 
 - **Time-based:** reassess in 3 months; the market and oracle are young.
 - **Governance-based:** any `Upgraded`, `OwnershipTransferred` or emission-rate *increase* on Staking; any change to the Venice Safe threshold or owners; any VVV `owner()` change. Introducing a timelock would improve Governance.
-- **Market-based:** main-borrower HF < 1.15, any bad debt, market collateral > 600k VVV, or a single borrower > 95% of debt.
+- **Market-based:** main-borrower HF < 1.15, any bad debt, market collateral > 600k VVV, a single borrower > 95% of debt, or Yearn OG USDC becoming the majority supplier.
+- **Integration-based:** when the Yearn OG USDC cap for this market is submitted or raised, re-check that total market borrow stays within liquidation depth.
 - **Liquidity-based:** atomic depth for a 7.41%-impact sale falls below $3M, or Slipstream in-range liquidity falls more than 30%.
 - **Oracle-based:** a Chainlink aggregator change (`phaseId` > 2), a change of feed category, or heartbeat/deviation parameter changes.
 - **Audit-based:** publication of the Trust Security report, which may lower Audits, or confirmation that none covers `StakingV2`, which would mean reassessing the audit gate.
@@ -421,4 +432,4 @@ No optional modifiers apply: the market is new, and the token is under 2 years o
 
 | Date | Score | Notes |
 | --- | --- | --- |
-| [December 14, 2026](https://github.com/yearn/risk-score/pull/636) | 3.20 | Initial assessment of VVV as Morpho USDC/VVV (77% LLTV) collateral on Base. |
+| [December 14, 2026](https://github.com/yearn/risk-score/pull/636) | 3.20 | Initial assessment of VVV as Morpho USDC/VVV (77% LLTV) collateral on Base, ahead of the planned Yearn OG USDC allocation. |

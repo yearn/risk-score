@@ -64,9 +64,18 @@ nodes:
     address: "0xcC4e96a59599A121014CB3351eaAc44020ACeD29"
     category: dependency
     note: >-
-      Morpho Vault V2 supplying 100% of the market's 7.19M USDC. Owner and
-      curator is an EOA (0xa58f41ddFD3E8e601349DbF5ac0213F614150f0f); 3-day
-      timelock on adapters and caps.
+      Co-lender: Morpho Vault V2 supplying 100% of the market's 7.19M USDC today.
+      Owner/curator EOA 0xa58f41ddFD3E8e601349DbF5ac0213F614150f0f cannot touch
+      other suppliers' positions; shares bad debt pro rata and competes for
+      withdrawable liquidity.
+  - id: yearn-og-usdc
+    label: Yearn OG USDC (Base, planned)
+    address: "0xef417a2512C5a41f69AE4e021648b69a7CdE5D03"
+    category: dependency
+    note: >-
+      Yearn MetaMorpho vault (2.02M USDC) planning to supply this market; cap 0
+      at Base block 70,380,636. 3-day timelock; curator 2-of-3 Safe, guardian
+      3-of-5 Safe, owner 4-of-7 Safe.
   - id: morpho-oracle
     label: MorphoChainlinkOracleV2
     address: "0xFc48e69A7eEB1BEE57d3A937912b32b0182A1ED9"
@@ -119,6 +128,10 @@ edges:
     to: morpho-blue
     kind: deposits-into
     label: "7.19M USDC (100% of supply)"
+  - from: yearn-og-usdc
+    to: morpho-blue
+    kind: deposits-into
+    label: "planned supply (cap 0)"
   - from: vvv
     to: morpho-blue
     kind: deposits-into
