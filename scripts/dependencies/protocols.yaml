@@ -1110,3 +1110,14 @@ protocols:
     - Flare FAssets
     - Flare Data Connector
     - LayerZero
+  venice_vvv:
+    name: Venice (VVV)
+    chain: base
+    type: utility_token
+    address: '0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf'
+    report: reports/report/venice-vvv.md
+    collateral: []
+    infrastructure:
+    - Chainlink
+    - Morpho
+    - Aerodrome

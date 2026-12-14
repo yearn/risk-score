@@ -1,0 +1,143 @@
+slug: venice-vvv
+title: Venice VVV (Base, Morpho collateral) — Contract Dependency Graph
+chain: base
+
+categories:
+  - id: vault
+    label: Vault / Token
+  - id: governance
+    label: Governance
+  - id: infra
+    label: Protocol Infra
+  - id: dependency
+    label: External Dependency
+
+nodes:
+  # === Assessed token ===
+  - id: vvv
+    label: VVV (Venice Token)
+    address: "0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf"
+    category: vault
+    note: >-
+      Immutable solmate ERC-20 (Owned). Sole privileged function is uncapped
+      mint(), held by the sVVV Staking proxy. Supply 115,372,924.71 VVV at Base
+      block 70,371,841; emissions 2M VVV/yr.
+
+  # === Governance ===
+  - id: venice-safe
+    label: Venice 4-of-6 Safe (treasury)
+    address: "0x2D8CB8DC596daD0e1E34E2042E7ae6Df93B11524"
+    category: governance
+    note: >-
+      Safe v1.4.1, threshold 4 of 6, no modules or guard. Owner of the Staking
+      proxy (UUPS upgrade, setEmissionRate with no cap) and treasury holding
+      20.6M VVV. No timelock. Weakest path to lender loss via unbacked VVV mint.
+
+  # === Protocol infra ===
+  - id: staking
+    label: sVVV Staking (UUPS proxy)
+    address: "0x321b7ff75154472B18EDb199033fF4D116F340Ff"
+    category: infra
+    note: >-
+      StakingV2 implementation 0xe37a7920dbc11253ac6d031c29f592f71b348dca.
+      owner() of VVV; mints emissions at emissionRatePerSecond. Holds 33.7M VVV
+      of staked principal and rewards. 7-day unstake cooldown.
+  - id: diem
+    label: DIEM
+    address: "0xF4d97F2da56e8c3098f3a8D538DB630A2606a024"
+    category: infra
+    note: >-
+      $1/day Venice API credit token minted by Staking against locked sVVV
+      (37,444.96 DIEM supply). Does not affect VVV supply.
+
+  # === Lending use case ===
+  - id: morpho-blue
+    label: Morpho Blue USDC/VVV (LLTV 77%)
+    address: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb"
+    category: dependency
+    note: >-
+      Market 0x6b18063dad27c7493f47350f7c066f430e004feb78d00e9b1d46d6b5098fee92
+      (immutable). 511,935.90 VVV collateral vs 6.25M USDC borrowed (54.1% LTV,
+      86.9% utilization); one EOA is 91% of collateral and debt. LIF 7.41%.
+  - id: re7-vault
+    label: Re7 Venice ecosystem USDC (V2)
+    address: "0xcC4e96a59599A121014CB3351eaAc44020ACeD29"
+    category: dependency
+    note: >-
+      Morpho Vault V2 supplying 100% of the market's 7.19M USDC. Owner and
+      curator is an EOA (0xa58f41ddFD3E8e601349DbF5ac0213F614150f0f); 3-day
+      timelock on adapters and caps.
+  - id: morpho-oracle
+    label: MorphoChainlinkOracleV2
+    address: "0xFc48e69A7eEB1BEE57d3A937912b32b0182A1ED9"
+    category: dependency
+    note: >-
+      Immutable. BASE_FEED_1 = Chainlink VVV/USD; no quote feed (USDC = $1);
+      no staleness check, same design as the Base cbBTC/USDC market.
+  - id: chainlink-vvv
+    label: Chainlink VVV/USD (Base)
+    address: "0xaABc55Ca55D70B034e4daA2551A224239890282F"
+    category: dependency
+    note: >-
+      EACAggregatorProxy over OCR2 aggregator 0xe18a8d430d611e79d978cf7396fDa01018b1102b
+      (10 transmitters). "New Token" category, CEX-sourced, 0.5% deviation /
+      24h heartbeat. Proxy owner is the Chainlink 4-of-9 Safe
+      0xf0Db7318A51a21C413CaDd4AbDC1E8a500fE5B1b.
+
+  # === Liquidation exit liquidity ===
+  - id: aero-cl-weth
+    label: Aerodrome CL VVV/WETH
+    address: "0xdeBAEbE5B2729f7D62072b2eA40472d78d2C1626"
+    category: dependency
+    note: >-
+      Largest VVV pool (~$6.7M). 99.3% of in-range liquidity staked in the gauge;
+      five unverified LP-manager contracts hold ~95.5% of it.
+  - id: aero-vamm-weth
+    label: Aerodrome vAMM VVV/WETH
+    address: "0x01784ef301D79e4B2DF3a21ad9a536d4cF09A5Ce"
+    category: dependency
+    note: >-
+      Constant-product pool, 136,518 VVV + 2,106.81 WETH (~$6.2M).
+
+edges:
+  # === Control / mint authority ===
+  - from: venice-safe
+    to: staking
+    kind: controls
+    label: "owner: UUPS upgrade, setEmissionRate (no timelock)"
+  - from: staking
+    to: vvv
+    kind: mints
+    label: "owner → mint() (uncapped)"
+  - from: staking
+    to: diem
+    kind: mints
+    label: "mintDiem against locked sVVV"
+
+  # === Lending use case ===
+  - from: re7-vault
+    to: morpho-blue
+    kind: deposits-into
+    label: "7.19M USDC (100% of supply)"
+  - from: vvv
+    to: morpho-blue
+    kind: deposits-into
+    label: "collateral 511,936 VVV"
+  - from: morpho-oracle
+    to: morpho-blue
+    kind: holds-role
+    label: "market oracle (immutable)"
+  - from: chainlink-vvv
+    to: morpho-oracle
+    kind: routes-through
+    label: "BASE_FEED_1 VVV/USD"
+
+  # === Liquidation exits ===
+  - from: morpho-blue
+    to: aero-cl-weth
+    kind: routes-through
+    label: "liquidators sell seized VVV"
+  - from: morpho-blue
+    to: aero-vamm-weth
+    kind: routes-through
+    label: "liquidators sell seized VVV"
