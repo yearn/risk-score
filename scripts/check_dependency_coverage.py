@@ -51,6 +51,7 @@ UPSTREAM_PROTOCOLS = {
 REPORTS_WITHOUT_PROTOCOL = {
     "yearn-yvdai",
     "yearn-yvflexusdc",
+    "yearn-yvflexweth",
     "yearn-yvusd",
     "yearn-yvusdc",
     "yearn-yvusds",
