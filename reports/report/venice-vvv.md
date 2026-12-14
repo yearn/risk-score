@@ -4,7 +4,7 @@
 - **Token:** VVV (Venice Token)
 - **Chain:** Base
 - **Token Address:** [`0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf`](https://basescan.org/address/0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf)
-- **Final Score: 3.20/5.0**
+- **Final Score: 3.15/5.0**
 
 ## Overview + Links
 
@@ -73,7 +73,13 @@
 
 ### Bug Bounty
 
-- No Venice bug bounty was found on Immunefi, Cantina or the Venice pages. **TODO:** confirm with Venice.
+- **Self-hosted program, live:** [venice.ai/bug-bounty](https://venice.ai/bug-bounty), also tracked by [bugbounty.fyi](https://bugbounty.fyi/programs/venice).
+  - **Scope:** "VVV and DIEM smart contracts" are in scope alongside the web app, the API and the mobile apps. bugbounty.fyi records the contract scope as added on December 5, 2026.
+  - **Not listed:** neither page lists contract addresses, so it is unconfirmed whether the sVVV Staking proxy and `StakingV2`, the only VVV minter, count as "VVV smart contracts". **TODO:** confirm with Venice.
+  - **Rewards:** Low from $200, Medium from $750, High from $2,500, and Critical "case-by-case, scaled to impact". No maximum payout is stated.
+  - **Payment:** USDC and/or VVV on Base, at Venice's discretion.
+  - **Terms:** no KYC is stated, and no Safe Harbor is mentioned.
+  - **Size:** the bounty column scores 3 ("program present"). The published tiers are small next to a token with a ~$1.1B market cap and a treasury Safe holding ~$465M of VVV.
 - Safe Harbor: not found in the [SEAL Safe Harbor registry](https://safeharbor.securityalliance.org/).
 
 ## Historical Track Record
@@ -234,7 +240,7 @@ The Chainlink feed Safe also has a 4-signature threshold. It is established orac
 
 - **Team:** Venice.ai is led by its publicly known founder Erik Voorhees (founder of ShapeShift). The third-party [whatisvenice.com](https://whatisvenice.com/) names him as founder and CEO and Jesse Proudman as co-founder and CTO. Venice says it is "owned exclusively by its team" ([launch post](https://venice.ai/blog/introducing-the-venice-token-vvv)). The Safe signers are not publicly attributed.
 - **Legal:** the structured data on Venice's site names "Venice.ai", founded 2024, at a registered-agent address in Sheridan, Wyoming, US. **TODO:** confirm the legal entity and jurisdiction from terms of service.
-- **Documentation:** the token page is JavaScript-rendered with few details. There is no technical documentation of staking, the emission controls or the multisig. Emission changes are announced offchain and verifiable onchain. There is no public audit report and no bug bounty.
+- **Documentation:** the token page is JavaScript-rendered with few details. There is no technical documentation of staking, the emission controls or the multisig. Emission changes are announced offchain and verifiable onchain. There is no public audit report. A self-hosted [bug bounty](https://venice.ai/bug-bounty) covers the VVV and DIEM contracts.
 - **Incident response:** no contract incident to evaluate.
 
 ## Monitoring
@@ -339,7 +345,7 @@ Full addresses for the diagram are in [Contract Addresses](#contract-addresses);
 - **One borrower is 91% of the market.** At $15.88 the main borrower's liquidation would seize ~386k VVV (~$6.1M). Today's DEX depth clears only about $4–5M within the 7.41% incentive, and depth will be lower after a 30% fall. Clearing the position depends on tranche liquidations and CEX arbitrage.
 - **High volatility.** VVV has fallen 20% in a day, 41% in a week and 52% peak to trough within the past year. The 17.3% gap between the liquidation and bad-debt prices can be crossed within days.
 - **Concentrated, mercenary LP.** In the largest pool, five unverified contracts hold ~95.5% of in-range liquidity, staked for AERO emissions and withdrawable at any time.
-- **Young feed and young market.** The Chainlink feed is in the "New Token" category (~8 months on the current aggregator), and the market is 45 days old. There is no public audit report and no bug bounty.
+- **Young feed and young market.** The Chainlink feed is in the "New Token" category (~8 months on the current aggregator), and the market is 45 days old. There is no public audit report, and the self-hosted bug bounty states no maximum Critical payout.
 
 ### Critical Risks
 
@@ -365,10 +371,10 @@ Full addresses for the diagram are in [Contract Addresses](#contract-addresses);
 
 #### Category 1: Audits & Historical Track Record (Weight: 20%)
 
-- **Audits: 4.5.** One claimed audit by a reputable firm, but its report, scope and date are unverifiable. No bug bounty. The tiny token surface is a mitigant, but the upgradeable minter post-dates launch.
+- **Audits: 4.0.** One claimed audit by a reputable firm, but its report, scope and date are unverifiable (audit column 4–5). A live self-hosted [bug bounty](https://venice.ai/bug-bounty) covers the VVV and DIEM contracts, with High from $2,500 and Critical case-by-case (bounty column 3). The tiny token surface is a mitigant, but the upgradeable minter post-dates launch, and the bounty's coverage of Staking is unconfirmed.
 - **Historical: 2.5.** The token has ~22.5 months in production, a ~$1.1B market cap, and no contract incidents (score 2). The assessed use is new: the market is ~45 days old, the current oracle aggregator ~8 months, and price drawdowns reached 52%.
 
-**Score: 3.5/5** = (4.5 + 2.5) / 2
+**Score: 3.25/5** = (4.0 + 2.5) / 2
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 
@@ -393,7 +399,7 @@ Exit is market-based only. About $15.6M of DEX TVL gives ~$4–5M of executable 
 
 #### Category 5: Operational Risk (Weight: 5%)
 
-A publicly known founder and an established company with a stated revenue model. Technical documentation of controls is thin, there is no public audit report or bounty, the signers are unattributed, and the legal structure is only partly disclosed.
+A publicly known founder and an established company with a stated revenue model. Technical documentation of controls is thin, there is no public audit report, the bug bounty is small and self-hosted, the signers are unattributed, and the legal structure is only partly disclosed.
 
 **Score: 2.5/5**
 
@@ -401,12 +407,12 @@ A publicly known founder and an established company with a stated revenue model.
 
 | Category | Score | Weight | Weighted |
 |----------|-------|--------|----------|
-| Audits & Historical | 3.50 | 20% | 0.700 |
+| Audits & Historical | 3.25 | 20% | 0.650 |
 | Centralization & Control | 3.17 | 30% | 0.950 |
 | Funds Management | 3.00 | 30% | 0.900 |
 | Liquidity Risk | 3.50 | 15% | 0.525 |
 | Operational Risk | 2.50 | 5% | 0.125 |
-| **Final Score** | | | **3.20/5.0** |
+| **Final Score** | | | **3.15/5.0** |
 
 No optional modifiers apply: the market is new, and the token is under 2 years old.
 
@@ -426,10 +432,10 @@ For the planned Yearn OG USDC allocation, size the cap to liquidation capacity, 
 - **Integration-based:** when the Yearn OG USDC cap for this market is submitted or raised, re-check that total market borrow stays within liquidation depth.
 - **Liquidity-based:** atomic depth for a 7.41%-impact sale falls below $3M, or Slipstream in-range liquidity falls more than 30%.
 - **Oracle-based:** a Chainlink aggregator change (`phaseId` > 2), a change of feed category, or heartbeat/deviation parameter changes.
-- **Audit-based:** publication of the Trust Security report, which may lower Audits, or confirmation that none covers `StakingV2`, which would mean reassessing the audit gate.
+- **Audit-based:** publication of the Trust Security report, which may lower Audits, or confirmation that none covers `StakingV2`, which would mean reassessing the audit gate. Also reassess if the bug bounty's scope, tiers or status change, or if it is moved to a platform with a stated Critical maximum.
 
 ## Assessment History
 
 | Date | Score | Notes |
 | --- | --- | --- |
-| [December 14, 2026](https://github.com/yearn/risk-score/pull/636) | 3.20 | Initial assessment of VVV as Morpho USDC/VVV (77% LLTV) collateral on Base, ahead of the planned Yearn OG USDC allocation. |
+| [December 14, 2026](https://github.com/yearn/risk-score/pull/636) | 3.15 | Initial assessment of VVV as Morpho USDC/VVV (77% LLTV) collateral on Base, ahead of the planned Yearn OG USDC allocation. |
