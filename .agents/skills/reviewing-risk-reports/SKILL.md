@@ -35,7 +35,9 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   [scoring framework](../../../reports/README.md). Check the Total
   centralization gate and the Governance row against the weakest path,
   including custody EOAs and zero-delay fund-moving powers, and against
-  scoring-rule commits made since the report's last history date.
+  scoring-rule commits made since the report's last history date. For each MPC
+  wallet counted as a multisig, check the evidence for all three conditions of
+  the template's MPC wallet rule.
 - Concrete monitoring addresses, getters, thresholds, and observable triggers.
 - Companion graph consistency with contracts, allocations, and mint authority;
   bridge-index completeness using the [bridge skill](../assessing-bridge-dependencies/SKILL.md).
