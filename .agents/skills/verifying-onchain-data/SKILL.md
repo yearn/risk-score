@@ -38,7 +38,8 @@ custody authority in Critical Permission Paths. For each MPC wallet, record the
 provider, the documented threshold, and the independent source tying the address
 to the provider, then apply the [MPC wallet rule](../../../reports/TEMPLATE.md).
 Check the threshold per wallet: a figure given for controller wallets does not
-cover custody wallets. Apply the Total centralization gate to demonstrated
+cover custody wallets. The quorum can't be confirmed onchain, so add the rule's
+validation notice to the report and mark missing proof `TODO`. Apply the Total centralization gate to demonstrated
 material loss paths.
 
 1. Read verified source for each privileged entrypoint and its access checks.

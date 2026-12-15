@@ -280,7 +280,13 @@ If ANY gate is triggered, the protocol automatically receives a score of **5** (
 2. The protocol documents a threshold of at least 3 signers for that wallet, or for a wallet class that clearly includes it.
 3. A source other than the protocol's own docs, such as an auditor's report, ties the address to that provider.
 
-If any condition is missing, treat the wallet as an EOA. Secure key storage (TEE, HSM) without a signer threshold does not qualify. Link the evidence for each condition, and state that the quorum is documented but not verifiable onchain. Give no credit for offchain policies: without a timelock or allowlist enforced onchain, score the path as having neither.
+If any condition is missing, treat the wallet as an EOA. Secure key storage (TEE, HSM) without a signer threshold does not qualify. Link the evidence for each condition. Give no credit for offchain policies: without a timelock or allowlist enforced onchain, score the path as having neither.
+
+**An MPC quorum can't be confirmed onchain, so it must be validated offchain.** Onchain, a 3-of-5 MPC wallet and a single-key wallet look the same. Whenever the rule counts a wallet as a multisig, add this notice to Critical Permission Paths and Key Risks:
+
+> **MPC quorum needs validation:** [wallet] is treated as [N-of-M] based on [source]. This can't be confirmed onchain. Validation: [evidence and date, or `TODO: ask the team for proof of the signing threshold and transaction policy`]. If the quorum is below 3 signers, the Total centralization gate applies.
+
+Acceptable validation is evidence of the threshold itself, such as an auditor's test of it or the provider's policy configuration shared by the team. Watching someone log in or sign a transaction proves access, not the threshold. Pending validation doesn't trigger the gate, but recheck it at every reassessment.
 
 **If ALL gates pass**, proceed to category scoring.
 

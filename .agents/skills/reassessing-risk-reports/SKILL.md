@@ -67,7 +67,8 @@ older rule is not "unchanged." In particular, check the weakest path from
 Critical Permission Paths and Weakest Link against the Total centralization
 gate and the Governance row. Custody EOAs holding deposits, and zero-delay
 fund-moving powers, count even when upgrades are timelocked. Recheck MPC wallets
-against the template's MPC wallet rule and read their current balances.
+against the template's MPC wallet rule, read their current balances, and
+follow up on any pending quorum validation.
 
 ## Editing
 

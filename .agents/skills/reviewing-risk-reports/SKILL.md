@@ -37,7 +37,8 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   including custody EOAs and zero-delay fund-moving powers, and against
   scoring-rule commits made since the report's last history date. For each MPC
   wallet counted as a multisig, check the evidence for all three conditions of
-  the template's MPC wallet rule.
+  the template's MPC wallet rule, and that the report carries its validation
+  notice.
 - Concrete monitoring addresses, getters, thresholds, and observable triggers.
 - Companion graph consistency with contracts, allocations, and mint authority;
   bridge-index completeness using the [bridge skill](../assessing-bridge-dependencies/SKILL.md).
