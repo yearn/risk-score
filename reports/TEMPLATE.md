@@ -86,7 +86,9 @@ paragraphs.
 
 ### Bug Bounty
 
-<!-- Optional. Omit when there is no program. -->
+<!-- Optional. If no program exists, omit this heading and add one line under
+Audits: "No bug bounty found (checked Immunefi, Cantina, HackerOne, Sherlock,
+Code4rena, bugbounty.fyi and the protocol's security page)." -->
 
 - Program link, platform and maximum payout. Search [bugbounty.fyi](https://bugbounty.fyi/) for self-hosted programs (e.g. `https://bugbounty.fyi/programs/<protocol>`) before reporting that none exists.
 - Whether the protocol has adopted [SEAL Safe Harbor](https://safeharbor.securityalliance.org/).
@@ -189,8 +191,12 @@ an oracle, set loss-causing parameters (slippage tolerance, swap or recipient
 allowlists, fees, strategy approvals), or acquire those powers must be called
 out here and in Key Risks. Custody wallets holding deposits count as holders.
 An MPC wallet counts as a multisig only under the
-[MPC wallet rule](README.md#mpc-wallet-rule); when it does, add the rule's
-validation notice here and in Key Risks.
+[MPC wallet rule](README.md#mpc-wallet-rule); when it does, put the rule's
+full validation notice here, once. In Key Risks add a one-line bullet that
+states the validation status and links here, e.g. "**Critical: unvalidated MPC
+quorum.** [Wallet] is treated as 3/5 [Provider] MPC but this can't be confirmed
+onchain; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link)."
+(or "validated [date]").
 
 Emergency roles may sit behind a lower threshold than admin roles, for example
 a 2/7 Safe or an EOA that can pause, shut down, or pull funds back into the
@@ -257,7 +263,7 @@ needs more context than the companion dependency graph provides.
 
 ### Key Strengths
 
-- **[Short label]:** [one line on what it means for depositors]. 3-5 bullets.
+- **[Short label].** [One line on what it means for depositors.] 3-5 bullets.
 
 ### Key Risks
 
@@ -318,7 +324,13 @@ needs more context than the companion dependency graph provides.
 | Operational Risk | X | 5% | X |
 | **Final Score** | | | **X.XX/5.0** |
 
-[Modifiers applied, if any.]
+<!--
+  Modifiers go in the table as a signed row above Final Score, with the Score
+  and Weight cells empty, e.g. "| Live >2y, no incidents | | | -0.50 |". Omit
+  the row when no modifier applies. Never describe modifiers only in prose
+  below the table: tests/report-scores.test.mjs checks the header against the
+  table and does not count them. Delete this comment.
+-->
 
 ### Risk Tier
 

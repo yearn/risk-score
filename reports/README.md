@@ -12,7 +12,7 @@ The risk framework provides a structured approach to evaluating the safety and r
 
 ```
 reports/
-├── TEMPLATE.md           # Risk assessment template (includes scoring rubrics)
+├── TEMPLATE.md           # Risk assessment template (rubric is in this README)
 ├── README.md             # This file
 ├── reassessment.json     # External dependencies eligible for scheduled reassessment
 ├── report/               # All risk assessments
@@ -139,7 +139,7 @@ An MPC wallet looks like an EOA onchain. Treat it as a multisig with its documen
 
 If any condition is missing, treat the wallet as an EOA. Secure key storage (TEE, HSM) without a signer threshold does not qualify. Link the evidence for each condition. Give no credit for offchain policies: without a timelock or allowlist enforced onchain, score the path as having neither.
 
-**An MPC quorum can't be confirmed onchain, so it must be validated offchain.** Onchain, a 3-of-5 MPC wallet and a single-key wallet look the same. Whenever the rule counts a wallet as a multisig, add this notice to Critical Permission Paths and Key Risks:
+**An MPC quorum can't be confirmed onchain, so it must be validated offchain.** Onchain, a 3-of-5 MPC wallet and a single-key wallet look the same. Whenever the rule counts a wallet as a multisig, add this notice once, to Critical Permission Paths. Key Risks gets a one-line bullet that states the validation status and links to the notice:
 
 > **MPC quorum needs validation:** [wallet] is treated as [N-of-M] based on [source]. This can't be confirmed onchain. Validation: [evidence and date, or `TODO: ask the team for proof of the signing threshold and transaction policy`]. If the quorum is below 3 signers, the Total centralization gate applies.
 
@@ -268,6 +268,7 @@ Final Score = sum of category score × weight, then any modifiers:
 - Protocol live >2 years with no incidents: **-0.5**
 - TVL maintained >$500M for >1 year: **-0.5**
 - Final score capped at 1.0 minimum and 5.0 maximum
+- Record each applied modifier as a signed row in the report's score table (see the template)
 
 #### Risk Tier
 
