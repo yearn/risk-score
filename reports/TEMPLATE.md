@@ -71,8 +71,7 @@ Writing rules. A reviewer will flag violations.
 
 Identify the assessed asset or protocol, relevant deployment, and intended use.
 Explain how it works and where any yield comes from when relevant to the risk.
-This section is shown at the top of the website report: keep it to a few short
-paragraphs.
+This section is shown at the top of the website report: 120 words or fewer.
 
 **Links:** [Docs](URL) · [App](URL) · [DefiLlama](URL)
 
@@ -137,12 +136,15 @@ Omit this section when the token has no privileged mint path.
 
 ## Liquidity Risk
 
-Everything about getting money out lives here. Use one sentence or one compact
-table to describe the exit path (redemption mechanics, queues, cooldowns, fees,
-DEX depth) and material constraints such as delays or removable LP
-liquidity. Date and link any figures used in the score, and distinguish
-executable depth from pool TVL. If executable depth is unverified, say so; the
-rubric scores unverified depth conservatively.
+Everything about getting money out lives here, in up to three one-line bullets:
+
+- **Normal exit:** [redemption path, time and cost]
+- **Under stress:** [queues, cooldowns, gates or pauses that could delay or block exits]
+- **Other way out:** [DEX or secondary market, and the discount it may take]
+
+Date and link any figures used in the score, and distinguish executable depth
+from pool TVL, or removable LP liquidity. If executable depth is unverified, say
+so; the rubric scores unverified depth conservatively.
 
 Do not size positions or caps here. Liquidity limits and caps depend on each
 integrator's risk appetite and on current onchain liquidity, so define them per
@@ -261,17 +263,19 @@ needs more context than the companion dependency graph provides.
 
 ## Risk Summary
 
-### Key Strengths
-
-- **[Short label].** [One line on what it means for depositors.] 3-5 bullets.
+<!-- Key Risks come first: the homepage card shows the start of this section. -->
 
 ### Key Risks
 
 - **Critical: [Short label].** [One line on the impact on depositors, e.g. "A
   single EOA can upgrade the vault with no timelock, exposing all deposits."]
-- **[Short label].** [One line.] 3-5 bullets, most severe first. Use the
+- **[Short label].** [One line.] Up to 5 bullets, most severe first. Use the
   **Critical:** prefix only for a risk that could lead to loss of funds or
   protocol failure.
+
+### Key Strengths
+
+- **[Short label].** [One line on what it means for depositors.] Up to 5 bullets.
 
 ---
 
@@ -286,10 +290,19 @@ needs more context than the companion dependency graph provides.
 
 ### Critical Risk Gates
 
-- [ ] **Unverified contract source**
-- [ ] **No audit**
-- [ ] **Unverifiable reserves**
-- [ ] **Total centralization**
+All gates pass.
+
+<!--
+  Gate definitions: reports/README.md#critical-risk-gates. When every gate
+  passes outright, keep the single line above. Otherwise replace it with one
+  bullet per gate that fails or passes only pending an unverified fact (an MPC
+  quorum awaiting validation, reserves partly offchain with attestation only,
+  audits that miss the deployed version):
+  - **Total centralization:** Fail. [Holder] can [action] with no delay.
+  - **Unverifiable reserves:** Pass, pending [attestation]. [What would flip it.]
+  No checkboxes and no "conditional" or "borderline" verdicts. A failed gate
+  sets Status: GATED.
+-->
 
 ### Category Scores
 

@@ -24,6 +24,12 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   emergency roles listed as permission-table rows, exit mechanics outside
   Liquidity Risk, and template tags or comments (`[If Applicable]`) left in
   headings. For each, propose the cut, not just the finding.
+- Template migration. A reassessed report must follow the current template
+  structure throughout, per the reassessment skill's
+  [Template migration](../reassessing-risk-reports/SKILL.md#template-migration)
+  step: gate checkboxes, Key Strengths before Key Risks, a separate Governance
+  section, or any dropped section is a finding. Older reports not yet
+  reassessed are noted for their next reassessment, not failed.
 - Unsupported, stale, contradictory, or inaccessible evidence; incorrect
   identifiers and missing `TODO` markers. Apply the report skill's
   [negative-claim checklist](../generating-risk-reports/SKILL.md#negative-claims-and-liquidity)

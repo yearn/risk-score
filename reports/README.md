@@ -113,12 +113,12 @@ score change caused only by a rubric change is noted in its Assessment History.
 
 If ANY gate is triggered, the protocol automatically receives a score of **5** (High Risk).
 
-- [ ] **Unverified contract source** - The assessed contract, or its implementation behind a proxy, is not source-verified on a public block explorer (bytecode cannot be independently reviewed)
-- [ ] **No audit** - Protocol has not been audited by reputable firms
-- [ ] **Unverifiable reserves** - Reserves cannot be verified onchain or through transparent attestation
-- [ ] **Total centralization** - An EOA, or a multisig with fewer than 3 signers, holds a path to material loss: it can move deposited collateral or the main asset (including as the custody wallet that holds it), mint unbacked tokens, or set loss-causing parameters such as oracles, slippage, allowlists, or fees, or it can grant itself that power. Count an MPC wallet as a multisig only if it meets the [MPC wallet rule](#mpc-wallet-rule). Pause-only EOAs are exempt. Use the weakest path identified in Critical Permission Paths and Weakest Link, including custody or operating permissions outside the upgrade path.
+- **Unverified contract source** - The assessed contract, or its implementation behind a proxy, is not source-verified on a public block explorer (bytecode cannot be independently reviewed)
+- **No audit** - Protocol has not been audited by reputable firms
+- **Unverifiable reserves** - Reserves cannot be verified onchain or through transparent attestation
+- **Total centralization** - An EOA, or a multisig with fewer than 3 signers, holds a path to material loss: it can move deposited collateral or the main asset (including as the custody wallet that holds it), mint unbacked tokens, or set loss-causing parameters such as oracles, slippage, allowlists, or fees, or it can grant itself that power. Count an MPC wallet as a multisig only if it meets the [MPC wallet rule](#mpc-wallet-rule). Pause-only EOAs are exempt. Use the weakest path identified in Critical Permission Paths and Weakest Link, including custody or operating permissions outside the upgrade path.
 
-**If ALL gates pass**, proceed to category scoring. In the report, keep the four gate checkboxes and mark each; do not copy these descriptions.
+**If ALL gates pass**, proceed to category scoring. In the report, write "All gates pass." or list only gates that fail or pass pending an unverified fact (see the template); do not copy these descriptions.
 
 > **A triggered gate is not the same as a realized loss.** A gate on an
 > otherwise-live protocol caps the score at 5.0 — set `Status: GATED` in the

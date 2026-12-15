@@ -1,6 +1,6 @@
 ---
 name: reassessing-risk-reports
-description: Focused procedure for refreshing existing risk reports by validating mutable onchain roles, proxy implementations, TVL, strategy allocations, and other current-state data without rewriting the full assessment.
+description: Focused procedure for refreshing existing risk reports by validating mutable onchain roles, proxy implementations, TVL, strategy allocations, and other current-state data, and migrating the report to the current template without re-deriving unchanged facts.
 ---
 
 # Reassessing risk reports
@@ -9,6 +9,7 @@ description: Focused procedure for refreshing existing risk reports by validatin
 
 - [Check current state](#check-current-state)
 - [Rubric changes](#rubric-changes)
+- [Template migration](#template-migration)
 - [Editing](#editing)
 - [Self-review](#self-review)
 
@@ -70,9 +71,34 @@ fund-moving powers, count even when upgrades are timelocked. Recheck MPC wallets
 against the [MPC wallet rule](../../../reports/README.md#mpc-wallet-rule), read
 their current balances, and follow up on any pending quorum validation.
 
+## Template migration
+
+On every reassessment, bring the whole report to the current
+[template](../../../reports/TEMPLATE.md) structure and writing rules, not only
+the sections whose facts changed. This is a format migration: do not
+re-research or re-score facts that did not change, except where
+[Rubric changes](#rubric-changes) requires a rescore.
+
+- Remove sections the template dropped: Reassessment Triggers (move a
+  still-useful getter and threshold into the Monitoring table), Contract
+  Addresses and architecture appendices the dependency graph covers, copied
+  rubric, scoring-guideline and tier tables, and a separate Critical Risks list
+  (fold it into Key Risks with a **Critical:** prefix).
+- Fold a separate Governance section into Critical Permission Paths with the
+  weakest link first, and move emergency-only roles out of its table into one line.
+- Convert gates to the template's format: "All gates pass." or only gates that
+  fail or pass pending an unverified fact. No checkboxes.
+- Put Key Risks before Key Strengths, collapse the Overview links into one
+  line, and rewrite Liquidity Risk as the template's exit bullets.
+- Strip `[If Applicable]` / `[If Any]` tags and template comments from headings
+  and text; use named links instead of raw hex; round figures as the writing
+  rules require; cut repeated facts.
+
+Say in the PR Summary that the report was migrated.
+
 ## Editing
 
-- Preserve structure and update affected sections in place. Describe current facts
+- Update facts in place within the current template structure. Describe current facts
   without change narration or a changelog. The header carries only the snapshot
   date (`- **Snapshot:** December 13, 2026`); block numbers, hashes and other
   provenance go in the PR. Shorten an existing long Snapshot line the same way.
@@ -83,16 +109,6 @@ their current balances, and follow up on any pending quorum validation.
 - Claims with "every", "only", "all", or "none" need a check on each item, such
   as each target's admin delay or each role's holders. Otherwise name the items
   you checked.
-- Shrink as you go, following the template's writing rules: in each section you
-  touch, cut repeated facts and over-precise figures. Delete copied rubric,
-  scoring-guideline and tier tables, and any Reassessment Triggers section;
-  move a still-useful trigger's getter and threshold into the Monitoring table.
-  Drop a Contract Addresses section or architecture appendix once the
-  dependency graph covers those contracts. Fold Critical Risks into Key Risks
-  with a **Critical:** prefix, and collapse the Overview links into one line.
-  Fold a separate Governance section into Critical Permission Paths with the
-  weakest link first, move emergency-only roles out of its table into one line,
-  and strip `[If Applicable]` / `[If Any]` tags from headings.
 - Keep the original assessment date and one latest update date:
   `- **Assessment Date:** May 27, 2026 (Updated: June 17, 2026)`.
   Never overwrite the original date or stack update dates; the site reads both.

@@ -22,6 +22,26 @@ marked.use({
   },
 });
 
+// Ids the report page already uses; a heading that slugs to one gets a suffix.
+const RESERVED_IDS = new Set(["score-details", "chart-tooltip", "theme-toggle"]);
+
+/** GitHub-style heading anchor, so in-report links like #key-risks resolve on the site. */
+export function headingId(text: string): string {
+  const id = text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N} _-]/gu, "")
+    .replace(/ /g, "-");
+  return RESERVED_IDS.has(id) ? `${id}-section` : id;
+}
+
+marked.use({
+  renderer: {
+    heading({ tokens, depth, text }) {
+      return `<h${depth} id="${headingId(text)}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
+    },
+  },
+});
+
 /**
  * "terminal" — a realized event (exploit or wind-down) supersedes a
  * forward-looking risk score. These reports are Not Rated (finalScore = null)

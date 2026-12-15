@@ -6,7 +6,8 @@
 
 ## Summary
 
-<!-- Assessed subject, intended Yearn use, and what this PR changes. -->
+<!-- Assessed subject, intended Yearn use, and what this PR changes. For a
+     reassessment, say whether the report was migrated to the current template. -->
 
 ## Score
 
