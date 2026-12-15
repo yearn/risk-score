@@ -59,9 +59,21 @@ Assessment Date format:
 -->
 
 
+<!--
+  State the assessed subject and intended use up front. Use the prompts to guide
+  research and publish the findings that explain a material risk, support a score,
+  or tell a reader what to monitor. Omit inapplicable optional sections.
+
+  Link material claims to their evidence. Give each finding one detailed home
+  and summarize it briefly where needed. Write material qualifications as
+  sentences or table entries. Cut parenthetical asides that repeat information
+  or add detail the reader does not need.
+-->
+
 ## Overview + Links
 
-Explain what the protocol does, its usage, and yield sources.
+Identify the assessed asset or protocol, relevant deployment, and intended use.
+Explain how it works and where any yield comes from when relevant to the risk.
 
 **Links:**
 
@@ -86,7 +98,10 @@ Explain what the protocol does, its usage, and yield sources.
 
 - How long has the protocol been in production?
 - Past security incidents or exploits? How were they handled?
-- TVL history, stability, and volatility patterns
+- Scale, stability, and volatility of the assessed subject. For collateral
+  assessments, use the asset's operating history and explain the scale measure
+  used in the score. Include a downstream market's track record where it
+  materially informs collateral risk.
 - Any concentration risk from large depositors?
 - Any historical peg deviations or depegging events?
 
@@ -144,20 +159,22 @@ See `reports/report/mezo-musd.md` for a worked example.
 
 ## Liquidity Risk
 
-- What is the exit liquidity for the token?
-- onchain liquidity depth across DEXes
-- Slippage analysis for different redemption sizes
-- Redemption mechanism: Direct (1:1 with collateral) vs market-based?
-- Are there withdrawal queues or delays? If so, how do they work? (ordering, processing, yield during queue)
-- Historical liquidity during market stress periods
-- Can large holders exit without significant price impact?
+Use one sentence or one compact table to describe the exit mechanism, observed
+depth when available, and material constraints such as delays or removable LP
+liquidity. Date and link any figures used in the score. Use results from the
+liquidity repository when available and distinguish executable depth from pool TVL.
+
+The liquidity and cap repository handles market position sizing and recurring
+checks. Include detailed swap routes or stress simulations only when explicitly
+requested.
 
 ## Centralization & Control Risks
 
 ### Governance
 
 - Are the contracts upgradable? Define the owner, multisig, or timelock.
-- Multisig threshold (N/M)? Timelock delay? Don't validate onchain multisig signers, just check docs.
+- Verify the effective multisig threshold, delays, and any relevant bypasses
+  using the onchain verification procedure below.
 - Are there privileged roles capable of causing serious harm to token holders?
 - Can governance pause, freeze, or seize user funds?
 
@@ -202,7 +219,10 @@ become a critical risk solely because an EOA holds it.
 
 - What external protocols does this depend on?
 - How critical are these dependencies? Would failure break core functionality?
-- What oracle systems are used? Multiple sources or single point of failure? Is the oracle upgradeable?
+- Identify any material oracle dependency and explain controls or failure modes
+  such as a replaceable feed, staleness checks, or fallback pricing. For
+  Chainlink, lead with the published market-risk tier when available and link
+  the page for the exact feed and chain.
 - Are there fallback mechanisms if dependencies fail?
 - Cross-chain or centralized infrastructure dependencies?
 
@@ -225,20 +245,10 @@ List key contracts and events to monitor. At minimum, cover governance changes a
 - Try to define threshold values.
 - Recommended monitoring frequency, hourly, daily, weekly, etc.
 
-## Appendix: Contract Architecture
+## Appendix: Contract Architecture `[If Applicable]`
 
-Include an ASCII or text-based diagram showing the contract dependency graph. Group contracts by layer:
-
-1. **Vault / Token Layer** — the assessed token contract, strategies, proxy admins
-2. **Protocol Layer** — core protocol contracts (factories, kernels, markets, tranching)
-3. **Underlying Layer** — external protocols, yield sources, oracles
-4. **Governance** — multisigs, timelocks, access managers
-
-Show the data/fund flow between layers. Note key admin powers and trust boundaries. This diagram should be created during the pre-assessment architecture mapping phase (see `skill.md`).
-
-```
-[Replace with actual architecture diagram]
-```
+Use a short diagram here when it explains a material fund or control path that
+needs more context than the companion dependency graph provides.
 
 ---
 

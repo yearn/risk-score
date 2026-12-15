@@ -10,6 +10,11 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
 
 ## Check
 
+- Scope and evidence. Check each material claim against the intended use and
+  each score against its cited evidence. Flag substantive repetition and
+  details outside the assessed scope. When evidence moves out of the report,
+  flag any retained figure that lacks a link to the source. Prefer the shortest
+  correction that makes the claim verifiable.
 - Unsupported, stale, contradictory, or inaccessible evidence; incorrect
   identifiers and missing `TODO` markers. Apply the report skill's
   [negative-claim checklist](../generating-risk-reports/SKILL.md#negative-claims-and-liquidity)
@@ -30,12 +35,14 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   control, price manipulation, and repeated-call losses. If an existing
   report lacks the Critical Permission Paths and Weakest Link section, note it
   for the next reassessment rather than failing the review.
-- Required sections, critical gates, exception status, category scores, weighted
+- Applicable sections, critical gates, exception status, category scores, weighted
   total, and tier against the [template](../../../reports/TEMPLATE.md) and
-  [scoring framework](../../../reports/README.md).
+  [scoring framework](../../../reports/README.md). Check that the header,
+  calculation, assessment history, and PR summary agree.
 - Concrete monitoring addresses, getters, thresholds, and observable triggers.
-- Companion graph consistency with contracts, allocations, and mint authority;
-  bridge-index completeness using the [bridge skill](../assessing-bridge-dependencies/SKILL.md).
+- Companion graph consistency with contracts, allocations, mint authority and
+  material dependency facts such as a Chainlink feed's published tier. Check
+  bridge-index coverage using the [bridge skill](../assessing-bridge-dependencies/SKILL.md).
 
 ## Output
 

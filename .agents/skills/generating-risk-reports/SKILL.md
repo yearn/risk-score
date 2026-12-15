@@ -7,6 +7,7 @@ description: Procedure for producing a new or substantially updated Yearn risk a
 
 ## Contents
 
+- [Scope](#scope)
 - [Investigation](#investigation)
 - [Negative claims and liquidity](#negative-claims-and-liquidity)
 - [Tools and completion](#tools-and-completion)
@@ -16,12 +17,27 @@ Follow [AGENTS.md](../../../AGENTS.md). The [scoring framework](../../../reports
 [template](../../../reports/TEMPLATE.md) define the output and scoring rules.
 Create `reports/report/<slug>.md`.
 
+## Scope
+
+Use the request's intended use, deployment and scope limits to identify what the
+report scores. Infer scope from the issue and linked materials when clear. If
+scope limits are absent, apply the template to the stated use. Ask one focused
+question when unresolved ambiguity would materially change the assessment.
+Continue verification of facts that apply to either scope while awaiting an
+answer. Resolve research questions from sources and onchain reads.
+
+For collateral assessments, follow the asset's control and loss paths through
+the relevant market dependencies. Keep position sizing, borrower scenarios,
+and market monitoring in the liquidity and cap repository. Summarize liquidity
+in the report as specified in the [template](../../../reports/TEMPLATE.md#liquidity-risk).
+Run detailed swap or liquidation simulations only when explicitly requested.
+
 ## Investigation
 
 1. **Map architecture before scoring.** Read the protocol repository and docs,
    inspect verified source/ABIs for contracts in the address table, and follow
-   references through factories, strategies, markets, and governance. Draw the
-   contract architecture appendix and trace deposits to the final yield source.
+   references through factories, strategies, markets, and governance. Map the
+   contract architecture and trace deposits to the final yield source.
 2. **Reconcile supply and backing.** Locate collateral across all known protocol
    contracts, including migrated deployments. Normalize decimals and value both
    liabilities and collateral in the same units; use share conversion where
@@ -70,9 +86,9 @@ Before claiming no secondary market or exit exists:
 - Inspect material token holders for pools or vaults missed by venue searches.
   If reconstructing holders from `Transfer` events, scan the full history and
   confirm current balances.
-- Quote executable exits at several sizes (`get_dy`, `quoteExactInputSingle`);
-  pool TVL alone is not depth. Check LP concentration separately: available
-  liquidity may be controlled by protocol insiders and removable.
+- Use executable quotes or fills as evidence of depth. Check whether a small
+  group of LPs can withdraw a material share of the available depth. Pool TVL
+  measures reserves. If executable depth is unverified, state the gap.
 
 ## Tools and completion
 
@@ -81,6 +97,10 @@ Read [source-fetching recipes](references/fetching-sources.md) only when a linke
 Google Doc, Notion page, or GitBook page cannot be retrieved normally.
 
 Create or update the [dependency graph](../generating-dependency-graphs/SKILL.md).
+
+Before publishing, apply the template's editorial guidance. Check that the report
+states the material loss paths, links the evidence used to score them, and keeps
+monitoring actionable. Trim repeated facts and investigation detail.
 
 Check [scheduled reassessment eligibility](../../../reports/README.md#scheduled-reassessment).
 Yearn asset reports named `yearn-*.md` are included automatically. For an external
