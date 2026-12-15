@@ -56,6 +56,13 @@ Before claiming a function or deployment does not exist, check repository code,
 known ABIs, protocol docs, factories/deployers, and creation events. An incomplete
 search supports “unverified,” not “doesn't exist.”
 
+Before claiming no bug bounty exists, check the major platforms (Immunefi,
+Cantina, HackerOne, Sherlock, Code4rena), the protocol's own `/bug-bounty` or
+`/security` page, and [bugbounty.fyi](https://bugbounty.fyi/), which also indexes
+self-hosted programs (e.g. <https://bugbounty.fyi/programs/venice>). Treat the
+protocol's own policy as authoritative for scope and rewards; record whether the
+assessed contracts are in scope.
+
 Before claiming no secondary market or exit exists:
 
 - Check Uniswap V3 fee tiers (100 / 500 / 3000 / 10000), V2, Curve StableSwap-NG

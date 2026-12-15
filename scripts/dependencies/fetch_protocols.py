@@ -88,6 +88,8 @@ PROTOCOL_TOKENS: dict[str, str] = {
     "USCC": "Superstate",
     "STRC": "Strategy Inc.",
     "USDY": "Ondo",
+    # Delta-neutral synthetic dollars
+    "USDM": "Monetrix",
     # Wrapped BTC
     "LBTC": "Lombard",
     "tBTC": "Threshold",
@@ -856,6 +858,41 @@ def ondo_usdy_data() -> dict:
     }
 
 
+def flare_fxrp_data() -> dict:
+    """Ethereum FXRP dependency data from the lending collateral assessment."""
+    return {
+        "name": "Flare (FXRP)",
+        "chain": "ethereum",
+        "type": "bridged_token",
+        "address": "0xCE6170EA245dC8D1f275A710a062b70f125F0110",
+        "report": "reports/report/flare-fxrp.md",
+        "collateral": [{"asset": "XRP"}],
+        "infrastructure": ["Flare FAssets", "Flare Data Connector", "LayerZero"],
+    }
+
+
+def monetrix_usdm_data() -> dict:
+    """Monetrix (USDM) dependency data from risk assessment report (Nov 2026).
+
+    USDM is minted 1:1 against native USDC on HyperEVM. Most backing sits on
+    HyperCore as HYPE and BTC spot hedged with perp shorts, partly financed
+    with borrowed USDC.
+    """
+    return {
+        "name": "Monetrix (USDM)",
+        "chain": "hyperevm",
+        "type": "stablecoin",
+        "address": "0xE2d2959f89B6389DeB624bF076Fe7D9E5401f377",
+        "report": "reports/report/monetrix-usdm.md",
+        "collateral": [
+            {"asset": "USDC", "address": "0xb88339CB7199b77E23DB6E890353E22632Ba630f"},
+            {"asset": "HYPE"},
+            {"asset": "BTC"},
+        ],
+        "infrastructure": ["Hyperliquid", "Circle CoreDepositWallet"],
+    }
+
+
 def yearn_ysybold_data() -> dict:
     """Yearn ysyBOLD dependency data from risk assessment report (Dec 2026).
 
@@ -896,6 +933,43 @@ def saturn_data() -> dict:
             {"asset": "$M", "address": "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"},
         ],
         "infrastructure": ["Chainlink", "Fireblocks"],
+    }
+
+
+def alchemix_mixusdc_data() -> dict:
+    """Alchemix mixUSDC (MYT) dependency data from risk assessment report (Nov 2026)."""
+    return {
+        "name": "Alchemix mixUSDC (MYT)",
+        "chain": "ethereum",
+        "type": "yield_vault",
+        "address": "0x9B44efCa3e2a707B63Dc00CE79d646E5E5D24bA5",
+        "report": "reports/report/alchemix-mixusdc.md",
+        "collateral": [
+            {"asset": "USDC", "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"},
+        ],
+        "yield_sources": [
+            {
+                "protocol": "infinifi",
+                "assets": ["USDC"],
+                "label": "InfiniFi siUSD (40.4%)",
+            },
+            {
+                "protocol": "yearn",
+                "assets": ["USDC"],
+                "label": "Yearn yvUSD (39.9%, liquidity adapter)",
+            },
+            {
+                "protocol": "fluid_lending",
+                "assets": ["USDC"],
+                "label": "Fluid Lite USD vault (19.7%)",
+            },
+        ],
+        "infrastructure": [
+            "Morpho Vault V2",
+            "Chainlink CCIP",
+            "Circle CCTP",
+            "LayerZero",
+        ],
     }
 
 
@@ -970,6 +1044,7 @@ def main():
     data["protocols"]["three_jane_usd3"] = three_jane_usd3_data()
     data["protocols"]["aave_sgho"] = aave_sgho_data()
     data["protocols"]["across_protocol"] = across_protocol_data()
+    data["protocols"]["alchemix_mixusdc"] = alchemix_mixusdc_data()
     data["protocols"]["apyx_apxusd"] = apyx_apxusd_data()
     data["protocols"]["cap_stcusd"] = cap_stcusd_data()
     data["protocols"]["gauntlet"] = gauntlet_gusda_data()
@@ -983,6 +1058,8 @@ def main():
     data["protocols"]["superstate_ustb"] = superstate_ustb_data()
     data["protocols"]["saturn"] = saturn_data()
     data["protocols"]["ondo_usdy"] = ondo_usdy_data()
+    data["protocols"]["monetrix_usdm"] = monetrix_usdm_data()
+    data["protocols"]["flare_fxrp"] = flare_fxrp_data()
     data["protocols"]["yearn_ysybold"] = yearn_ysybold_data()
 
     # Write YAML

@@ -606,7 +606,7 @@ Governance: ySafe 6/9 ──propose/execute──▶ Timelock (7d) ──ADD_STR
 
 **Score: 1.5/5.**
 
-- **Withdrawal to BOLD (score 1):** instant and 1:1. The staker's full yBOLD position redeemed to BOLD at par in the zero-loss snapshot simulation.
+- **Withdrawal to BOLD (score 1 at the snapshot):** the staker's full yBOLD position was redeemable to BOLD at par in the December 1 zero-loss simulation.
 - **Conversion to USD (score 1 at the snapshot):** the best split across Curve, Uniswap v4 and Uniswap v3 absorbed the full 7.5M position, and up to 11M BOLD, at or above par. That meets the ">$10M, <0.5%" tier.
 - **+0.5 for depth that did not hold under stress:** on November 19 the same method lost 1.01% at 6M and ~10% at 7.4M, because the pools ran out of USDC. Redeeming the full position through Liquity costs a ~29% fee and pays out ETH collateral.
 - **Other factors:** liquidation collateral can delay recovery of BOLD, and the withdrawal queue depends on available strategy liquidity.
@@ -653,4 +653,4 @@ No optional modifiers apply: under 2 years live and under $500M TVL.
 
 | Date | Score | Notes |
 | --- | --- | --- |
-| December 1, 2026 | 2.30 | Initial assessment at block 26,532,218. The score reflects immediate principal write-off, role-handoff and withdrawal-queue powers, and Brain's fee authority. Liquidity is 1.5: BOLD redemption is instant, and BOLD → USDC depth exceeded $10M at par on December 1 but fell to ~$6M within 1% on November 19. Includes the November 23, 2026 payment of 131,316 BOLD to the sBOLD recovery address. |
+| December 1, 2026 | 2.30 | Initial assessment at block 26,532,218. The score reflects immediate principal write-off, role-handoff and withdrawal-queue powers, and Brain's fee authority. The liquidity score of 1.5 reflects par BOLD redemption at the December 1 snapshot and BOLD → USDC depth above $10M at par on December 1, compared with about $6M within 1% on November 19. Includes the November 23, 2026 payment of 131,316 BOLD to the sBOLD recovery address. |
