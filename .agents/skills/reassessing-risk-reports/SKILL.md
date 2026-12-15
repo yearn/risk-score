@@ -94,11 +94,10 @@ fund-moving powers, count even when upgrades are timelocked.
 
 ## Self-review
 
-Before opening the PR, run the [review skill](../reviewing-risk-reports/SKILL.md)
-on the finished report, graph, and bridge changes in a fresh-context subagent.
-Give it only the slug, the snapshot block, and the files; do not give it your
-reasoning. Fix each confirmed finding, or record why it does not apply in the PR
-summary, and rerun validation.
+Before opening the PR, apply the [review skill](../reviewing-risk-reports/SKILL.md)
+in a separate review pass over the finished report, graph, and bridge changes.
+Give a separate reviewer the slug, snapshot block, and files when one is available.
+Fix each confirmed finding or explain its disposition in the PR summary. Rerun validation.
 
 In the task/PR summary, give the snapshot date, changed facts, graph status,
 unchanged critical controls, score changes, self-review outcome, and remaining

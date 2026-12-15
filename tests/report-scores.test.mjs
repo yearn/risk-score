@@ -19,28 +19,46 @@ const num = (s) => parseFloat(String(s).replace(/[*\s]/g, "").replace(/[−–]/
 const floor2 = (x) => Math.floor(Math.round(x * 1e6) / 1e4) / 100;
 const clamp = (x) => Math.min(5, Math.max(1, x));
 
+const CATEGORY_WEIGHTS = new Map([
+  ["Audits & Historical", 20],
+  ["Centralization & Control", 30],
+  ["Funds Management", 30],
+  ["Liquidity Risk", 15],
+  ["Operational Risk", 5],
+]);
+
 /** Weighted category sum plus signed modifier rows from the score table. */
-export function scoreTable(content) {
+function scoreTable(content) {
   const table = content.match(
     /\| Category \| Score \| Weight \| Weighted \|[\s\S]*?(?=\n\n|\n[^|])/,
   );
   if (!table) return null;
   let base = 0;
   let modifiers = 0;
-  let categories = 0;
+  const seen = new Set();
   for (const row of table[0].split("\n").slice(2)) {
-    const cells = row.split("|").slice(1, -1).map((c) => c.trim());
+    const cells = row.split("|").slice(1, -1).map((cell) => cell.trim());
     if (cells.length < 4) continue;
     const [label, score, weight, weighted] = cells;
     if (/final|subtotal|raw score|weighted score|category-weighted/i.test(label)) continue;
-    if (score && /%/.test(weight)) {
-      base += num(score) * (num(weight.replace("%", "")) / 100);
-      categories += 1;
+    const category = label.replace(/\*/g, "").trim().replace(/ Track Record$/, "");
+    const expectedWeight = CATEGORY_WEIGHTS.get(category);
+    if (expectedWeight !== undefined) {
+      const decimalScore = score.replace(/\*/g, "").replace(/…$/, "");
+      const numericScore = Number(decimalScore);
+      assert.match(decimalScore, /^\d+(?:\.\d+)?$/, `Invalid score for ${category}`);
+      assert.ok(numericScore >= 1 && numericScore <= 5, `Score outside 1–5 for ${category}`);
+      assert.equal(weight.replace(/\*/g, ""), `${expectedWeight}%`, `Wrong weight for ${category}`);
+      assert.ok(!seen.has(category), `Duplicate category: ${category}`);
+      seen.add(category);
+      base += numericScore * (expectedWeight / 100);
+    } else if (score && weight.includes("%")) {
+      assert.fail(`Unknown weighted category: ${category}`);
     } else if (!score && !weight && /^\**\s*[+\-−–]\s*\d/.test(weighted)) {
       modifiers += num(weighted.match(/[+\-−–]\s*[\d.]+/)[0]);
     }
   }
-  return { base, modifiers, categories };
+  return { base, modifiers, categories: seen.size };
 }
 
 /** Header values the template's round-down rule allows for a weighted total. */
@@ -102,4 +120,15 @@ test("round-down rule: 3.425 records as 3.42, not 3.43", () => {
   const [lo, hi] = allowedRange(3.425);
   assert.ok(3.42 >= lo && 3.42 <= hi);
   assert.ok(!(3.43 >= lo && 3.43 <= hi));
+});
+
+test("a report cannot substitute its own category weights", () => {
+  const table = [
+    "| Category | Score | Weight | Weighted |",
+    "|----------|-------|--------|----------|",
+    "| Liquidity Risk | 3.0 | 30% | 0.90 |",
+    "",
+    "",
+  ].join("\n");
+  assert.throws(() => scoreTable(table), /Wrong weight for Liquidity Risk/);
 });

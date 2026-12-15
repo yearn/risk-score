@@ -272,7 +272,7 @@ If ANY gate is triggered, the protocol automatically receives a score of **5** (
 - [ ] **Unverified contract source** - The assessed contract, or its implementation behind a proxy, is not source-verified on a public block explorer (bytecode cannot be independently reviewed)
 - [ ] **No audit** - Protocol has not been audited by reputable firms
 - [ ] **Unverifiable reserves** - Reserves cannot be verified onchain or through transparent attestation
-- [ ] **Total centralization** - An EOA, or a multisig with fewer than 3 signers, holds a path to material loss: it can move deposited collateral or the main asset (including as the custody wallet that holds it), mint unbacked tokens, or set loss-causing parameters such as oracles, slippage, allowlists, or fees, or it can grant itself that power. An offchain MPC or TEE quorum that cannot be verified onchain counts as an EOA. A pause-only EOA does not trigger this gate. Apply it to the weakest path in Critical Permission Paths and Weakest Link, not only to the upgrade or admin root.
+- [ ] **Total centralization** - An EOA, or a multisig with fewer than 3 signers, holds a path to material loss: it can move deposited collateral or the main asset (including as the custody wallet that holds it), mint unbacked tokens, or set loss-causing parameters such as oracles, slippage, allowlists, or fees, or it can grant itself that power. Document the demonstrated custody authority and any independently verified quorum. Mark unsupported MPC or TEE claims as unverified. Pause-only EOAs are exempt. Use the weakest path identified in Critical Permission Paths and Weakest Link, including custody or operating permissions outside the upgrade path.
 
 **If ALL gates pass**, proceed to category scoring.
 
