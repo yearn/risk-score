@@ -1,0 +1,99 @@
+slug: drakewell-usddw
+title: Drakewell USDdw Dependencies
+chain: ethereum
+
+categories:
+  - id: vault
+    label: Tokens
+  - id: strategy
+    label: Loan
+  - id: governance
+    label: Governance
+  - id: infra
+    label: Protocol contracts
+  - id: dependency
+    label: External dependencies
+
+nodes:
+  - id: usddw
+    label: USDdw (JUSD shares)
+    category: vault
+    address: '0x2B5895b716311A1eaC8f93fB88C56aF9eC8C1A69'
+    note: AccountableAsyncRedeemVault. Onchain symbol is still JUSD. Share-price NAV was $19,787,615 at block 26,636,588. Deposits are permissionless.
+  - id: strategy
+    label: Open-term loan
+    category: strategy
+    address: '0x4c376DF2f5182F5373502ccAB12700c479d8A128'
+    note: UUPS proxy to AccountableOpenTerm 0x616ecA2310Eb1A0bD620aFBf916314F3702dd3B6. No upgrade after the May 25, 2026 creation. borrow() sends vault USDC to the borrower. Share price accrues at 12.5% until default.
+  - id: manager
+    label: Investment manager (EOA)
+    category: governance
+    address: '0x2aa53F1b5b1aEb17b908842858725F95c190d2a3'
+    note: Sole upgrade authority while securityAdminEnabled is false. Also pauses, sets terms, starts or cancels default, and can set the performance fee up to 50%.
+  - id: borrower
+    label: Borrower (EOA)
+    category: governance
+    address: '0xb1D98a5578E5d9e972e5EFE618682Eb4CF161789'
+    note: Can pull USDC above the $100.31 reserved for claims. USDC balance at the snapshot was $0.02. Repayment is only this address.
+  - id: safe
+    label: Accountable Safe (2-of-3)
+    category: governance
+    address: '0x4B07AaA370189E5603DF56C84f59c5A59181BFB1'
+    note: Owns the fee manager and is the registry security admin, operations admin, and treasury. Both admin flags are off on this loan, so the Safe cannot block an upgrade or pause the vault.
+  - id: feemanager
+    label: Fee manager
+    category: infra
+    address: '0x25cf00Fce3368b7145A5CCc2989233DFdCDE9C24'
+    note: Live performance fee is 3% of interest, paid in shares to the Safe. Management fee is 0. Caps are 50% performance and 10% management.
+  - id: globals
+    label: Global registry
+    category: infra
+    address: '0xA330BEF5d7E1B5c059d24cF0251eF41556312470'
+    note: Holds the security-admin and operations-admin addresses. This strategy does not consult them while the two flags are false.
+  - id: usdc
+    label: USDC
+    category: dependency
+    address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+    note: Deposit asset. $92,752.90 sat in the vault. The other $19.70 million of the claim is the marked loan.
+
+edges:
+  - from: usddw
+    to: strategy
+    kind: allocates-to
+    label: 99.5% loan, 0.5% USDC
+  - from: strategy
+    to: borrower
+    kind: deposits-into
+    label: borrow() releases USDC
+  - from: usdc
+    to: usddw
+    kind: routes-through
+    label: Permissionless deposit
+  - from: strategy
+    to: usddw
+    kind: mints
+    label: mintShares (performance fee)
+  - from: manager
+    to: strategy
+    kind: controls
+    label: investmentManager, including UUPS upgrade
+  - from: borrower
+    to: strategy
+    kind: holds-role
+    label: borrower
+  - from: safe
+    to: feemanager
+    kind: controls
+    label: owner, setFeeStructure
+  - from: manager
+    to: feemanager
+    kind: holds-role
+    label: setPerformanceFee up to 50%
+  - from: strategy
+    to: safe
+    kind: routes-fees-to
+    label: 3% performance fee, manager split 0
+  - from: safe
+    to: globals
+    kind: controls
+    label: security admin, operations admin, treasury
