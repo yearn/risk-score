@@ -97,7 +97,8 @@ Governance is scored on the weakest permission path to a material loss: a loss
 of the collateral or main asset users deposited. An EOA may hold a pause-only
 role without triggering the critical gate; an EOA that can move deposits or set
 loss-causing parameters such as slippage, allowlists, oracles, or fees triggers
-it. Rubric changes apply to an existing report at its next reassessment, and a
+it. An MPC wallet counts as a multisig only when it meets the MPC wallet rule in
+[TEMPLATE.md](TEMPLATE.md); otherwise it counts as an EOA. Rubric changes apply to an existing report at its next reassessment, and a
 score change caused only by a rubric change is noted in its Assessment History.
 
 ### Key Principles

@@ -910,6 +910,34 @@ def monetrix_usdm_data() -> dict:
     }
 
 
+def yearn_ysybold_data() -> dict:
+    """Yearn ysyBOLD dependency data from risk assessment report (Dec 2026).
+
+    ysyBOLD stakes yBOLD, a Yearn V3 vault that deposits BOLD into the three
+    Liquity V2 Stability Pools. Liquidation collateral is sold for BOLD through
+    per-strategy auctions priced off Liquity's Chainlink-based feeds and settled
+    through CoW Protocol.
+    """
+    return {
+        "name": "Yearn (ysyBOLD)",
+        "chain": "ethereum",
+        "type": "yield_vault",
+        "address": "0x23346B04a7f55b8760E5860AA5A77383D63491cD",
+        "report": "reports/report/yearn-ysybold.md",
+        "collateral": [
+            {"asset": "BOLD", "address": "0x6440f144b7e50D6a8439336510312d2F54beB01D"},
+        ],
+        "yield_sources": [
+            {
+                "protocol": "liquity_v2",
+                "assets": ["BOLD"],
+                "label": "Liquity V2 Stability Pools (WETH / wstETH / rETH)",
+            },
+        ],
+        "infrastructure": ["Chainlink", "CoW Protocol"],
+    }
+
+
 def tangent_susg_data() -> dict:
     """Tangent (sUSG) dependency data from risk assessment report (Nov 2026).
 
@@ -1084,6 +1112,7 @@ def main():
     data["protocols"]["monetrix_usdm"] = monetrix_usdm_data()
     data["protocols"]["flare_fxrp"] = flare_fxrp_data()
     data["protocols"]["venice_vvv"] = venice_vvv_data()
+    data["protocols"]["yearn_ysybold"] = yearn_ysybold_data()
     data["protocols"]["tangent_susg"] = tangent_susg_data()
 
     # Write YAML
