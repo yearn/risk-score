@@ -33,9 +33,10 @@ exits but cannot cause a material loss; record them and accept EOA holders.
 
 Custody wallets are part of this inventory. Any address that holds deposited
 collateral or reserves can move it, so list each reserve-holding EOA, MPC, or
-Safe wallet with its balance and onchain safeguards. Do not leave it only in
-Collateralization. An offchain quorum (MPC, TEE, custodian policy) that cannot
-be verified onchain counts as an EOA.
+Safe wallet with its balance and onchain safeguards. Record the demonstrated
+custody authority in Critical Permission Paths. Identify any independently
+verified quorum and flag unsupported MPC or TEE claims as unverified. Apply
+the Total centralization gate to demonstrated material loss paths.
 
 1. Read verified source for each privileged entrypoint and its access checks.
    Map direct transfers or withdrawals, unbacked minting, strategy or collateral
