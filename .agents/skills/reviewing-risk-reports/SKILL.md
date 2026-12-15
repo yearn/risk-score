@@ -44,7 +44,13 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
 - Applicable sections, critical gates, exception status, category scores, weighted
   total, and tier against the [template](../../../reports/TEMPLATE.md) and
   [scoring framework](../../../reports/README.md). Check that the header,
-  calculation, assessment history, and PR summary agree.
+  calculation, assessment history, and PR summary agree. Check the Total
+  centralization gate and the Governance row against the weakest path,
+  including custody EOAs and zero-delay fund-moving powers, and against
+  scoring-rule commits made since the report's last history date. For each MPC
+  wallet counted as a multisig, check the evidence for all three conditions of
+  the [MPC wallet rule](../../../reports/README.md#mpc-wallet-rule), and that
+  the report carries its validation notice.
 - One monitoring table with concrete addresses, getters, thresholds and frequency.
 - Oracle dependencies: for Chainlink feeds, the published market-risk tier for
   the exact feed and chain.

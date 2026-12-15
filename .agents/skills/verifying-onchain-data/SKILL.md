@@ -35,6 +35,17 @@ The same applies to emergency roles held by an EOA or low-threshold Safe (e.g.
 vault or protocol; confirm they cannot upgrade, grant roles, send funds to an
 arbitrary address, or set loss-causing parameters.
 
+Custody wallets are part of this inventory. Any address that holds deposited
+collateral or reserves can move it, so list each reserve-holding EOA, MPC, or
+Safe wallet with its balance and onchain safeguards. Record the demonstrated
+custody authority in Critical Permission Paths. For each MPC wallet, record the
+provider, the documented threshold, and the independent source tying the address
+to the provider, then apply the [MPC wallet rule](../../../reports/README.md#mpc-wallet-rule).
+Check the threshold per wallet: a figure given for controller wallets does not
+cover custody wallets. The quorum can't be confirmed onchain, so add the rule's
+validation notice to the report and mark missing proof `TODO`. Apply the Total centralization gate to demonstrated
+material loss paths.
+
 1. Read verified source for each privileged entrypoint and its access checks.
    Map direct transfers or withdrawals, unbacked minting, strategy or collateral
    changes, oracle or accounting changes, pausing or redemption blocks, fee
@@ -58,7 +69,10 @@ arbitrary address, or set loss-causing parameters.
    to identify who can grant or revoke authority. Follow ownership, proxy
    admin, upgrade, and timelock paths to the ultimate controller. For timelocks,
    read `getMinDelay()` and verify whether the specific action must pass through
-   it or has a faster path.
+   it or has a faster path. For an OpenZeppelin `AccessManager`, read
+   `canCall(caller, target, selector)` for each material function and
+   `getTargetAdminDelay(target)` for each managed target; values differ per
+   target, so do not extrapolate one to all.
 4. Classify holders as EOA, Safe, or identified contract using verified source
    and public attribution. Apply the [multisig standard](references/governance.md).
    For each material power, record the target contract and function, current
@@ -77,6 +91,11 @@ arbitrary address, or set loss-causing parameters.
    - Can an allowlisted router, solver, or target execute arbitrary calldata,
      or can the caller pick a counterparty it controls?
    - Do approvals or residual balances outlive the call?
+   - For every restricted function that writes a price, NAV, exchange rate,
+     or accounting value, read the per-call limit in **both** directions,
+     including emergency, markdown, and protection-mode paths. A delay, mode
+     switch, or cooldown is not a limit on size; record the floor or ceiling
+     one call can reach and what it reprices.
    Record a bounded role as low-impact only when code bounds its cumulative
    loss (rate limit, cooldown, cumulative or per-period loss cap, or an
    oracle-based slippage reference the caller cannot set); cite the code that
@@ -93,7 +112,7 @@ complete role inventory, mark the gap `TODO` and do not claim exclusivity.
 
 ## Contract verification status
 
-Apply the [template's source-verification gate](../../../reports/TEMPLATE.md).
+Apply the [source-verification gate](../../../reports/README.md#critical-risk-gates).
 For proxies, verify the implementation's source. On EIP-1967 proxies, use
 `cast storage` and decode the last 20 bytes of these slots:
 

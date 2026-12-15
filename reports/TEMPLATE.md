@@ -172,7 +172,10 @@ exists.]
 An EOA or low-threshold Safe that can move funds, mint unbacked tokens, change
 an oracle, set loss-causing parameters (slippage tolerance, swap or recipient
 allowlists, fees, strategy approvals), or acquire those powers must be called
-out here and in Key or Critical Risks as warranted.
+out here and in Key Risks. Custody wallets holding deposits count as holders.
+An MPC wallet counts as a multisig only under the
+[MPC wallet rule](README.md#mpc-wallet-rule); when it does, add the rule's
+validation notice here and in Key Risks.
 
 Emergency roles may sit behind a lower threshold than admin roles, for example
 a 2/7 Safe or an EOA that can pause, shut down, or pull funds back into the

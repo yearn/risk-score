@@ -98,7 +98,8 @@ role without triggering the critical gate, and an emergency role held by a
 low-threshold Safe is scored the same way when it cannot upgrade, grant roles,
 or send funds elsewhere; an EOA that can move deposits or set
 loss-causing parameters such as slippage, allowlists, oracles, or fees triggers
-it. Rubric changes apply to an existing report at its next reassessment, and a
+it. An MPC wallet counts as a multisig only when it meets the
+[MPC wallet rule](#mpc-wallet-rule); otherwise it counts as an EOA. Rubric changes apply to an existing report at its next reassessment, and a
 score change caused only by a rubric change is noted in its Assessment History.
 
 ### Scoring Rubric
@@ -115,7 +116,7 @@ If ANY gate is triggered, the protocol automatically receives a score of **5** (
 - [ ] **Unverified contract source** - The assessed contract, or its implementation behind a proxy, is not source-verified on a public block explorer (bytecode cannot be independently reviewed)
 - [ ] **No audit** - Protocol has not been audited by reputable firms
 - [ ] **Unverifiable reserves** - Reserves cannot be verified onchain or through transparent attestation
-- [ ] **Total centralization** - Controlled by a single EOA with no multisig or governance
+- [ ] **Total centralization** - An EOA, or a multisig with fewer than 3 signers, holds a path to material loss: it can move deposited collateral or the main asset (including as the custody wallet that holds it), mint unbacked tokens, or set loss-causing parameters such as oracles, slippage, allowlists, or fees, or it can grant itself that power. Count an MPC wallet as a multisig only if it meets the [MPC wallet rule](#mpc-wallet-rule). Pause-only EOAs are exempt. Use the weakest path identified in Critical Permission Paths and Weakest Link, including custody or operating permissions outside the upgrade path.
 
 **If ALL gates pass**, proceed to category scoring. In the report, keep the four gate checkboxes and mark each; do not copy these descriptions.
 
@@ -127,6 +128,22 @@ If ANY gate is triggered, the protocol automatically receives a score of **5** (
 > a distinguishable, still-live protocol into the same cell as a corpse — record
 > the ungated weighted score in the reasoning so the underlying risk stays
 > visible.
+
+##### MPC Wallet Rule
+
+An MPC wallet looks like an EOA onchain. Treat it as a multisig with its documented threshold when all three conditions hold:
+
+1. The MPC provider is named (e.g. Fireblocks, Fordefi).
+2. The protocol documents a threshold of at least 3 signers for that wallet, or for a wallet class that clearly includes it.
+3. A source other than the protocol's own docs, such as an auditor's report, ties the address to that provider.
+
+If any condition is missing, treat the wallet as an EOA. Secure key storage (TEE, HSM) without a signer threshold does not qualify. Link the evidence for each condition. Give no credit for offchain policies: without a timelock or allowlist enforced onchain, score the path as having neither.
+
+**An MPC quorum can't be confirmed onchain, so it must be validated offchain.** Onchain, a 3-of-5 MPC wallet and a single-key wallet look the same. Whenever the rule counts a wallet as a multisig, add this notice to Critical Permission Paths and Key Risks:
+
+> **MPC quorum needs validation:** [wallet] is treated as [N-of-M] based on [source]. This can't be confirmed onchain. Validation: [evidence and date, or `TODO: ask the team for proof of the signing threshold and transaction policy`]. If the quorum is below 3 signers, the Total centralization gate applies.
+
+Acceptable validation is evidence of the threshold itself, such as an auditor's test of it or the provider's policy configuration shared by the team. Watching someone log in or sign a transaction proves access, not the threshold. Pending validation doesn't trigger the gate, but recheck it at every reassessment.
 
 #### Category Scores
 
@@ -170,6 +187,7 @@ If ANY gate is triggered, the protocol automatically receives a score of **5** (
 
 - **Timelock** is measured on the path that can change the protocol - upgrades, role changes, and parameter authority - end-to-end from proposal to execution. A 48h delay clears the score-1 bar on its own; there is no extra credit above it.
 - Operational roles (moving funds between already-approved strategies, pausing, keeper calls such as rebase or harvest) are scored in **Subcategory B: Programmability** only when the bounded-role checks show their cumulative loss stays immaterial. Cumulative loss is immaterial only when code bounds it: a rate limit, cooldown, cumulative or per-period loss cap, or an oracle-based slippage reference the caller cannot set. Unbounded repeated calls are a material path. An EOA or low-threshold Safe (e.g. 2/7) may hold an emergency role without triggering the critical gate or lowering this score, provided code limits it to pausing, shutting down, or returning funds to the vault or protocol, with no upgrade, role-grant, arbitrary-transfer, or loss-causing parameter power. Score this subcategory on the weakest path to a material loss (see Critical Permission Paths and Weakest Link): who can change the protocol itself, move deposited funds outside those constraints, set the constraints (slippage tolerance, swap or recipient allowlists, oracles, fees, strategy approvals), or cause material cumulative loss through repeated in-bounds calls. If an EOA or fewer than 3 signers hold such a path, apply the critical gate.
+- Score the row that matches the weakest path's holder and delay, not the upgrade path's. A 3-of-5 Safe with a zero-delay power to move deposits is row 4 even if upgrades sit behind a 48h timelock, and so is a 3-of-5 MPC wallet accepted under the MPC wallet rule. Name that row in the justification.
 
 **Subcategory B: Programmability**
 

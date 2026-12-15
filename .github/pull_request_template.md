@@ -24,6 +24,10 @@
 <!-- Dependency graph, protocols.yaml entry, bridge index, reassessment.json:
      updated, unchanged, or not applicable. -->
 
+## Self-review
+
+<!-- Review-pass findings and how each was fixed or dispositioned. -->
+
 ## Unverified
 
 <!-- Facts left `TODO` and why. -->
