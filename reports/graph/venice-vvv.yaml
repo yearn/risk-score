@@ -57,21 +57,11 @@ nodes:
     category: dependency
     note: >-
       Market 0x6b18063dad27c7493f47350f7c066f430e004feb78d00e9b1d46d6b5098fee92
-      (immutable). $942K of USDC was withdrawable at the snapshot. At 77% LLTV,
+      (immutable). At 77% LLTV,
       the pre-cost break-even sale discount is 6.90%. The largest tested sale
       within that discount was 250k VVV at spot and 23k VVV in the 29.6%
       drawdown scenario. Morpho's 5-of-9 owner Safe can set a fee on interest
       up to 25% (0 at the snapshot).
-  - id: re7-vault
-    label: Re7 Venice ecosystem USDC (V2)
-    address: "0xcC4e96a59599A121014CB3351eaAc44020ACeD29"
-    category: dependency
-    note: >-
-      Co-lender: Morpho Vault V2 supplying virtually all of the market's 7.19M USDC at
-      the snapshot via adapter 0x5D8D71bCA1711B1265ED477f5a108bBf9d6A20da.
-      Owner/curator EOA 0xa58f41ddFD3E8e601349DbF5ac0213F614150f0f cannot touch
-      other suppliers' positions; shares bad debt pro rata and competes for
-      withdrawable liquidity.
   - id: chainlink-safe
     label: Chainlink VVV/USD owner (4-of-9)
     address: "0xf0Db7318A51a21C413CaDd4AbDC1E8a500fE5B1b"
@@ -144,10 +134,6 @@ edges:
     label: "mintDiem against locked sVVV"
 
   # === Lending use case ===
-  - from: re7-vault
-    to: morpho-blue
-    kind: deposits-into
-    label: "7.19M USDC (99.99997% of supply shares)"
   - from: vvv
     to: morpho-blue
     kind: deposits-into
