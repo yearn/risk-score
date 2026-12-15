@@ -871,6 +871,23 @@ def flare_fxrp_data() -> dict:
     }
 
 
+def venice_vvv_data() -> dict:
+    """Venice VVV dependency data from the Morpho collateral assessment (Dec 2026).
+
+    VVV is an unbacked utility token on Base, assessed as collateral in the
+    Morpho Blue USDC/VVV market priced by Chainlink VVV/USD.
+    """
+    return {
+        "name": "Venice (VVV)",
+        "chain": "base",
+        "type": "utility_token",
+        "address": "0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf",
+        "report": "reports/report/venice-vvv.md",
+        "collateral": [],
+        "infrastructure": ["Chainlink", "Morpho", "Aerodrome"],
+    }
+
+
 def monetrix_usdm_data() -> dict:
     """Monetrix (USDM) dependency data from risk assessment report (Nov 2026).
 
@@ -1060,6 +1077,7 @@ def main():
     data["protocols"]["ondo_usdy"] = ondo_usdy_data()
     data["protocols"]["monetrix_usdm"] = monetrix_usdm_data()
     data["protocols"]["flare_fxrp"] = flare_fxrp_data()
+    data["protocols"]["venice_vvv"] = venice_vvv_data()
     data["protocols"]["yearn_ysybold"] = yearn_ysybold_data()
 
     # Write YAML
