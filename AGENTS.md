@@ -51,8 +51,8 @@ shell commands are relative to the repository root; run commands there.
   entry with a `report:` field, mirrored in `scripts/dependencies/fetch_protocols.py`;
   keep companion artifacts consistent.
 - Run the [validation](#validation) appropriate to the changed files. When the
-  requested authoring task is ready, open a draft PR with a concise summary,
-  validation results, and unresolved facts. Review-only tasks return findings.
+  requested authoring task is ready, open a draft PR using the
+  [PR template](.github/pull_request_template.md). Review-only tasks return findings.
 
 ## Validation
 

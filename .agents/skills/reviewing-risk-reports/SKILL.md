@@ -11,10 +11,16 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
 ## Check
 
 - Scope and evidence. Check each material claim against the intended use and
-  each score against its cited evidence. Flag substantive repetition and
-  details outside the assessed scope. When evidence moves out of the report,
+  each score against its cited evidence. When evidence moves out of the report,
   flag any retained figure that lacks a link to the source. Prefer the shortest
   correction that makes the claim verifiable.
+- Length, against the template's writing rules. Flag repeated facts, details
+  outside the assessed scope, dated snapshot sections or change narration,
+  figures more precise than the claim needs, copied rubric or tier tables, a
+  Reassessment Triggers or Contract Addresses section, a separate Critical
+  Risks list, a Snapshot header longer than a date, monitoring rows already
+  covered by the protocol's live monitoring page, and reports over 300 lines. For each, propose
+  the cut, not just the finding.
 - Unsupported, stale, contradictory, or inaccessible evidence; incorrect
   identifiers and missing `TODO` markers. Apply the report skill's
   [negative-claim checklist](../generating-risk-reports/SKILL.md#negative-claims-and-liquidity)
@@ -30,7 +36,7 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   upgrades, and timelock bypasses. Verify that the report identifies the weakest
   credible path, its actual holder and safeguards, and the deposited funds
   exposed. Flag a material EOA or low-threshold Safe path omitted from the
-  conclusion, but not an EOA pause-only role; distinguish verified absence from
+  conclusion, but not a code-limited pause or emergency role; distinguish verified absence from
   incomplete enumeration. Check that bounded roles were tested for setter
   control, price manipulation, and repeated-call losses. If an existing
   report lacks the Critical Permission Paths and Weakest Link section, note it
@@ -39,10 +45,11 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   total, and tier against the [template](../../../reports/TEMPLATE.md) and
   [scoring framework](../../../reports/README.md). Check that the header,
   calculation, assessment history, and PR summary agree.
-- Concrete monitoring addresses, getters, thresholds, and observable triggers.
-- Companion graph consistency with contracts, allocations, mint authority and
-  material dependency facts such as a Chainlink feed's published tier. Check
-  bridge-index coverage using the [bridge skill](../assessing-bridge-dependencies/SKILL.md).
+- One monitoring table with concrete addresses, getters, thresholds and frequency.
+- Oracle dependencies: for Chainlink feeds, the published market-risk tier for
+  the exact feed and chain.
+- Companion graph consistency with contracts, allocations, and mint authority.
+  Check bridge-index coverage using the [bridge skill](../assessing-bridge-dependencies/SKILL.md).
 
 ## Output
 

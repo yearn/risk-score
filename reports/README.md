@@ -75,13 +75,12 @@ DRY_RUN=true uv run scripts/check_stale_reports.py
 
 Dry runs make no GitHub calls and require no `gh` authentication. They do not check
 existing issues, so the preview can include reports that already have open issues.
-Report-specific time-based and event-based review recommendations still apply
-outside the scheduled scope; they do not imply automatic GitHub issue creation.
 
 ## Scoring
 
-[TEMPLATE.md](TEMPLATE.md) is self-contained: copy it to `reports/report/<slug>.md`,
-check the critical gates first, then score each category with its embedded rubric.
+Copy [TEMPLATE.md](TEMPLATE.md) to `reports/report/<slug>.md`, check the critical
+gates first, then score each category with the [rubric](#scoring-rubric) below.
+Reports record scores and justifications only; they do not copy the rubric.
 
 | Category | Weight | What it evaluates |
 |----------|--------|-------------------|
@@ -95,10 +94,174 @@ Each category receives a score from 1-5 (1 = safest, 5 = highest risk), which ar
 
 Governance is scored on the weakest permission path to a material loss: a loss
 of the collateral or main asset users deposited. An EOA may hold a pause-only
-role without triggering the critical gate; an EOA that can move deposits or set
+role without triggering the critical gate, and an emergency role held by a
+low-threshold Safe is scored the same way when it cannot upgrade, grant roles,
+or send funds elsewhere; an EOA that can move deposits or set
 loss-causing parameters such as slippage, allowlists, oracles, or fees triggers
 it. Rubric changes apply to an existing report at its next reassessment, and a
 score change caused only by a rubric change is noted in its Assessment History.
+
+### Scoring Rubric
+
+**Scoring Guidelines:**
+- Be conservative: when uncertain between two scores, choose the higher (riskier) one
+- Use decimals (e.g., 2.5) when a subcategory falls between scores
+- Prioritize onchain evidence over documentation claims
+
+#### Critical Risk Gates
+
+If ANY gate is triggered, the protocol automatically receives a score of **5** (High Risk).
+
+- [ ] **Unverified contract source** - The assessed contract, or its implementation behind a proxy, is not source-verified on a public block explorer (bytecode cannot be independently reviewed)
+- [ ] **No audit** - Protocol has not been audited by reputable firms
+- [ ] **Unverifiable reserves** - Reserves cannot be verified onchain or through transparent attestation
+- [ ] **Total centralization** - Controlled by a single EOA with no multisig or governance
+
+**If ALL gates pass**, proceed to category scoring. In the report, keep the four gate checkboxes and mark each; do not copy these descriptions.
+
+> **A triggered gate is not the same as a realized loss.** A gate on an
+> otherwise-live protocol caps the score at 5.0 — set `Status: GATED` in the
+> header and keep the number so it stays comparable on the scale. Reserve
+> `N/A` / the "Not Rated" bucket for **terminal** states (`HACKED` / `DEAD`),
+> where an actual exploit or wind-down has occurred. Do not let a gate flatten
+> a distinguishable, still-live protocol into the same cell as a corpse — record
+> the ungated weighted score in the reasoning so the underlying risk stays
+> visible.
+
+#### Category Scores
+
+##### Category 1: Audits & Historical Track Record (Weight: 20%)
+
+**Subcategory A: Audits & Security Reviews**
+
+| Score | Audit coverage | Bug bounty |
+|-------|-----------------|------------|
+| **1** | 3+ audits by top firms | Active, max payout >$1M |
+| **2** | 2+ audits by reputable firms | Max payout >$200K |
+| **3** | 1 audit by reputable firm | Bounty program present |
+| **4** | 1 audit by lesser-known firm or dated | Minimal or no bounty |
+| **5** | No audit (CRITICAL GATE) | — |
+
+- Simple contract surface scores better than highly complex ones
+
+**Subcategory B: Historical Track Record**
+
+| Score | Time in production | Scale (TVL) |
+|-------|-------------------|-------------|
+| **1** | >2 years | Sustained >$100M |
+| **2** | 1–2 years | >$50M |
+| **3** | 6–12 months | >$10M |
+| **4** | 3–6 months | <$10M |
+| **5** | <3 months | No meaningful TVL |
+
+**Audits & Historical Score = (Audits + Historical) / 2**
+
+##### Category 2: Centralization & Control Risks (Weight: 30%)
+
+**Subcategory A: Governance**
+
+| Score | Contract Upgradeability | Timelock | Privileged Roles |
+|-------|------------------------|----------|-----------------|
+| **1** | Immutable or fully decentralized DAO | 48h+ timelock on critical operations | Multisig above 3/5 threshold, no EOA roles. Multi-party approval required |
+| **2** | Multisig 7/11+ with timelock | 24-48 hours | Limited roles, cannot seize funds |
+| **3** | Multisig 5/9 with timelock | 12-24 hours | Some powerful roles, constrained by timelock |
+| **4** | Multisig 3/5 or low threshold | <12 hours | Powerful admin roles with limited constraints |
+| **5** | EOA or <3 signers (CRITICAL GATE) | No timelock | Unlimited admin powers |
+
+- **Timelock** is measured on the path that can change the protocol - upgrades, role changes, and parameter authority - end-to-end from proposal to execution. A 48h delay clears the score-1 bar on its own; there is no extra credit above it.
+- Operational roles (moving funds between already-approved strategies, pausing, keeper calls such as rebase or harvest) are scored in **Subcategory B: Programmability** only when the bounded-role checks show their cumulative loss stays immaterial. Cumulative loss is immaterial only when code bounds it: a rate limit, cooldown, cumulative or per-period loss cap, or an oracle-based slippage reference the caller cannot set. Unbounded repeated calls are a material path. An EOA or low-threshold Safe (e.g. 2/7) may hold an emergency role without triggering the critical gate or lowering this score, provided code limits it to pausing, shutting down, or returning funds to the vault or protocol, with no upgrade, role-grant, arbitrary-transfer, or loss-causing parameter power. Score this subcategory on the weakest path to a material loss (see Critical Permission Paths and Weakest Link): who can change the protocol itself, move deposited funds outside those constraints, set the constraints (slippage tolerance, swap or recipient allowlists, oracles, fees, strategy approvals), or cause material cumulative loss through repeated in-bounds calls. If an EOA or fewer than 3 signers hold such a path, apply the critical gate.
+
+**Subcategory B: Programmability**
+
+| Score | System Operations | PPS/Rate Definition |
+|-------|------------------|---------------------|
+| **1** | Fully programmatic | Calculated onchain algorithmically |
+| **2** | Mostly programmatic with minor admin input | onchain with some parameters |
+| **3** | Hybrid onchain/offchain operations | onchain but reliant on admin updates |
+| **4** | Significant manual intervention required | Offchain accounting with periodic reporting |
+| **5** | Fully custodial/centralized operations | Admin-controlled rate, no transparency |
+
+**Subcategory C: External Dependencies**
+
+| Score | Protocol Dependencies | Criticality |
+|-------|----------------------|-------------|
+| **1** | No external dependencies | N/A |
+| **2** | 1-2 blue-chip dependencies | Non-critical |
+| **3** | 2-3 established protocol dependencies | Some critical functions depend on them |
+| **4** | Many or newer protocol dependencies | Critical functionality depends on them |
+| **5** | Single point of failure dependency | Failure breaks entire protocol |
+
+**Centralization Score = (Governance + Programmability + Dependencies) / 3**
+
+##### Category 3: Funds Management (Weight: 30%)
+
+**Subcategory A: Collateralization**
+
+| Score | Backing | Collateral Quality | Verifiability |
+|-------|---------|-------------------|---------------|
+| **1** | 100%+ onchain, over-collateralized | Blue-chip assets (ETH, WBTC, stablecoins) | Real-time onchain verification |
+| **2** | 100% onchain collateral | High-quality DeFi assets (LSTs, major LPs) | onchain with some complexity |
+| **3** | 100% collateral, some offchain | Mixed quality or newer protocols | Periodic custodian attestation |
+| **4** | Partially collateralized or custodial | Lower-quality or illiquid assets | Opaque or infrequent reporting |
+| **5** | Uncollateralized or unverifiable (CRITICAL GATE) | Unknown or very high-risk assets | No verification possible |
+
+**Subcategory B: Provability**
+
+| Score | Reserve Transparency | Reporting Mechanism | Third-Party Verification |
+|-------|---------------------|--------------------|-----------------------|
+| **1** | Fully onchain, anyone can verify | Programmatic, real-time | Multiple verification sources |
+| **2** | Mostly onchain, some offchain | onchain with periodic updates | Single reliable source |
+| **3** | Hybrid onchain/offchain | Manual reporting by admins | Known custodian attestation |
+| **4** | Primarily offchain | Infrequent reporting | Self-reported only |
+| **5** | Opaque, cannot verify | No reporting | No verification |
+
+**Funds Management Score = (Collateralization + Provability) / 2**
+
+##### Category 4: Liquidity Risk (Weight: 15%)
+
+| Score | Exit Mechanism | Liquidity Depth | Large Holder Impact |
+|-------|---------------|----------------|---------------------|
+| **1** | Direct 1:1 redemption, instant | >$10M, <0.5% slippage | Full exit with <0.5% impact |
+| **2** | Direct redemption with minor delays | >$5M, <1% slippage | Exit with <1% impact over 1-3 days |
+| **3** | Market-based or short queues | >$1M, 1-3% slippage | 3-7 days for full exit |
+| **4** | Withdrawal queues or restrictions | <$1M, >3% slippage | >1 week or >10% impact |
+| **5** | No clear exit mechanism | No liquidity | Cannot exit without massive losses |
+
+- Maintained liquidity during major drawdowns: -0.5
+- Throttle mechanisms delaying large exits: +0.5
+- Same-value assets can accept higher exit times
+- If executable depth is unverified, score Liquidity Depth and Large Holder Impact no better than 3 unless direct redemption covers the exit
+
+##### Category 5: Operational Risk (Weight: 5%)
+
+| Score | Team Transparency | Documentation | Legal/Compliance |
+|-------|------------------|---------------|-----------------|
+| **1** | Fully doxxed or well-known, established reputation | Excellent, comprehensive | Clear legal structure |
+| **2** | Mostly public or known anons | Good, mostly complete | Established entity |
+| **3** | Mixed unknown and known anons | Adequate, some gaps | Uncertain structure |
+| **4** | Mostly unknown, limited info | Poor or outdated | No clear legal entity |
+| **5** | Fully unknown, no reputation | No documentation | No legal structure |
+
+**Optional Modifiers:**
+- Protocol live >2 years with no incidents: **-0.5**
+- TVL maintained >$500M for >1 year: **-0.5**
+- Final score capped at 1.0 minimum and 5.0 maximum
+
+#### Risk Tier
+
+| Final Score | Risk Tier | Recommendation |
+|------------|-----------|----------------|
+| **1.00–1.49** | **Minimal Risk** | Approved, high confidence |
+| **1.50–2.49** | **Low Risk** | Approved with standard monitoring |
+| **2.50–3.49** | **Medium Risk** | Approved with enhanced monitoring |
+| **3.50–4.49** | **Elevated Risk** | Limited approval, strict limits |
+| **4.50–5.00** | **High Risk** | Not recommended |
+| **N/A** | **Not Rated** | Terminal — do not use (exploited or wound down) |
+
+Record the Final Score to two decimals, rounded down (1.475 → 1.47); never
+round it to one decimal. Boundaries are lower-inclusive: a Final Score of
+exactly 2.50 is Medium Risk.
+The site shows scores rounded down (two decimals; one on the home page and reports list).
 
 ### Key Principles
 

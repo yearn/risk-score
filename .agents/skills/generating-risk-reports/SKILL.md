@@ -27,15 +27,16 @@ Continue verification of facts that apply to either scope while awaiting an
 answer. Resolve research questions from sources and onchain reads.
 
 For collateral assessments, follow the asset's control and loss paths through
-the relevant market dependencies. Keep position sizing, borrower scenarios,
-and market monitoring in the liquidity and cap repository. Summarize liquidity
-in the report as specified in the [template](../../../reports/TEMPLATE.md#liquidity-risk).
+the relevant market dependencies. Do not size positions, caps or borrower
+scenarios: they depend on each integrator's risk appetite and current onchain
+liquidity, and need continuous monitoring outside the report. Summarize
+liquidity as specified in the [template](../../../reports/TEMPLATE.md#liquidity-risk).
 Run detailed swap or liquidation simulations only when explicitly requested.
 
 ## Investigation
 
 1. **Map architecture before scoring.** Read the protocol repository and docs,
-   inspect verified source/ABIs for contracts in the address table, and follow
+   inspect verified source/ABIs for the assessed contracts, and follow
    references through factories, strategies, markets, and governance. Map the
    contract architecture and trace deposits to the final yield source.
 2. **Reconcile supply and backing.** Locate collateral across all known protocol
@@ -59,8 +60,8 @@ Run detailed swap or liquidation simulations only when explicitly requested.
    [bridge skill](../assessing-bridge-dependencies/SKILL.md) when the asset or
    its underlying dependencies cross chains.
 5. **Verify and score each component** against the template after mapping its
-   fund and control paths. Include monitoring addresses, getters, thresholds,
-   and observable reassessment triggers. Cross-check relevant independent
+   fund and control paths. Include monitoring addresses, getters, thresholds
+   and frequency. Cross-check relevant independent
    research: [L2BEAT](https://l2beat.com/scaling/risk),
    [LlamaRisk](https://www.llamarisk.com/research),
    [Steakhouse](https://kitchen.steakhouse.financial/archive), and
@@ -98,9 +99,12 @@ Google Doc, Notion page, or GitBook page cannot be retrieved normally.
 
 Create or update the [dependency graph](../generating-dependency-graphs/SKILL.md).
 
-Before publishing, apply the template's editorial guidance. Check that the report
+Before publishing, apply the template's writing rules. Check that the report
 states the material loss paths, links the evidence used to score them, and keeps
-monitoring actionable. Trim repeated facts and investigation detail.
+monitoring to one table. Then cut: repeated facts, investigation narrative,
+over-precise figures, copied rubric or tier tables, and prompt answers that do
+not affect a score or a key risk. Aim for under 300 lines. Put snapshot
+detail and investigation notes in the [PR template](../../../.github/pull_request_template.md).
 
 Check [scheduled reassessment eligibility](../../../reports/README.md#scheduled-reassessment).
 Yearn asset reports named `yearn-*.md` are included automatically. For an external

@@ -40,7 +40,7 @@ body:
     validations:
       required: true
 
-  - type: input
+  - type: textarea
     id: intended-use
     attributes:
       label: Intended Use
@@ -91,6 +91,6 @@ body:
     id: context
     attributes:
       label: Additional Context
-      description: Share relevant context, such as a planned integration, a recent change, or related work.
+      description: Share relevant context, such as a planned integration, a recent change, or specific concerns to evaluate.
     validations:
       required: false

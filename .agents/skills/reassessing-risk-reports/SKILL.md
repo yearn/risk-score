@@ -15,8 +15,8 @@ Re-derive static background or scores only when verified changes justify it.
 
 ## Check current state
 
-Read the report end-to-end and extract its mutable claims and reassessment
-triggers. Verify:
+Read the report end-to-end and extract its mutable claims and monitoring
+thresholds. Verify:
 
 - Privileged roles and holders, timelock delays, proxy implementations/admins,
   and mint-authority paths with [onchain verification](../verifying-onchain-data/SKILL.md).
@@ -52,7 +52,17 @@ Yearn use remains. Yearn asset reports named `yearn-*.md` are included automatic
 ## Editing
 
 - Preserve structure and update affected sections in place. Describe current facts
-  without change narration or a changelog; put snapshot provenance in the header.
+  without change narration or a changelog. The header carries only the snapshot
+  date (`- **Snapshot:** December 13, 2026`); block numbers, hashes and other
+  provenance go in the PR. Shorten an existing long Snapshot line the same way.
+  Replace superseded snapshots instead of adding dated sections beside them.
+- Shrink as you go, following the template's writing rules: in each section you
+  touch, cut repeated facts and over-precise figures. Delete copied rubric,
+  scoring-guideline and tier tables, and any Reassessment Triggers section;
+  move a still-useful trigger's getter and threshold into the Monitoring table.
+  Drop a Contract Addresses section or architecture appendix once the
+  dependency graph covers those contracts. Fold Critical Risks into Key Risks
+  with a **Critical:** prefix, and collapse the Overview links into one line.
 - Keep the original assessment date and one latest update date:
   `- **Assessment Date:** May 27, 2026 (Updated: June 17, 2026)`.
   Never overwrite the original date or stack update dates; the site reads both.
@@ -67,5 +77,6 @@ Yearn use remains. Yearn asset reports named `yearn-*.md` are included automatic
   Update dependent summaries, final tier, concentration discussion, and
   graph-related appendices when their supporting facts change.
 
-In the task/PR summary, give the snapshot date, changed facts, graph status,
-unchanged critical controls, score changes, and remaining unverified facts.
+Fill the [PR template](../../../.github/pull_request_template.md): snapshot
+date, changed facts, graph status, unchanged critical controls, score changes,
+and remaining unverified facts. Detail cut from the report goes there.

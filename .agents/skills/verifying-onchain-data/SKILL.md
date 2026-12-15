@@ -12,8 +12,8 @@ endpoint parameters, supported chains, and response handling.
 ## Snapshot
 
 Confirm the RPC chain ID and choose a fixed block for related supply, balance,
-role, and proxy reads. Record its number, hash, and timestamp once in the report's
-snapshot provenance. Pass `--rpc-url "$RPC_URL" --block "$SNAPSHOT_BLOCK"` to
+role, and proxy reads. Record its number, hash, and timestamp once in the PR's
+Snapshot section; the report header carries only the date. Pass `--rpc-url "$RPC_URL" --block "$SNAPSHOT_BLOCK"` to
 `cast call` and `cast storage`; end log scans at that block.
 
 For cross-chain checks, choose a block per chain near the same timestamp and
@@ -30,6 +30,10 @@ Include timelock proposer/executor/canceller/admin roles. Inventory each role
 and its holders, then identify which capabilities can cause a material loss: a
 loss of the collateral or main asset users deposited. Pause-only roles block
 exits but cannot cause a material loss; record them and accept EOA holders.
+The same applies to emergency roles held by an EOA or low-threshold Safe (e.g.
+2/7) when code limits them to pausing, shutting down, or returning funds to the
+vault or protocol; confirm they cannot upgrade, grant roles, send funds to an
+arbitrary address, or set loss-causing parameters.
 
 1. Read verified source for each privileged entrypoint and its access checks.
    Map direct transfers or withdrawals, unbacked minting, strategy or collateral
