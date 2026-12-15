@@ -19,8 +19,11 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   figures more precise than the claim needs, copied rubric or tier tables, a
   Reassessment Triggers or Contract Addresses section, a separate Critical
   Risks list, a Snapshot header longer than a date, monitoring rows already
-  covered by the protocol's live monitoring page, and reports over 300 lines. For each, propose
-  the cut, not just the finding.
+  covered by the protocol's live monitoring page, and reports over 300 lines.
+  Also flag raw hex in prose where a named link would do, non-material
+  emergency roles listed as permission-table rows, exit mechanics outside
+  Liquidity Risk, and template tags or comments (`[If Applicable]`) left in
+  headings. For each, propose the cut, not just the finding.
 - Unsupported, stale, contradictory, or inaccessible evidence; incorrect
   identifiers and missing `TODO` markers. Apply the report skill's
   [negative-claim checklist](../generating-risk-reports/SKILL.md#negative-claims-and-liquidity)

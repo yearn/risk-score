@@ -4,7 +4,7 @@
 - **Token:** [Token Name]
 - **Chain:** [Chain Name]
 - **Token Address:** [`[Token Address]`]([Token Explorer Link])
-- **Final Score: X/5.0**
+- **Final Score: X.XX/5.0**
 <!-- Snapshot (optional): "- **Snapshot:** [Month Day, Year]", the date of the onchain reads. Date only: block numbers and hashes go in the PR description. -->
 <!-- Status: omit this line entirely for normal/active reports. See the Status comment below. -->
 <!-- Visibility: omit this line entirely for listed reports. See the Visibility comment below. -->
@@ -40,21 +40,28 @@ Writing rules. A reviewer will flag violations.
     paragraph. Leave out facts that do not affect a score, a key risk, or
     monitoring for that use.
   - Prompts: the bullets under each heading guide research. Answer only the
-    ones that matter for this asset; do not answer every bullet. Omit
-    `[If Applicable]` sections that do not apply instead of writing "N/A".
+    ones that matter for this asset; do not answer every bullet. Omit sections
+    marked optional when they do not apply instead of writing "N/A". Never copy
+    template comments or tags such as `[If Applicable]` into a report: the site
+    renders headings as written.
   - One home per fact: give each finding one detailed section and link to it
     elsewhere instead of restating it. Risk Summary bullets are one line each.
   - Current state only: no dated snapshot sections, baselines, or "previously X,
     now Y" narration. History goes in Assessment History and the PR.
   - Numbers: round to 3 significant figures (17.4M USDC, 73.9%). Give exact
     values only when the exact value is the point (thresholds, delays, caps,
-    role parameters). Link the source for any figure used in a score.
+    role parameters). Prices, pegs and exchange rates near 1 keep enough
+    decimals to show the deviation ($0.9985, 1.004). Link the source for any
+    figure used in a score.
   - Scoring: do not copy rubric tables, scoring guidelines, modifiers or the
     tier table from reports/README.md. Write the scores and justifications only.
   - Addresses: do not add a Contract Addresses section. The dependency graph
     (reports/graph/<slug>.yaml, shown on the site at /graph/<slug>/ and linked
     from the report header) is the address list. Link a contract inline only
-    where the text discusses it.
+    where the text discusses it, with a named link such as
+    [Governance Safe (3/5)](URL) or [Vault](URL). Show a
+    truncated `0x1234…abcd` only for an unnamed EOA or to tell apart contracts
+    that share a name.
   - Length: target under 300 lines. If a report needs more, say why in the PR.
     Snapshot blocks, exact figures and investigation notes go in the PR
     description (see .github/pull_request_template.md).
@@ -77,7 +84,9 @@ paragraphs.
   Link the protocol's GitHub repository and security page here.
 - How complex is the onchain contract surface?
 
-### Bug Bounty `[If Applicable]`
+### Bug Bounty
+
+<!-- Optional. Omit when there is no program. -->
 
 - Program link, platform and maximum payout. Search [bugbounty.fyi](https://bugbounty.fyi/) for self-hosted programs (e.g. `https://bugbounty.fyi/programs/<protocol>`) before reporting that none exists.
 - Whether the protocol has adopted [SEAL Safe Harbor](https://safeharbor.securityalliance.org/).
@@ -94,11 +103,15 @@ paragraphs.
 
 - Where are funds delegated, and how will changes be detected?
 
-### Accessibility `[If Applicable]`
+### Accessibility
 
-- Who can mint/redeem, whether it is atomic, and any fees, rate limits or cooldowns.
+<!-- Optional. Redemptions, queues and cooldowns belong in Liquidity Risk. -->
 
-### Token Mint Authority `[If Applicable]`
+- Who can deposit or mint, whether it is atomic, and any fees, caps or allowlists.
+
+### Token Mint Authority
+
+<!-- Optional. -->
 
 Describe in two to four lines how minting works, whether it requires backing in
 the same transaction, and any rate limits or supply caps. List each address that
@@ -122,8 +135,9 @@ Omit this section when the token has no privileged mint path.
 
 ## Liquidity Risk
 
-Use one sentence or one compact table to describe the exit mechanism, observed
-depth when available, and material constraints such as delays or removable LP
+Everything about getting money out lives here. Use one sentence or one compact
+table to describe the exit path (redemption mechanics, queues, cooldowns, fees,
+DEX depth) and material constraints such as delays or removable LP
 liquidity. Date and link any figures used in the score, and distinguish
 executable depth from pool TVL. If executable depth is unverified, say so; the
 rubric scores unverified depth conservatively.
@@ -135,14 +149,24 @@ only when explicitly requested.
 
 ## Centralization & Control Risks
 
-### Governance
-
-In two to four lines, state whether contracts are upgradeable, who owns them,
-the effective timelock, and whether governance can pause, freeze or seize
-funds. Holders, thresholds and bypasses belong in the table below.
-
 ### Critical Permission Paths and Weakest Link
 
+This section is the governance analysis; there is no separate Governance
+section. Open with the weakest link, then two to four lines on upgradeability,
+ownership, the effective timelock, and whether governance can pause, freeze or
+seize funds. The table follows for readers who want the breakdown.
+
+**Weakest credible path to material loss:** [In one or two plain sentences:
+who can cause the worst loss, by what direct or indirect action, and how much
+of the deposited assets is at risk. Explain why its effective approval
+threshold, timelock, and code-enforced limits make it the least protected
+material path, with links to source and onchain evidence. Name comparably weak
+paths if needed. If the inventory is incomplete, mark the missing contracts or
+role history `TODO`; do not claim that no weaker path exists.]
+
+[Two to four lines of governance summary.]
+
+<!--
 A **material loss** is a loss of the collateral or main asset that users
 deposited. Inventory every permissioned role on contracts that hold, account
 for, or can move those deposits, including token, vault, strategy, custody,
@@ -156,18 +180,9 @@ onchain with the
 For a Safe, record only its threshold and owner count (e.g. 3/5). Signer
 identities are not needed: do not research or list who the signers are.
 
-| Capability and target | Current holder / control path | Safeguards | Assets exposed |
-|-----------------------|-------------------------------|------------|----------------|
-| [e.g. withdraw collateral via `Contract.function`] | [linked EOA, Safe, or contract; role admin and upgrade path] | [threshold, delay, caps, allowlist, or none] | [asset and verified amount, or `TODO` with getter] |
-| [e.g. mint via `MINTER_ROLE`] | [linked holder] | [backing check, rate limit, cap] | [unbacked supply possible] |
-
-**Weakest credible path to material loss:** [Name the holder and the exact
-direct or indirect action; explain why its effective approval threshold,
-timelock, and code-enforced limits make it the least protected material path.
-State the deposited assets at risk, with links to source and onchain evidence.
-Name comparably weak paths if needed. If the inventory is incomplete, mark the
-missing contracts or role history `TODO`; do not claim that no weaker path
-exists.]
+Describe each power in plain English (Upgrade vault, Withdraw collateral). Add
+the function name in code only when it matters. List only material loss paths;
+the table must fit the site's 960px column without wide cells.
 
 An EOA or low-threshold Safe that can move funds, mint unbacked tokens, change
 an oracle, set loss-causing parameters (slippage tolerance, swap or recipient
@@ -181,10 +196,20 @@ Emergency roles may sit behind a lower threshold than admin roles, for example
 a 2/7 Safe or an EOA that can pause, shut down, or pull funds back into the
 vault or protocol itself. That is expected so they can act fast. If the role
 cannot upgrade contracts, grant roles, send funds to an arbitrary address, or
-set loss-causing parameters, it cannot cause a material loss: list it once in
-the table, but it does not set the weakest link, the governance score, or the
-critical gate. Verify those limits in code; an "emergency" role that can do any
-of them is a material path.
+set loss-causing parameters, it cannot cause a material loss: keep it out of
+the table and summarize it in the one line below it. It does not set the
+weakest link, the governance score, or the critical gate. Verify those limits
+in code; an "emergency" role that can do any of them is a material path.
+-->
+
+| Power | Controlled by | Limits & delay | At risk |
+|-------|---------------|----------------|---------|
+| [e.g. Upgrade vault] | [[Governance Safe (3/5)](URL) via [Timelock](URL)] | [48h timelock] | [all deposits] |
+| [e.g. Mint unbacked tokens] | [[Minter](URL)] | [rate limit, cap, or none] | [unbacked supply possible] |
+
+**Emergency roles:** [One line: holder, threshold and what it can do, e.g.
+"[Guardian (2/7)](URL) can pause deposits and withdrawals; it cannot
+upgrade or move funds." Omit when there are none.]
 
 ### Programmability
 
@@ -208,16 +233,20 @@ quality, legal structure, and incident response.
 ## Monitoring
 
 One table. Cover at least governance changes and backing. If the protocol has a
-live monitoring page on the site (an entry in `src/data/monitoring.ts` whose
-`reportSlug` is this report), link it, e.g.
+live monitoring page on the site, link it, e.g.
 `Live alerts: [Cap monitoring](https://curation.yearn.fi/monitoring/cap/)`, and
-list only checks that page does not already cover.
+list only checks that page does not already cover. The page exists when this
+report's slug is a value in `SLUG_TO_REPORT` in `src/data/monitoring.ts`; the
+URL uses that entry's key (`/monitoring/maker/` for `sky-usds`), not the
+`FALLBACK_PROTOCOLS` id.
 
 | Target | Getter or event | Threshold | Frequency |
 |--------|-----------------|-----------|-----------|
 | [linked contract] | [`function()` or `Event`] | [value or change] | [hourly / daily / weekly] |
 
-## Appendix: Contract Architecture `[If Applicable]`
+## Appendix: Contract Architecture
+
+<!-- Optional. -->
 
 Use a short diagram here when it explains a material fund or control path that
 needs more context than the companion dependency graph provides.
@@ -228,22 +257,26 @@ needs more context than the companion dependency graph provides.
 
 ### Key Strengths
 
-- (3-5 one-line bullets)
+- **[Short label]:** [one line on what it means for depositors]. 3-5 bullets.
 
 ### Key Risks
 
-- (3-5 one-line bullets, most severe first. Prefix a risk that could lead to
-  loss of funds or protocol failure with **Critical:**)
+- **Critical: [Short label].** [One line on the impact on depositors, e.g. "A
+  single EOA can upgrade the vault with no timelock, exposing all deposits."]
+- **[Short label].** [One line.] 3-5 bullets, most severe first. Use the
+  **Critical:** prefix only for a risk that could lead to loss of funds or
+  protocol failure.
 
 ---
-
-## Risk Score Assessment
 
 <!--
   Score with the rubric in reports/README.md#scoring-rubric. Do not copy its
   tables, guidelines, modifiers or tier table into the report. Keep the
-  headings below: the website parses them.
+  headings below: the website parses them. Keep this comment above the
+  heading: anything between the heading and the first ### renders on the site.
 -->
+
+## Risk Score Assessment
 
 ### Critical Risk Gates
 
@@ -283,7 +316,7 @@ needs more context than the companion dependency graph provides.
 | Funds Management | X | 30% | X |
 | Liquidity Risk | X | 15% | X |
 | Operational Risk | X | 5% | X |
-| **Final Score** | | | **X/5.0** |
+| **Final Score** | | | **X.XX/5.0** |
 
 [Modifiers applied, if any.]
 
@@ -316,4 +349,4 @@ needs more context than the companion dependency graph provides.
 
 | Date | Score | Notes |
 | --- | --- | --- |
-| [Month Day, Year] | [X.X] | Initial assessment |
+| [Month Day, Year] | [X.XX] | Initial assessment |

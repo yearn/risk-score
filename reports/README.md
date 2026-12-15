@@ -260,6 +260,10 @@ Acceptable validation is evidence of the threshold itself, such as an auditor's 
 | **4** | Mostly unknown, limited info | Poor or outdated | No clear legal entity |
 | **5** | Fully unknown, no reputation | No documentation | No legal structure |
 
+#### Final Score
+
+Final Score = sum of category score × weight, then any modifiers:
+
 **Optional Modifiers:**
 - Protocol live >2 years with no incidents: **-0.5**
 - TVL maintained >$500M for >1 year: **-0.5**

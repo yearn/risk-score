@@ -90,6 +90,9 @@ their current balances, and follow up on any pending quorum validation.
   Drop a Contract Addresses section or architecture appendix once the
   dependency graph covers those contracts. Fold Critical Risks into Key Risks
   with a **Critical:** prefix, and collapse the Overview links into one line.
+  Fold a separate Governance section into Critical Permission Paths with the
+  weakest link first, move emergency-only roles out of its table into one line,
+  and strip `[If Applicable]` / `[If Any]` tags from headings.
 - Keep the original assessment date and one latest update date:
   `- **Assessment Date:** May 27, 2026 (Updated: June 17, 2026)`.
   Never overwrite the original date or stack update dates; the site reads both.
