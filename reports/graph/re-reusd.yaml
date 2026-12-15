@@ -20,7 +20,7 @@ nodes:
     label: reUSD (Deposit Token)
     address: "0x5086bf358635B81D8C47C66d1C8b9E567Db70c72"
     category: vault
-    note: ERC-20 price-appreciation token; UUPS upgradeable; ~263.39M on Ethereum (Dec 7, 2026)
+    note: ERC-20 price-appreciation token; UUPS upgradeable; ~137.95M on Ethereum (Dec 15, 2026)
 
   # === Internal infra ===
   - id: icl
@@ -64,10 +64,10 @@ nodes:
     category: infra
     note: User-facing entrypoint; KYC-gated
   - id: redeem-vault
-    label: RedemptionVault (~$18.42M sUSDe on Dec 7)
+    label: RedemptionVault (empty on Dec 15)
     address: "0x5C454f5526e41fBE917b63475CD8CA7E4631B147"
     category: infra
-    note: Only atomic instant-redemption liquidity; Safe can emergencyWithdraw to any address with no delay
+    note: Only source of instant-redemption payouts (~$18.42M on Dec 7, ~$2 on Dec 15); Safe can emergencyWithdraw to any address with no delay
   - id: ccip-pool
     label: CCIP BurnWithFromMintTokenPool
     address: "0xF00B3b06690bC7E2bC6A9ccae55d17b7CD818465"
@@ -77,7 +77,7 @@ nodes:
     label: PriceRouter
     address: "0xFe76cF5eD606593fB7764f33627B8D7E0f9Fab66"
     category: infra
-    note: Feed changes via AccessManager role held by the Timelock
+    note: Feeds set by the Timelock; the Safe can remove a feed without delay
   - id: kyc-registry
     label: KYC Registry
     address: "0x82F1806AEab5Ecb9a485eb041d5Ed4940b123995"
@@ -105,24 +105,24 @@ nodes:
     category: governance
     note: InstantRedemption fee (≤10%), limits, payout token; no delay
 
-  # === Capital deployment legs (~88.5% of onchain reserves at plain EOAs) ===
+  # === Custody wallets (Fireblocks MPC per Re docs and the 2025 AUP; EOAs onchain) ===
   - id: icl-custodial
-    label: ICL Custodial Wallet (EOA, ~$61.55M on Dec 7)
+    label: ICL Custodial Wallet (MPC 3/5, ~$1.00M on Dec 15)
     address: "0x295F67Fdb21255A3Db82964445628a706FBe689E"
     category: strategy
-    note: Fireblocks MPC (claimed); plain EOA onchain
+    note: Fireblocks MPC, 3-of-5 per Re docs, not verifiable onchain; no onchain delay or allowlist; ~$61.55M on Dec 7; also holds ~65% of the Curve reUSD/sUSDe pool
   - id: redeem-custodian
-    label: Redemption Reserves Custodian (EOA, ~$68.67M on Dec 7)
+    label: Redemption Reserves Custodian (MPC, threshold undocumented; empty on Dec 15)
     address: "0x9eA38e09F41A9DE53972a68268BA0Dcc6d2fAdf8"
     category: strategy
-    note: EOA can transfer reserves without onchain restrictions; Fireblocks quorum is unverified. Funds become available for instant redemptions after a vault refill.
+    note: Fireblocks custody per Re docs, no signing threshold published, so treated as an EOA; can send any balance to any address; refills the RedemptionVault; ~$68.67M on Dec 7
 
   # === External dependencies ===
   - id: ethena-susde
     label: Ethena sUSDe
     address: "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497"
     category: dependency
-    note: ~99.5% of onchain reserves; 7-day cooldown
+    note: ~94% of remaining onchain reserves, mostly backing reUSDe; 7-day cooldown
   - id: section114
     label: §114 Reinsurance Trust
     category: dependency
@@ -154,11 +154,11 @@ nodes:
     address: "0xc79a363a3f849d8b3F6A1932f748eA9d4fB2f607"
     chain: avalanche
     category: dependency
-    note: ~$255.63M (Dec 7, 2026); non-value-securing; not consumed by Ethereum reUSD logic
+    note: ~$255.28M (updated Dec 14, 2026); non-value-securing; not consumed by Ethereum reUSD logic
   - id: fireblocks
     label: Fireblocks Custody (MPC, offchain)
     category: dependency
-    note: Claimed N-of-M signing for reserve EOAs
+    note: 3-of-5 documented for ICL custody sweeps; no threshold documented for the Redemption Reserves Custodian
 
 edges:
   # === Governance flow ===
@@ -283,26 +283,18 @@ edges:
     to: icl
     kind: deposits-into
     label: USDC deposit → mint reUSD
-  - from: icl
+  - from: icl-custodial
     to: redeem-custodian
-    kind: allocates-to
-    label: 42.5% (~$68.67M)
+    kind: routes-through
+    label: sUSDe transfers (operator practice)
   - from: icl
     to: icl-custodial
     kind: allocates-to
-    label: 38.1% (~$61.55M)
-  - from: icl
-    to: redeem-vault
-    kind: allocates-to
-    label: 11.4% (~$18.42M instant buffer)
+    label: custody sweep (~$1.00M balance)
   - from: icl-custodial
     to: ethena-susde
     kind: deposits-into
-    label: sUSDe (~$60.95M)
-  - from: redeem-custodian
-    to: ethena-susde
-    kind: deposits-into
-    label: sUSDe (~$68.67M)
+    label: sUSDe (~$0.40M)
   - from: redeem-vault
     to: ethena-susde
     kind: deposits-into
