@@ -56,3 +56,4 @@ reports/data/**/lib/
 
 # Cloudflare
 .wrangler/
+.vercel/

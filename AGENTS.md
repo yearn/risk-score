@@ -11,7 +11,7 @@ Claude and pi share them. `CLAUDE.md` links to this guide.
 | Task | Skill | Claude / pi command |
 |------|-------|---------------------|
 | New or substantially updated report | [generating-risk-reports](.agents/skills/generating-risk-reports/SKILL.md) | `/report <target>` |
-| Focused refresh | [reassessing-risk-reports](.agents/skills/reassessing-risk-reports/SKILL.md) | `/reassess <slug>` |
+| Refresh and migrate to the current template | [reassessing-risk-reports](.agents/skills/reassessing-risk-reports/SKILL.md) | `/reassess <slug>` |
 | Review a report | [reviewing-risk-reports](.agents/skills/reviewing-risk-reports/SKILL.md) | `/review-report <slug>` |
 | Dependency graph | [generating-dependency-graphs](.agents/skills/generating-dependency-graphs/SKILL.md) | `/graph <slug>` |
 | Onchain verification | [verifying-onchain-data](.agents/skills/verifying-onchain-data/SKILL.md) | — |
@@ -23,20 +23,34 @@ Codex: `$<skill-name> <target>`. Pi also supports `/skill:<skill-name> <target>`
 Markdown links resolve relative to their containing file. Backtick paths and
 shell commands are relative to the repository root; run commands there.
 
+## Report writing
+
+- Write for depositors and allocators who know DeFi but not this protocol.
+  State each material risk's consequence for them before its mechanism.
+- Investigate thoroughly, report selectively: publish what changes a score, a
+  key risk, or monitoring; investigation detail goes in the PR.
+- Structure and writing rules: [reports/TEMPLATE.md](reports/TEMPLATE.md).
+  Scoring rubric: [reports/README.md](reports/README.md#scoring-rubric); never
+  copy it into a report. Keep the template's headings: the site's parser
+  (`src/lib/parseReport.ts`) and the score test depend on them.
+
 ## Evidence
 
 - Never guess unavailable facts. Mark them `TODO` with the missing source or getter.
 - Use protocol docs to map intended architecture; verify mutable contract facts onchain.
 - Link material claims, including TVL and allocation data, to their evidence.
-  Link every truncated address, transaction, or market identifier to its full
-  value on the correct explorer. This includes bridge-index `detail` strings.
+  Use named links (e.g. Governance Safe (3/5)); show a truncated address only
+  for unnamed EOAs. Link every named contract, truncated address, transaction,
+  or market identifier to its full value on the correct explorer. This
+  includes bridge-index `detail` strings.
 - Trace indirect loss paths: minting, upgrades, role escalation, oracle control,
   custody, redemption gates, fees, migrations, and dependency failures.
-- Inventory permissioned roles across the assessed fund and control paths.
-  Identify the weakest credible path to a material loss (loss of user-deposited
-  collateral or main asset), including direct fund-moving authority and
-  indirect control through role grants or upgrades.
-  State the holder, action, enforceable limits, delay, and funds at risk; mark
+- Investigate every permissioned role on the assessed fund and control paths,
+  but publish only those that can cause a material loss (of user-deposited
+  collateral or main asset) or block withdrawals. Record the weakest credible
+  path in the template's
+  [Critical Permission Paths](reports/TEMPLATE.md#critical-permission-paths-and-weakest-link)
+  section; mark
   incomplete enumeration or unverifiable exposure `TODO`.
 
 ## Report and graph authoring workflow
@@ -51,7 +65,9 @@ shell commands are relative to the repository root; run commands there.
   entry with a `report:` field, mirrored in `scripts/dependencies/fetch_protocols.py`;
   keep companion artifacts consistent.
 - Run the [validation](#validation) appropriate to the changed files. When the
-  requested authoring task is ready, open a draft PR using the
+  requested authoring task is ready, read the Overview and Risk Summary alone:
+  they must convey what the asset does, where yield comes from, its main
+  risks, and any material withdrawal limits. Then open a draft PR using the
   [PR template](.github/pull_request_template.md). Review-only tasks return findings.
 
 ## Validation
@@ -61,7 +77,7 @@ Run relevant checks for changed or reviewed artifacts.
 
 ```bash
 npm run build       # update_stats → check_bridges → check_graphs → astro build
-npm test            # run after code, validator, or agent-configuration changes
+npm test            # run after any change, including reports (checks report scores)
 npm run check-graphs    # strict graph warnings
 npm run check-bridges   # strict bridge-mention coverage
 uv run scripts/check_defillama_links.py <files>
