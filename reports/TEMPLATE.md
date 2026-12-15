@@ -79,7 +79,7 @@ Explain what the protocol does, its usage, and yield sources.
 
 ### Bug Bounty `[If Applicable]`
 
-- Bug bounty program link, platform (Immunefi, Code4rena, HackerOne, Sherlock, Cantina), and maximum payout
+- Bug bounty program link, platform (Immunefi, Code4rena, HackerOne, Sherlock, Cantina, or self-hosted), and maximum payout. Search [bugbounty.fyi](https://bugbounty.fyi/) for self-hosted programs (e.g. `https://bugbounty.fyi/programs/<protocol>`) before reporting that none exists
 - Check if the protocol is using Safe Harbor build by SEAL team. Try using [website](https://safeharbor.securityalliance.org/) to check if the protocol is using it.
 
 ## Historical Track Record

@@ -301,7 +301,7 @@ See the [three-route sizing appendix](#three-route-liquidation-capacity) for joi
 
 ## Liquidity Risk <span id="liquidity-risk"></span>
 
-**sUSG → USG:** Instant and fee-free for the full supply (100% idle).
+**sUSG → USG:** Tangent documents immediate, fee-free redemption into USG. The vault held its assets idle at the report snapshot. Exiting to USDC requires a separate market trade.
 
 **USG / sUSG → USD (November 24 quotes via `get_dy`):**
 
@@ -540,7 +540,7 @@ On the fork, the two stakers identified in the November stress withdrew their re
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
-sUSG to USG is instant. Converting USG to dollars requires a market sale from thin, concentrated pools. In the November fork, one-sided and overlapping exits reduced depth in both primary pools. The additional swap paths support smaller liquidations, while all tested standalone routes fall short of a $250k repayment after the overlapping exits. The peg has been persistently discounted.
+sUSG redeems to USG without a built-in delay. At the report snapshots, converting USG to dollars required a market sale from thin, concentrated pools. In the November fork, one-sided and overlapping exits reduced depth in both primary pools. The additional swap paths support smaller liquidations, while all tested standalone routes fall short of a $250k repayment after the overlapping exits. The peg has been persistently discounted.
 
 **Score: 4.0/5**
 
