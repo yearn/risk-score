@@ -56,8 +56,9 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   calculation, assessment history, and PR summary agree. Flag protocol-level
   subscores (audits, track record) that disagree with a sibling report (same
   assessed protocol code) without a stated reason, and an underlying
-  protocol's record or governance scored as the report's own instead of under
-  Dependencies. Check the Total
+  protocol's record or governance scored in the Historical or Governance row
+  instead of under Dependencies (dependency paths still count for the Total
+  centralization gate). Check the Total
   centralization gate and the Governance row against the weakest path,
   including custody EOAs and zero-delay fund-moving powers, and against
   scoring-rule commits made since the report's last history date. For each MPC

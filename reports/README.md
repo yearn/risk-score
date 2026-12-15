@@ -92,8 +92,9 @@ Reports record scores and justifications only; they do not copy the rubric.
 
 Each category receives a score from 1-5 (1 = safest, 5 = highest risk), which are then weighted to produce a final risk score and tier classification.
 
-Governance is scored on the weakest permission path to a material loss: a loss
-of the collateral or main asset users deposited. An EOA may hold a pause-only
+Governance is scored on the assessed protocol's own weakest permission path to
+a material loss: a loss of the collateral or main asset users deposited.
+Control held in an underlying protocol is scored under External Dependencies. An EOA may hold a pause-only
 role without triggering the critical gate, and an emergency role held by a
 low-threshold Safe is scored the same way when it cannot upgrade, grant roles,
 or send funds elsewhere; an EOA that can move deposits or set
@@ -116,7 +117,7 @@ If ANY gate is triggered, the protocol automatically receives a score of **5** (
 - **Unverified contract source** - The assessed contract, or its implementation behind a proxy, is not source-verified on a public block explorer (bytecode cannot be independently reviewed)
 - **No audit** - Protocol has not been audited by reputable firms
 - **Unverifiable reserves** - Reserves cannot be verified onchain or through transparent attestation
-- **Total centralization** - An EOA, or a multisig with fewer than 3 signers, holds a path to material loss: it can move deposited collateral or the main asset (including as the custody wallet that holds it), mint unbacked tokens, or set loss-causing parameters such as oracles, slippage, allowlists, or fees, or it can grant itself that power. Count an MPC wallet as a multisig only if it meets the [MPC wallet rule](#mpc-wallet-rule). Pause-only EOAs are exempt. Use the weakest path identified in Critical Permission Paths and Weakest Link, including custody or operating permissions outside the upgrade path.
+- **Total centralization** - An EOA, or a multisig with fewer than 3 signers, holds a path to material loss: it can move deposited collateral or the main asset (including as the custody wallet that holds it), mint unbacked tokens, or set loss-causing parameters such as oracles, slippage, allowlists, or fees, or it can grant itself that power. Count an MPC wallet as a multisig only if it meets the [MPC wallet rule](#mpc-wallet-rule). Pause-only EOAs are exempt. Use the weakest path identified in Critical Permission Paths and Weakest Link, including custody or operating permissions outside the upgrade path, and dependency paths that can take a material share of deposits.
 
 **If ALL gates pass**, proceed to category scoring. In the report, write "All gates pass." or list only gates that fail or pass pending an unverified fact (see the template); do not copy these descriptions.
 
@@ -190,6 +191,7 @@ Acceptable validation is evidence of the threshold itself, such as an auditor's 
 
 - **Timelock** is measured on the path that can change the protocol - upgrades, role changes, and parameter authority - end-to-end from proposal to execution. A 48h delay clears the score-1 bar on its own; there is no extra credit above it.
 - Operational roles (moving funds between already-approved strategies, pausing, keeper calls such as rebase or harvest) are scored in **Subcategory B: Programmability** only when the bounded-role checks show their cumulative loss stays immaterial. Cumulative loss is immaterial only when code bounds it: a rate limit, cooldown, cumulative or per-period loss cap, or an oracle-based slippage reference the caller cannot set. Unbounded repeated calls are a material path. An EOA or low-threshold Safe (e.g. 2/7) may hold an emergency role without triggering the critical gate or lowering this score, provided code limits it to pausing, shutting down, or returning funds to the vault or protocol, with no upgrade, role-grant, arbitrary-transfer, or loss-causing parameter power. Score this subcategory on the weakest path to a material loss (see Critical Permission Paths and Weakest Link): who can change the protocol itself, move deposited funds outside those constraints, set the constraints (slippage tolerance, swap or recipient allowlists, oracles, fees, strategy approvals), or cause material cumulative loss through repeated in-bounds calls. If an EOA or fewer than 3 signers hold such a path, apply the critical gate.
+- Score the assessed protocol's own control paths. A power held in an underlying protocol is listed in Critical Permission Paths as a dependency path and scored under External Dependencies, unless the assessed protocol's own team controls it; only the Total centralization gate applies across both.
 - Score the row that matches the weakest path's holder and delay, not the upgrade path's. A 3-of-5 Safe with a zero-delay power to move deposits is row 4 even if upgrades sit behind a 48h timelock, and so is a 3-of-5 MPC wallet accepted under the MPC wallet rule. Name that row in the justification.
 
 **Subcategory B: Programmability**
@@ -211,6 +213,8 @@ Acceptable validation is evidence of the threshold itself, such as an auditor's 
 | **3** | 2-3 established protocol dependencies | Some critical functions depend on them |
 | **4** | Many or newer protocol dependencies | Critical functionality depends on them |
 | **5** | Single point of failure dependency | Failure breaks entire protocol |
+
+- Include each dependency's control (threshold, timelock) and track record here; they are not scored again in Governance or Historical.
 
 **Centralization Score = (Governance + Programmability + Dependencies) / 3**
 

@@ -100,8 +100,7 @@ Code4rena, bugbounty.fyi and the protocol's security page)." -->
   covers the same protocol code, link its track record and give this
   deployment's own age and TVL in one line.
 - Scale of the assessed subject and the measure used in the score. For
-  collateral, use the asset's own history; add a downstream market's record
-  only when it changes the collateral risk.
+  collateral, use the asset's own history.
 - Depositor concentration and past peg deviations, when material.
 
 ## Funds Management
@@ -187,6 +186,13 @@ onchain with the
 
 For a Safe, record only its threshold and owner count (e.g. 3/5). Signer
 identities are not needed: do not research or list who the signers are.
+
+List powers held in an underlying protocol (its admin, Safe or oracle) in the
+table, marked as dependency paths, e.g. "Flex Safe (3/5), dependency". They are
+scored under External Dependencies, not Governance, unless the assessed
+protocol's own team controls them. The Total centralization gate still applies
+when such a path is held by an EOA or fewer than 3 signers and can take a
+material share of deposits.
 
 Describe each power in plain English (Upgrade vault, Withdraw collateral). Add
 the function name in code only when it matters. List only material loss paths;
