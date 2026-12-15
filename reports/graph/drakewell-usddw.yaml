@@ -44,7 +44,7 @@ nodes:
     label: Fee manager
     category: infra
     address: '0x25cf00Fce3368b7145A5CCc2989233DFdCDE9C24'
-    note: Live performance fee is 3% of interest, paid in shares to the Safe. Management fee is 0. Caps are 50% performance and 10% management.
+    note: UUPS proxy. Implementation 0x0f7a48C19B358083b0818dC589C5E151f69260C0. The Safe can replace it with no timelock. The strategy reads its fees on every accrual and does not cap the return values.
   - id: globals
     label: Global registry
     category: infra
@@ -72,7 +72,7 @@ edges:
   - from: strategy
     to: usddw
     kind: mints
-    label: mintShares (performance fee)
+    label: mintShares (fees)
   - from: manager
     to: strategy
     kind: controls
@@ -84,7 +84,11 @@ edges:
   - from: safe
     to: feemanager
     kind: controls
-    label: owner, setFeeStructure
+    label: owner, UUPS upgrade and setFeeStructure
+  - from: feemanager
+    to: strategy
+    kind: controls
+    label: fee reads on every accrual
   - from: manager
     to: feemanager
     kind: holds-role

@@ -5,7 +5,7 @@
 - **Chain:** Ethereum
 - **Token Address:** [`0x2B5895b716311A1eaC8f93fB88C56aF9eC8C1A69`](https://etherscan.io/address/0x2B5895b716311A1eaC8f93fB88C56aF9eC8C1A69)
 - **Final Score: 5.00/5.0**
-- **Status:** GATED — score capped by the total-centralization gate. One EOA can upgrade the loan contract with no timelock, and a second EOA can pull the vault's USDC. The category-weighted score is 3.99 (Elevated). No realized loss event.
+- **Status:** GATED — score capped by the total-centralization gate. One EOA can upgrade the loan contract with no timelock, a second EOA can pull the vault's USDC, and the 2-of-3 Accountable Safe can upgrade the fee manager and dilute the claim. The category-weighted score is 4.05 (Elevated). No realized loss event.
 
 **Snapshot:** Ethereum block [26,636,588](https://etherscan.io/block/26636588) (`0x22a55482966d61290c82e4caa45d5f55f5f4759834234c890b4350385325730c`), December 15, 2026, 15:25:59 UTC. Accountable proof-of-solvency figures are from the dashboard retrieval labeled 2026-12-15 10:16:07. DeFiLlama's chain totals are from 15:13:11 UTC the same day.
 
@@ -15,7 +15,7 @@ Issue [#639](https://github.com/yearn/risk-score/issues/639) links [`0x4c376DF2f
 
 Drakewell, formerly JUSD Finance, issues USDdw as a fixed-rate credit vault. On Ethereum the position is an Accountable open-term loan: depositors send USDC into an ERC-4626 vault and receive shares. The borrower can draw the USDC. The share price then rises at the loan's interest rate, whether or not USDC has come back.
 
-Holders can lose principal. The vault holds the loan receivable and a thin USDC balance, not the trading book. If the borrower does not return USDC, holders are paid only what is still in the vault, and only after the investment manager lets a default finish. Until then the share price keeps accruing.
+Holders can lose principal. The vault holds the loan receivable and a thin USDC balance, not the trading book. If the borrower does not return USDC, holders are paid only what is still in the vault, and only after the investment manager calls `coverDefault`. That call is what moves the loan to `InDefaultClaims` and marks the price down to the USDC still in the vault. Until then the share price keeps accruing.
 
 At the snapshot the share-price net asset value is **$19,787,615.29**. The vault holds **$92,752.90** of USDC (0.47%). The marked loan is **$19,695,005.14**. Nominal principal still outstanding, `netPrincipal`, is **$19,094,976.46**. The share price is **1.051885 USDC** per share. Supply is **18,811,569.874210** shares.
 
@@ -69,11 +69,23 @@ No Drakewell, JUSD, or Accountable program was found on Immunefi, Cantina, Sherl
 
 The vault was created on May 25, 2026, and the borrower accepted terms the same day ([block 25,172,859](https://etherscan.io/block/25172859)). Time in production at the snapshot is **204 days**, about 6.7 months.
 
-The deployment-day terms, from `LoanTermsSet` in [tx `0x551244e5…`](https://etherscan.io/tx/0x551244e5030cde5894163f2f65b6cb0a3dfeba705729435ef2f5b093e76647e8), were a **12%** rate, a **30-day** interest interval, and a **$2 million** capacity. The live terms are **12.5%**, a **7-day** interval, and a **$20 million** capacity. The current investment manager proposed 12.9% on September 1 ([tx `0xc8a121f2…`](https://etherscan.io/tx/0xc8a121f2c78d5cae139d128d4863b8a172840f4a126e254d5d654fd7ba675bd4)) and 12.5% with the $20 million cap on September 23 ([tx `0x799f69c7…`](https://etherscan.io/tx/0x799f69c78920b39d3cc58c6bb0448d7d1aee1b6df878bdbd148d21332545947f)). The borrower accepted both. There is a fourth `LoanTermsSet`, [tx `0x3794b2b6…`](https://etherscan.io/tx/0x3794b2b6aec871f14f0d15ac3a163d28fa47c7541e172b9d822512fad79de422), sent by the original operator before the July 24 role change. Its payload was not decoded for this report.
+The deployment-day terms, from `LoanTermsSet` in [tx `0x551244e5…`](https://etherscan.io/tx/0x551244e5030cde5894163f2f65b6cb0a3dfeba705729435ef2f5b093e76647e8), were a **12%** rate, a **30-day** interest interval, and a **$2 million** capacity. On July 8 the original operator proposed, and accepted the same day, a **$20 million** cap at the same 12% rate and 30-day interval ([proposal](https://etherscan.io/tx/0x3794b2b6aec871f14f0d15ac3a163d28fa47c7541e172b9d822512fad79de422), [acceptance](https://etherscan.io/tx/0x26110863a528da16f4f7d6059e5c117c2d12af758c7433ef64fce889224ade85)). The 7-day interval arrived on September 1, when the current investment manager proposed **12.9%** and a **7-day** interval ([tx `0xc8a121f2…`](https://etherscan.io/tx/0xc8a121f2c78d5cae139d128d4863b8a172840f4a126e254d5d654fd7ba675bd4)). On September 23 the same manager proposed **12.5%**, and the 7-day interval stayed ([tx `0x799f69c7…`](https://etherscan.io/tx/0x799f69c78920b39d3cc58c6bb0448d7d1aee1b6df878bdbd148d21332545947f)). The borrower accepted both September proposals. Those are the live terms.
 
-No `Paused`, `LoanDefaultInitiated`, or `RatePublished` event has been emitted. `delinquencyStartTime` is 0. The last `LoanRepaid` before the snapshot is November 25, 2026, 20:03:59 UTC, **19.8 days** before the snapshot and after the 7-day interest interval. Open-term delinquency is a liquidity test, not a missed payment date, and the vault was not short of the required reserve because that reserve is zero while the queue is empty.
+No `Paused`, `LoanDefaultInitiated`, or `RatePublished` event has been emitted. `delinquencyStartTime` is 0 at the snapshot, which means the loan is not delinquent now. It has been. `DelinquencyStatusChanged` fired for seven episodes. With `reserveThreshold` at 0, delinquency means the USDC in the vault was below the value of queued redemptions plus USDC already reserved for claims, so those redemptions were waiting on the borrower:
 
-DeFiLlama's [drakewell-usddw](https://defillama.com/protocol/drakewell-usddw) series starts October 1, 2026, at $22.8 million across chains and reads **$30,935,141** at 15:13 UTC on December 15 (Ethereum $10,029,094, Arbitrum $11,717,256, Aleo $9,188,791). That series has no print under $10 million. The Ethereum line is not the raw share-price NAV; see *Provability* for the reconciliation. The onchain Ethereum claim has been above $10 million at this snapshot and, on DeFiLlama's split, since that series began.
+| Start (UTC) | End (UTC) | Length | Start transaction |
+| --- | --- | --- | --- |
+| July 24, 14:37 | July 24, 16:42 | 2.1 hours | [`0xd71af8f7…`](https://etherscan.io/tx/0xd71af8f73510864b3e4be51663b8ae785caeeb896f367eeb78233536b38cbcfd) |
+| September 9, 00:39 | September 9, 12:46 | 12.1 hours | [`0x8aad8760…`](https://etherscan.io/tx/0x8aad87607307048fa18015ff1933579a456ef46201c19d0cfa77e443947aabe8) |
+| September 24, 03:45 | September 24, 10:03 | 6.3 hours | [`0x4a2f4778…`](https://etherscan.io/tx/0x4a2f4778fd1e5f7c458d4f86c2f7295d2caa744c8215fd91d11e65c3f124980d) |
+| September 28, 17:04 | September 29, 12:45 | 19.7 hours | [`0x3f8a1c6a…`](https://etherscan.io/tx/0x3f8a1c6a654355b56c5f7b3602439b24ac85a4f48974ddf34e4576248cd7efef) |
+| October 2, 18:36 | October 2, 18:39 | 3 minutes | [`0x0107b661…`](https://etherscan.io/tx/0x0107b661dd1d8f9abc39eec8c9cf8a31576edd26fa393f100b47ea5844acdb30) |
+| October 30, 09:08 | November 3, 14:14 | 4.2 days | [`0xf65d0ce4…`](https://etherscan.io/tx/0xf65d0ce459395d545eed4730b0ccac0419a7009995cdfe2048d6d9b60e84156f) |
+| November 26, 14:29 | November 27, 10:40 | 20.2 hours | [`0xf9c44df7…`](https://etherscan.io/tx/0xf9c44df7bda3ebf9f90b472da0f565c9a3bc32104c09c6a1b7df00c50f39a635) |
+
+The last `LoanRepaid` before the snapshot is November 25, 2026, 20:03:59 UTC. The November 26 episode started the next day.
+
+DeFiLlama's [drakewell-usddw](https://defillama.com/protocol/drakewell-usddw) series starts October 1, 2026. Its Ethereum line is the share-price NAV after the Aleo sleeve and the SPYdw holding are removed. That line was under $10 million from November 26 through December 14: **$9.56 million** on November 26, and about **$9.95 million** on December 3 and December 10. It was **$10.03 million** at 15:13 UTC on December 15, inside a $30,935,141 three-chain total (Arbitrum $11,717,256, Aleo $9,188,791). The historical score below uses the onchain share-price NAV, $19.8 million at the snapshot, not this split.
 
 Share ownership is concentrated. A full `Transfer` scan from deployment through the snapshot (1,505 transfers) leaves **53** positive balances:
 
@@ -102,7 +114,7 @@ Deposits are atomic. `deposit` pulls USDC and mints shares in the same call, at 
 
 Redemption is two calls. `requestRedeem` either marks the request claimable, if the vault's free USDC covers it, or parks the shares in the queue. `redeem` then pays USDC and burns the shares. The two calls can be bundled when cash is available. `previewRedeem` and `previewWithdraw` revert. `withdrawalPeriod` is **0**, so the strategy's batch window is off. If free USDC is short, the request waits until someone calls `processAvailableWithdrawals` and the borrower has returned enough USDC. There is no coded deadline. Docs describe settlement of up to 7 days ([how it works](https://docs.drakewell.fi/usddw/how-it-works)). The 7-day figure onchain is the interest interval, not an unbonding period.
 
-Free USDC at the snapshot is total assets $92,752.90 minus `reservedLiquidity` **$100.31**, about **$92,652.59**. That $100.31 is already claimable and not yet withdrawn. `totalQueuedShares` is 0, so nobody is waiting. A redemption larger than the free balance depends on the borrower sending USDC back.
+Free USDC at the snapshot is total assets $92,752.90 minus `reservedLiquidity` **$100.31**, about **$92,652.59**. That $100.31 is already claimable and not yet withdrawn. `totalQueuedShares` is 0, so nobody is waiting. A redemption larger than the free balance depends on the borrower sending USDC back. That wait has already happened. The seven delinquency episodes above are the times vault USDC did not cover the queue. The longest ran **4.2 days** (October 30 to November 3). September 28–29 and November 26–27 each ran about **20 hours**.
 
 ### Token Mint Authority
 
@@ -161,7 +173,7 @@ The Ethereum liability matches this vault's share-price NAV within $68. The supp
 
 The private-credit connection is type "Report (Signed)", last updated **2026-08-12 14:00:16**, and it is still inside the $34.2 million total. The other connections (Binance API, private wallets, private DeFi, and the share-token liability) are labeled as retrieved on a 15-minute cycle. Removing the August private-credit line leaves **$25,721,854** of reserves against **$31,506,044** of combined supply, **81.6%**. The dashboard's 108.62% ratio depends on that four-month-old report. Wallet addresses and DeFi positions are marked private, so a third party cannot recompute the $25.7 million from chain data. The merkle root shown on the dashboard is `HgCzRG7KiBQnkYFMErmFzizkcPuc9Bx7A8myXsVdMNKW`.
 
-The onchain price does not follow this dashboard. `_sharePrice` accrues the loan at `interestRate` and switches to `assetShareRatio` (USDC in the vault per share, currently about **$0.00493**) only in `Repaid` or `InDefaultClaims`. A loss in the offchain book does not reduce the share price until the investment manager starts `defaultLoan`, waits one day, and does not call `rejectDefault` before anyone calls `acceptDefault`. `safetyModule` is unset, so only the investment manager can start that process. `coverDefault` can add assets after the state is `InDefault`, and with no safety module only the manager can call it.
+The onchain price does not follow this dashboard. `_sharePrice` accrues the loan at `interestRate` in every state except `Repaid` and `InDefaultClaims`, where it switches to `assetShareRatio` (USDC in the vault per share, currently about **$0.00493**). `acceptDefault` only moves the loan to `InDefault`. The price keeps accruing there. The markdown happens in `coverDefault`, which sets `InDefaultClaims`. `safetyModule` is unset, so only the investment manager can call `coverDefault`, and only the manager can start `defaultLoan` or cancel it with `rejectDefault`. Anyone can call `acceptDefault` one day after `defaultLoan`, and that call does not change the price.
 
 There is no onchain collateral module, no oracle (`priceOracle` is unset), and no per-venue cap in the contract. Docs say loans are substantially over-collateralized and that exposure to any one venue is capped. Those limits are offchain policy.
 
@@ -192,13 +204,15 @@ There is no pool at which to quote `get_dy` or `quoteExactInputSingle`. The larg
 
 The strategy is a UUPS proxy. `_authorizeUpgrade` is `onlyManagerOrSecurityAdmin`. `securityAdminEnabled` is **false**, so the investment manager alone can upgrade. `operationsAdminEnabled` is **false**, so the 12-hour `rollbackRate` path is off, and `dvnPublisher` is unset anyway.
 
-The investment manager is the EOA [`0x2aa53F1b5b1aEb17b908842858725F95c190d2a3`](https://etherscan.io/address/0x2aa53F1b5b1aEb17b908842858725F95c190d2a3) (nonce 3, no contract code). It can upgrade, pause and unpause, replace itself, nominate a new borrower, set and update terms, set the reserve ratio, enable the security and operations admins, set the fee recipient, call `setPerformanceFee` up to 50%, start `defaultLoan`, and `rejectDefault`. None of those calls has a timelock, except `acceptDefault`, which anyone can call one day after `defaultLoan` if the manager has not rejected it.
+The investment manager is the EOA [`0x2aa53F1b5b1aEb17b908842858725F95c190d2a3`](https://etherscan.io/address/0x2aa53F1b5b1aEb17b908842858725F95c190d2a3) (nonce 3, no contract code). It can upgrade, pause and unpause, replace itself, nominate a new borrower, set and update terms, set the reserve ratio, enable the security and operations admins, set the fee recipient, call `setPerformanceFee` up to 50%, call `setSharesTransferable`, start `defaultLoan`, call `coverDefault`, and `rejectDefault`. None of those calls has a timelock. `acceptDefault` is permissionless one day after `defaultLoan`, and it does not mark the price down.
 
 The borrower is the EOA [`0xb1D98a5578E5d9e972e5EFE618682Eb4CF161789`](https://etherscan.io/address/0xb1D98a5578E5d9e972e5EFE618682Eb4CF161789). It can `borrow` the free USDC, `repay`, accept or reject terms, and propose a rate. It cannot upgrade the strategy.
 
 Until July 24, 2026, one EOA held both roles: [`0xCc7728362831cD92806c40afB5BD8f773a9c6CDC`](https://etherscan.io/address/0xCc7728362831cD92806c40afB5BD8f773a9c6CDC). That address deployed the vault, was the first borrower ([tx `0x4326aba3…`](https://etherscan.io/tx/0x4326aba3bd423760644f7e404a3aaecd4e7dcfc85f22141da964b0c25cfd031c)), and then set the investment manager to the current EOA ([tx `0x94a58691…`](https://etherscan.io/tx/0x94a58691c798a2c7bdefd661b7f21f28da1c344cab6021a3010b34d9f0d14c21)). The new manager nominated the current borrower ([tx `0x5f13467f…`](https://etherscan.io/tx/0x5f13467f4ec38e6b2c7c0794495fca92b3ff7ba18e55c2ef8e95aca43ff7f86b)), who accepted ([tx `0x790d621f…`](https://etherscan.io/tx/0x790d621f2dc8064e76580e39018a0dcfc4fdd4a787a5f0c538259dc4b60a6664)). The original EOA is still `managerFeeRecipient`. The manager fee split is 0, so it receives no fee shares unless the split changes. Its USDC balance at the snapshot is 0. No public name was found for any of the three EOAs.
 
-Accountable's global registry, [`0xA330BEF5d7E1B5c059d24cF0251eF41556312470`](https://etherscan.io/address/0xA330BEF5d7E1B5c059d24cF0251eF41556312470), points `securityAdmin`, `operationsAdmin`, and `treasury` at a Safe, [`0x4B07AaA370189E5603DF56C84f59c5A59181BFB1`](https://etherscan.io/address/0x4B07AaA370189E5603DF56C84f59c5A59181BFB1). `getThreshold()` is **2** and `getOwners()` returns **3** owners. The signers are not named in Drakewell's or Accountable's docs. The borrower EOA and the investment-manager EOA are not among them. Because both admin flags on this strategy are false, that Safe cannot pause this vault, roll back a rate, or block an upgrade. It owns the fee manager, so it can change the fee structure inside the caps, upgrade the fee manager, and `recoverTokens` from the fee manager. It does not hold this vault's USDC.
+Accountable's global registry, [`0xA330BEF5d7E1B5c059d24cF0251eF41556312470`](https://etherscan.io/address/0xA330BEF5d7E1B5c059d24cF0251eF41556312470), points `securityAdmin`, `operationsAdmin`, and `treasury` at a Safe, [`0x4B07AaA370189E5603DF56C84f59c5A59181BFB1`](https://etherscan.io/address/0x4B07AaA370189E5603DF56C84f59c5A59181BFB1). `getThreshold()` is **2** and `getOwners()` returns **3** owners. The signers are not named in Drakewell's or Accountable's docs. The borrower EOA and the investment-manager EOA are not among them. Because both admin flags on this strategy are false, that Safe cannot pause this vault, roll back a rate, or block a strategy upgrade. It also does not custody the vault's USDC.
+
+It can still reach the whole claim. The Safe owns the fee manager, a UUPS proxy whose `_authorizeUpgrade` is `onlyOwner` with no timelock. The current implementation is [`0x0f7a48C19B358083b0818dC589C5E151f69260C0`](https://etherscan.io/address/0x0f7a48C19B358083b0818dC589C5E151f69260C0). On every accrual the strategy reads `performanceFee`, `managementFee`, `managerSplit`, and `treasury` from the fee manager and does not cap those return values itself. `accrueInterest()` is permissionless. A replacement fee manager can return a fee large enough to mint shares that dilute holders out of the $19.8 million claim, and it can name the recipient. If those reads revert, `accrueInterest` reverts, and with it deposits and new redemption requests. The caps below exist only in the current fee-manager bytecode.
 
 ### Critical Permission Paths and Weakest Link
 
@@ -206,12 +220,15 @@ Accountable's global registry, [`0xA330BEF5d7E1B5c059d24cF0251eF41556312470`](ht
 | --- | --- | --- | --- |
 | `upgradeToAndCall` on the strategy | Investment-manager EOA. `securityAdminEnabled` is false, so the registry's security admin is not a required signer | None. No timelock, no second signer | The full claim, $19,787,615.29 of share-price NAV. A new implementation can call `forceTransferShares`, `mintShares`, and `releaseAssets` |
 | `borrow` on the strategy, which `releaseAssets` to the borrower | Borrower EOA | Leaves `reservedLiquidity` ($100.31). `reserveThreshold` is 0 | $92,652.59 still in the vault, plus any later deposits. The $19,094,976.46 already drawn is whatever the borrower did with it |
-| `setPerformanceFee` up to 50% | Investment-manager EOA, immediate | Cap `MAX_PERFORMANCE_FEE` = 50% of interest. Does not seize principal by itself | Future interest on the loan |
-| `setFeeStructure` | Accountable Safe, 2 of 3, immediate | Same fee caps. Establishment and management cannot both be non-zero | Fee dilution of the same interest |
-| `defaultLoan` / `rejectDefault` | Investment-manager EOA. `acceptDefault` is permissionless after 1 day | The manager can cancel its own default. Holders cannot start one | Recognition of a loss. Until default, the share price keeps rising |
-| `pause` / `unpause` | Investment-manager EOA | Pause blocks deposits, borrows, repays, and new redemption requests. It does not by itself move USDC | Exit liquidity while paused |
+| `upgradeToAndCall` on the fee manager | Accountable Safe, 2 of 3. `_authorizeUpgrade` is `onlyOwner` | No timelock. The current bytecode's fee caps do not survive a new implementation | The full claim, $19,787,615.29. A new fee manager can mint dilutive shares to an address it chooses, or revert and freeze deposits and new redemptions |
+| `setPerformanceFee` up to 50% | Investment-manager EOA, immediate | Cap is 50% of accrued interest, in the current fee-manager code | Future interest on the loan |
+| `setFeeStructure`, including the management fee | Accountable Safe, 2 of 3, immediate | Current cap is 10% a year (`MAX_MANAGEMENT_FEE`). Charged on marked loan value, not on interest. Establishment and management cannot both be non-zero | About **$1.97 million a year** at the 10% cap on the $19.70 million marked loan. That is principal dilution, minted as shares |
+| `defaultLoan`, `acceptDefault`, `coverDefault` | The manager starts and can cancel a default. Anyone can `acceptDefault` after 1 day. Only the manager can `coverDefault` | `acceptDefault` sets `InDefault` and the price keeps accruing. `coverDefault` sets `InDefaultClaims`, which is the markdown | Recognition of a loss. Without `coverDefault`, the share price does not fall |
+| `pause` / `unpause`, and `setSharesTransferable` | Investment-manager EOA | `onRedeem`, `onWithdraw`, and `onTransfer` are `whenNotPaused`, so a pause blocks claims that are already claimable and blocks every transfer. `setSharesTransferable(false)` blocks transfers while the strategy is unpaused | Exit, secondary transfer, and a Flex liquidation that needs to move the shares |
 
-**Weakest credible path to material loss:** the investment-manager EOA upgrades [`0x4c376DF2f5182F5373502ccAB12700c479d8A128`](https://etherscan.io/address/0x4c376DF2f5182F5373502ccAB12700c479d8A128) and the new code moves the shares or the USDC. One signature, no delay, and the Accountable Safe cannot stop it while `securityAdminEnabled` is false. The same EOA can appoint a new borrower first, which is a slower version of the same power. The borrower EOA is a comparably weak direct path for the cash: `borrow()` sends the vault's free USDC to that EOA today, and repayment is a call only that EOA can make. Both keys are single EOAs. The upgrade path is the weakest because it reaches the whole claim, including shares already outstanding, not only the $92,652.59 of idle USDC.
+**Weakest credible path to material loss:** the investment-manager EOA upgrades [`0x4c376DF2f5182F5373502ccAB12700c479d8A128`](https://etherscan.io/address/0x4c376DF2f5182F5373502ccAB12700c479d8A128) and the new code moves the shares or the USDC. One signature, no delay. `securityAdminEnabled` is false, so the Accountable Safe cannot block that upgrade. The same EOA can appoint a new borrower first. The borrower EOA is a direct path for the cash: `borrow()` sends the vault's free USDC to that EOA today, and repayment is a call only that EOA can make. The strategy upgrade is the weakest of those two because it reaches the whole claim, including shares already outstanding, not only the $92,652.59 of idle USDC.
+
+The 2-of-3 Safe is a separate path to the same claim. It upgrades the fee manager, then anyone calls `accrueInterest()`, and the strategy mints whatever shares the new fee code demands. That takes two signatures and no timelock. It is stronger than the single EOA and still enough to dilute the $19.8 million.
 
 ### Programmability
 
@@ -235,10 +252,13 @@ Watch the strategy and the vault at least daily, and on every `Upgraded`, `Borro
 
 | Watch | Where | Threshold |
 | --- | --- | --- |
-| Implementation | EIP-1967 slot `0x3608…2bbc` on [`0x4c376D…A128`](https://etherscan.io/address/0x4c376DF2f5182F5373502ccAB12700c479d8A128) | Any change from [`0x616ecA…dd3B6`](https://etherscan.io/address/0x616ecA2310Eb1A0bD620aFBf916314F3702dd3B6) |
+| Strategy implementation | EIP-1967 slot `0x3608…2bbc` on [`0x4c376D…A128`](https://etherscan.io/address/0x4c376DF2f5182F5373502ccAB12700c479d8A128) | Any change from [`0x616ecA…dd3B6`](https://etherscan.io/address/0x616ecA2310Eb1A0bD620aFBf916314F3702dd3B6) |
+| Fee-manager implementation | Same slot on [`0x25cf00…9C24`](https://etherscan.io/address/0x25cf00Fce3368b7145A5CCc2989233DFdCDE9C24) | Any change from [`0x0f7a48…60C0`](https://etherscan.io/address/0x0f7a48C19B358083b0818dC589C5E151f69260C0). This is the Safe's upgrade path |
 | `investmentManager()` and `borrower()` | Strategy | Any address change |
 | `securityAdminEnabled()` / `operationsAdminEnabled()` | Strategy | Turning either on changes who can pause, upgrade, or roll back a rate |
-| `loanState()` | Strategy | Leaving `3` (`OngoingDynamic`), especially `6` (`InDefault`) or `7` (`InDefaultClaims`) |
+| `loanState()` | Strategy | Leaving `3` (`OngoingDynamic`). `6` (`InDefault`) still accrues. The markdown is `7` (`InDefaultClaims`), which only `coverDefault` sets |
+| `DelinquencyStatusChanged` | Strategy | Any new episode. The October 30 episode ran 4.2 days. Alert if one is still open after 24 hours |
+| `transferableShares()` | Vault | A change to `false`. Combined with `paused()`, this is what blocks a transfer or a claim |
 | `totalAssets()` vs `reservedLiquidity()` | Vault | Free USDC under $50,000, or `totalQueuedShares()` above 0 for more than a day |
 | `netPrincipal()` and `loan().maxCapacity` | Strategy | `netPrincipal` above $20,000,000, or a capacity increase |
 | `loan().interestRate` and `loan().reserveThreshold` | Strategy | Rate above 20% (`200000`) or a reserve-ratio change |
@@ -265,11 +285,15 @@ Depositors --USDC--> AccountableAsyncRedeemVault (JUSD / USDdw)
                          +-- attested offchain book (Accountable dashboard):
                              Binance API, private wallets, private DeFi, private-credit report
 
-Controls on the strategy, all immediate:
-  Investment-manager EOA --> upgrade, pause, terms, default, setPerformanceFee (<= 50%)
+Controls, all immediate:
+  Investment-manager EOA --> upgrade strategy, pause (blocks claims and transfers),
+                             setSharesTransferable, terms, coverDefault, setPerformanceFee (<= 50% of interest)
   Borrower EOA           --> borrow, repay, accept terms
-  Accountable Safe 2/3   --> owns FeeManager and GlobalRegistry
-                             securityAdmin and operationsAdmin are disabled on this strategy
+  Accountable Safe 2/3   --> upgrade FeeManager (no timelock)
+  FeeManager             --> strategy reads fees on every accrual
+                             a new implementation can mint uncapped shares or revert and freeze deposits
+                             securityAdmin and operationsAdmin on this strategy are disabled, so the Safe
+                             cannot block the manager's strategy upgrade
 ```
 
 The strategy holds an unlimited USDC allowance from itself to the vault and to the fee manager, set in `initialize`. The vault's USDC moves when the strategy calls `lockAssets` or `releaseAssets`.
@@ -282,21 +306,22 @@ The strategy holds an unlimited USDC allowance from itself to the vault and to t
 
 - The vault, the proxy, and `AccountableOpenTerm` are source-verified. Accountable has Cyfrin, Quantstamp, and ABA reviews of the vaults protocol, and a Safe Harbor bounty that lists this deployment's factories.
 - A user deposit pulls USDC and mints shares in one transaction. The share price, principal, and USDC balance are readable onchain.
-- Fee rates are capped (50% of interest, 10% management). The live performance fee is 3%, and the protocol treasury's share balance is 0.10% of supply.
+- In the current fee-manager bytecode, the performance fee is capped at 50% of interest and the management fee at 10% of the marked loan per year. The live performance fee is 3%, and the treasury holds 0.10% of supply. The Safe can replace that bytecode.
 - The loan has not paused or defaulted in 6.7 months, and the share price has accrued from 1 to 1.051885 along the stored rate.
 
 ### Key Risks
 
 - About 99.5% of the claim is a loan to one EOA. The vault holds $92,752.90 of USDC. The borrower can take what remains above $100.31.
-- The share price accrues at 12.5% until a default completes. Losses in the offchain book do not mark the token down on their own, and only the investment manager can start or cancel that default.
+- The share price accrues at 12.5% through `InDefault`. It falls only when the investment manager calls `coverDefault`. Losses in the offchain book do not mark the token down on their own.
 - The 108.62% dashboard ratio counts an August 12, 2026 private-credit report as $8.5 million. Without that line, the other attested reserves are 81.6% of combined supply, and the positions are not public.
-- Redemptions above about $92,653 wait on the borrower with no deadline. No Uniswap V2, Uniswap V3, or Curve USDC pool was found.
+- Redemptions above about $92,653 wait on the borrower with no deadline. Queued redemptions have already waited 4.2 days. No Uniswap V2, Uniswap V3, or Curve USDC pool was found.
 - Five addresses hold 92% of the shares. The largest is an unverified proxy whose balance matches DeFiLlama's Aleo sleeve.
 
 ### Critical Risks
 
-- The investment-manager EOA can upgrade the strategy immediately and then move shares or USDC. `securityAdminEnabled` is false, so the 2-of-3 Accountable Safe is not on that path.
-- The borrower EOA already draws the USDC and is the only address that can repay. Both keys are single EOAs, with no timelock.
+- The investment-manager EOA can upgrade the strategy immediately and then move shares or USDC. One signature, no timelock. `securityAdminEnabled` is false, so the Safe cannot block that upgrade.
+- The 2-of-3 Accountable Safe can upgrade the fee manager, which the strategy trusts on every `accrueInterest()`. A new implementation can mint shares to an address it chooses and dilute the $19.8 million claim, or revert and freeze deposits and new redemptions. No timelock.
+- The borrower EOA already draws the USDC and is the only address that can repay. The price falls only if the manager then calls `coverDefault`. A pause also blocks claimable redemptions and every transfer, and `setSharesTransferable(false)` blocks transfers on its own. Either would stop a Flex liquidation.
 
 ---
 
@@ -311,7 +336,7 @@ Scores use the December 15, 2026 snapshot and the published rubric. The category
 - [x] **Unverifiable reserves** — **PASS.** The claim size is onchain, and Accountable publishes a signed solvency dashboard. The pass is narrow: the positions are private, and the ratio above 100% uses a private-credit report from August 12, 2026. Those limits are scored below, not as a failed gate. [Dashboard](https://drakewell.accountable.capital/).
 - [ ] **Total centralization** — **TRIGGERED.** The investment-manager EOA can upgrade the strategy with no timelock and no second signer. The borrower EOA can pull the vault's USDC. The rubric's governance row treats an EOA on a material-loss path as the critical gate.
 
-**Critical gate "Total centralization" is triggered.** The final score is capped at 5.00. The category-weighted score of 3.99 is kept so the underlying risk stays visible.
+**Critical gate "Total centralization" is triggered.** The final score is capped at 5.00. The category-weighted score of 4.05 is kept so the underlying risk stays visible.
 
 ### Category Scores
 
@@ -319,19 +344,19 @@ Scores use the December 15, 2026 snapshot and the published rubric. The category
 
 **Subcategory A: Audits & Security Reviews — 3.5/5.** More than one reputable firm has reviewed Accountable's vault code, and Safe Harbor lists this deployment's factories with a $150,000 cap. The cap is under the $200,000 bounty bar, the April 22 implementation was not matched to a specific audit commit, and the later Cyfrin reviews that are easy to separate are of the NAV vault, which this loan does not use. [Audits](https://docs.accountable.capital/accountable-documentation/vault-as-a-service/audits), [Safe Harbor](https://safeharbor.securityalliance.org/database/accountable).
 
-**Subcategory B: Historical Track Record — 3.0/5.** Live since May 25, 2026 (6.7 months), with an onchain claim of $19.8 million and no default or pause in the strategy's events. That is the rubric's 6–12 month and above-$10 million band. [Creation](https://etherscan.io/tx/0x25bb77b272ae52924424abb38a693e426ea4f7f75748e8bbe11e3c14dba8291b), [DeFiLlama](https://defillama.com/protocol/drakewell-usddw).
+**Subcategory B: Historical Track Record — 3.0/5.** Live since May 25, 2026 (6.7 months). The onchain share-price claim is $19.8 million, which is the rubric's 6–12 month and above-$10 million band. DeFiLlama's Ethereum line, after it removes the Aleo sleeve and the SPYdw holding, was under $10 million from November 26 through December 14. That split is not the claim this score uses. There has been no default or pause. There have been seven delinquency episodes, the longest 4.2 days. [Creation](https://etherscan.io/tx/0x25bb77b272ae52924424abb38a693e426ea4f7f75748e8bbe11e3c14dba8291b), [DeFiLlama](https://defillama.com/protocol/drakewell-usddw).
 
 **Score: 3.25/5** — (3.5 + 3.0) / 2.
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 
-**Subcategory A: Governance — 5.0/5.** One EOA upgrades the strategy and can reach every share. Another EOA withdraws the USDC. The 2-of-3 Safe does not sit on either path while the admin flags are off. [Strategy source](https://etherscan.io/address/0x616ecA2310Eb1A0bD620aFBf916314F3702dd3B6#code), [manager](https://etherscan.io/address/0x2aa53F1b5b1aEb17b908842858725F95c190d2a3), [borrower](https://etherscan.io/address/0xb1D98a5578E5d9e972e5EFE618682Eb4CF161789).
+**Subcategory A: Governance — 5.0/5.** One EOA upgrades the strategy and can reach every share. Another EOA withdraws the USDC. The 2-of-3 Safe upgrades the fee manager and, through `accrueInterest()`, can dilute the same claim. The EOA is the weakest of the three because it is one signature. [Strategy source](https://etherscan.io/address/0x616ecA2310Eb1A0bD620aFBf916314F3702dd3B6#code), [fee manager](https://etherscan.io/address/0x0f7a48C19B358083b0818dC589C5E151f69260C0#code), [manager](https://etherscan.io/address/0x2aa53F1b5b1aEb17b908842858725F95c190d2a3), [borrower](https://etherscan.io/address/0xb1D98a5578E5d9e972e5EFE618682Eb4CF161789).
 
 **Subcategory B: Programmability — 3.5/5.** The share price and fee math run onchain from the stored rate. Changing the rate, funding a large redemption, and recognizing a default are manual. [Open-term share price](https://etherscan.io/address/0x616ecA2310Eb1A0bD620aFBf916314F3702dd3B6#code).
 
-**Subcategory C: External Dependencies — 4.5/5.** One borrower and the venues that received the USDC are the backing. USDC is the deposit asset. There is no onchain oracle. The attested book adds Binance and a private-credit report. A borrower failure breaks this vault's claim. [Dashboard](https://drakewell.accountable.capital/).
+**Subcategory C: External Dependencies — 5.0/5.** One borrower is the obligor for the whole claim. If that EOA does not repay, the vault's USDC is the only onchain asset, and the share price does not fall until the manager calls `coverDefault`. USDC, Binance, and the private-credit report sit behind that single address. That is the rubric's single point of failure. [Dashboard](https://drakewell.accountable.capital/).
 
-**Score: 4.33/5** — (5.0 + 3.5 + 4.5) / 3.
+**Score: 4.50/5** — (5.0 + 3.5 + 5.0) / 3.
 
 #### Category 3: Funds Management (Weight: 30%)
 
@@ -343,7 +368,7 @@ Scores use the December 15, 2026 snapshot and the published rubric. The category
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
-**Score: 4.50/5.** The base score is 4.0. The exit is redemption, paid only when the vault has USDC, and free USDC is about $92,653, under $1 million. A holder of the $9.2 million proxy cannot exit at the share price unless the borrower returns the USDC, and there is no market quote to use instead. The score adds 0.5 because a redemption above the cash balance waits with no deadline. The stress-liquidity adjustment does not apply: there is no traded history. [Vault reads](https://etherscan.io/address/0x2B5895b716311A1eaC8f93fB88C56aF9eC8C1A69#readContract).
+**Score: 4.50/5.** The base score is 4.0. The exit is redemption, paid only when the vault has USDC, and free USDC is about $92,653, under $1 million. A holder of the $9.2 million proxy cannot exit at the share price unless the borrower returns the USDC, and there is no market quote to use instead. The score adds 0.5 because a redemption above the cash balance waits with no deadline. That wait has already reached 4.2 days. The stress-liquidity adjustment does not apply: there is no traded history. [Vault reads](https://etherscan.io/address/0x2B5895b716311A1eaC8f93fB88C56aF9eC8C1A69#readContract).
 
 #### Category 5: Operational Risk (Weight: 5%)
 
@@ -354,11 +379,11 @@ Scores use the December 15, 2026 snapshot and the published rubric. The category
 | Category | Score | Weight | Weighted |
 | --- | ---: | ---: | ---: |
 | Audits & Historical | 3.25 | 20% | 0.650 |
-| Centralization & Control | 4.33 | 30% | 1.299 |
+| Centralization & Control | 4.50 | 30% | 1.350 |
 | Funds Management | 4.00 | 30% | 1.200 |
 | Liquidity Risk | 4.50 | 15% | 0.675 |
 | Operational Risk | 3.50 | 5% | 0.175 |
-| **Category-weighted score** | | | **3.99/5.0** |
+| **Category-weighted score** | | | **4.05/5.0** |
 | **Final Score** | | | **5.00/5.0** |
 
 The age and sustained-TVL modifiers do not apply. The governance gate sets the final score to 5.00.
@@ -378,4 +403,4 @@ The age and sustained-TVL modifiers do not apply. The governance gate sets the f
 
 | Date | Score | Notes |
 | --- | --- | --- |
-| [December 15, 2026](https://github.com/yearn/risk-score/pull/640) | 5.00 | Initial assessment of Ethereum USDdw. Governance gate: the investment-manager EOA can upgrade the loan and the borrower EOA can pull vault USDC. Category-weighted score 3.99. |
+| [December 15, 2026](https://github.com/yearn/risk-score/pull/640) | 5.00 | Initial assessment of Ethereum USDdw. The 2-of-3 Safe can upgrade the fee manager and dilute the claim; seven delinquency episodes are included, the longest 4.2 days. Dependencies 4.5 → 5.0; category-weighted score 3.99 → 4.05. |
