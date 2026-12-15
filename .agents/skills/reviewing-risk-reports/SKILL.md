@@ -53,7 +53,11 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
 - Applicable sections, critical gates, exception status, category scores, weighted
   total, and tier against the [template](../../../reports/TEMPLATE.md) and
   [scoring framework](../../../reports/README.md). Check that the header,
-  calculation, assessment history, and PR summary agree. Check the Total
+  calculation, assessment history, and PR summary agree. Flag protocol-level
+  subscores (audits, track record) that disagree with a sibling report (same
+  assessed protocol code) without a stated reason, and an underlying
+  protocol's record or governance scored as the report's own instead of under
+  Dependencies. Check the Total
   centralization gate and the Governance row against the weakest path,
   including custody EOAs and zero-delay fund-moving powers, and against
   scoring-rule commits made since the report's last history date. For each MPC

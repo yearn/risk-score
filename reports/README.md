@@ -171,6 +171,9 @@ Acceptable validation is evidence of the threshold itself, such as an auditor's 
 | **4** | 3–6 months | <$10M |
 | **5** | <3 months | No meaningful TVL |
 
+- Score the track record of the assessed protocol's code and team, not of one deployment. A vault, strategy or market deployed from that protocol's existing code (factory clone, new market on the same contracts) uses the protocol's time in production and protocol-wide TVL.
+- A deployment's own age counts only when it runs new or materially changed code; say so in the justification. Underlying protocols' track records and market-specific risk (new collateral, concentration, a thin market) are scored under Funds Management, Dependencies and Liquidity, not here.
+
 **Audits & Historical Score = (Audits + Historical) / 2**
 
 ##### Category 2: Centralization & Control Risks (Weight: 30%)

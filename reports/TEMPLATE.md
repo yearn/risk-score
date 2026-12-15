@@ -94,7 +94,11 @@ Code4rena, bugbounty.fyi and the protocol's security page)." -->
 
 ## Historical Track Record
 
-- Time in production, incidents and how they were handled.
+- Time in production, incidents and how they were handled. Measure the
+  assessed protocol's code, not one vault or market built from it, and not an
+  underlying protocol (that belongs in Dependencies). When a sibling report
+  covers the same protocol code, link its track record and give this
+  deployment's own age and TVL in one line.
 - Scale of the assessed subject and the measure used in the score. For
   collateral, use the asset's own history; add a downstream market's record
   only when it changes the collateral risk.
