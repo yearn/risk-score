@@ -4,7 +4,7 @@
 - **Token:** VVV (Venice Token)
 - **Chain:** Base
 - **Token Address:** [`0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf`](https://basescan.org/address/0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf)
-- **Final Score: 3.15/5.0**
+- **Final Score: 3.05/5.0**
 
 ## Overview + Links
 

@@ -31,6 +31,12 @@ requests additional research; identify missing report evidence explicitly.
 4. Draw governance, mint authority, allocations, and external dependencies.
    Choose edges by the relationship they represent. Use the report's percentages
    or amounts for allocation labels and actual role names for authority labels.
+   Add a node for every reserve or custody location in the report's
+   collateral breakdown that is roughly ≥1% of reserves. Percentage labels on
+   sibling edges must sum to about 100% of a stated base, or a note must name
+   the remainder. Label snapshot balances as balances and real allocation
+   shares as allocations, and draw each edge from the contract or wallet that
+   actually sends the funds.
 5. Check each address and chain against the report. A dependency matching an
    addressed `vault` node in another graph links and expands automatically;
    don't copy its downstream nodes. Reserve `vault` for user-facing tokens so
