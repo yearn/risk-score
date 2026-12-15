@@ -1,0 +1,170 @@
+slug: venice-vvv
+title: Venice VVV (Base, Morpho collateral) — Contract Dependency Graph
+chain: base
+
+categories:
+  - id: vault
+    label: Vault / Token
+  - id: governance
+    label: Governance
+  - id: infra
+    label: Protocol Infra
+  - id: dependency
+    label: External Dependency
+
+nodes:
+  # === Assessed token ===
+  - id: vvv
+    label: VVV (Venice Token)
+    address: "0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf"
+    category: vault
+    note: >-
+      Immutable solmate ERC-20 (Owned). Sole privileged function is uncapped
+      mint(), held by the sVVV Staking proxy. Supply 115,372,924.71 VVV at Base
+      block 70,371,841; emissions 2M VVV/yr.
+
+  # === Governance ===
+  - id: venice-safe
+    label: Venice 4-of-6 Safe (treasury)
+    address: "0x2D8CB8DC596daD0e1E34E2042E7ae6Df93B11524"
+    category: governance
+    note: >-
+      Safe v1.4.1, threshold 4 of 6, no modules or guard. Owner of the Staking
+      proxy (UUPS upgrade, setEmissionRate with no cap) and treasury holding
+      20.6M VVV. No timelock. Weakest path to lender loss via unbacked VVV mint.
+
+  # === Protocol infra ===
+  - id: staking
+    label: sVVV Staking (UUPS proxy)
+    address: "0x321b7ff75154472B18EDb199033fF4D116F340Ff"
+    category: infra
+    note: >-
+      StakingV2 implementation 0xe37a7920dbc11253ac6d031c29f592f71b348dca.
+      owner() of VVV; mints emissions at emissionRatePerSecond. Holds 33.7M VVV
+      of staked principal and rewards. 7-day unstake cooldown.
+  - id: diem
+    label: DIEM
+    address: "0xF4d97F2da56e8c3098f3a8D538DB630A2606a024"
+    category: infra
+    note: >-
+      $1/day Venice API credit token minted by Staking against locked sVVV
+      (37,444.96 DIEM supply). Does not affect VVV supply.
+
+  # === Lending use case ===
+  - id: morpho-blue
+    label: Morpho Blue USDC/VVV (LLTV 77%)
+    address: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb"
+    category: dependency
+    note: >-
+      Market 0x6b18063dad27c7493f47350f7c066f430e004feb78d00e9b1d46d6b5098fee92
+      (immutable). At 77% LLTV,
+      the pre-cost break-even sale discount is 6.90%. The largest tested sale
+      within that discount was 250k VVV at spot and 23k VVV in the 29.6%
+      drawdown scenario. Morpho's 5-of-9 owner Safe can set a fee on interest
+      up to 25% (0 at the snapshot).
+  - id: chainlink-safe
+    label: Chainlink VVV/USD owner (4-of-9)
+    address: "0xf0Db7318A51a21C413CaDd4AbDC1E8a500fE5B1b"
+    category: governance
+    note: >-
+      Owns the feed proxy and OCR2 aggregator. Can confirm an aggregator
+      replacement or change OCR configuration with no onchain delay.
+      The ConfirmedTransactionModule executes transactions the Safe approved.
+  - id: morpho-oracle
+    label: MorphoChainlinkOracleV2
+    address: "0xFc48e69A7eEB1BEE57d3A937912b32b0182A1ED9"
+    category: dependency
+    note: >-
+      Immutable. BASE_FEED_1 = Chainlink VVV/USD; no quote feed (USDC = $1);
+      no staleness check, same design as the Base cbBTC/USDC market.
+  - id: chainlink-vvv
+    label: Chainlink VVV/USD (Base)
+    address: "0xaABc55Ca55D70B034e4daA2551A224239890282F"
+    category: dependency
+    note: >-
+      EACAggregatorProxy over OCR2 aggregator 0xe18a8d430d611e79d978cf7396fDa01018b1102b
+      (10 signers/transmitters, f=3). "New Token" category, CEX-sourced, 0.5% deviation /
+      24h heartbeat. Proxy owner is the Chainlink 4-of-9 Safe
+      0xf0Db7318A51a21C413CaDd4AbDC1E8a500fE5B1b (ConfirmedTransactionModule
+      0xf3c72D97A5Dcf0449e89BBCE1A0581d8d15c0237 enabled; 7 executors, no
+      confirmed transactions pending).
+  - id: usdc
+    label: USDC (loan asset)
+    address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913"
+    category: dependency
+    note: >-
+      Native Circle USDC on Base. Accepted issuer dependency, outside the VVV
+      score.
+  - id: usdc-admin
+    label: Circle USDC proxy admin (EOA)
+    address: "0x4fc7850364958d97B4d3f5A08f79db2493f8cA44"
+    category: governance
+    note: >-
+      FiatTokenProxy admin() with instant upgrade authority over USDC. Issuer
+      trust accepted by every USDC vault; recorded, not scored.
+
+  # === Liquidation exit liquidity ===
+  - id: aero-cl-weth
+    label: Aerodrome CL VVV/WETH
+    address: "0xdeBAEbE5B2729f7D62072b2eA40472d78d2C1626"
+    category: dependency
+    note: >-
+      Largest VVV pool (~$6.7M). 99.3% of in-range liquidity staked in the gauge;
+      five unverified LP-manager contracts hold ~95.5% of it.
+  - id: aero-vamm-weth
+    label: Aerodrome vAMM VVV/WETH
+    address: "0x01784ef301D79e4B2DF3a21ad9a536d4cF09A5Ce"
+    category: dependency
+    note: >-
+      Constant-product pool, 136,518 VVV + 2,106.81 WETH (~$6.2M).
+
+edges:
+  # === Control / mint authority ===
+  - from: venice-safe
+    to: staking
+    kind: controls
+    label: "owner: UUPS upgrade, setEmissionRate (no timelock)"
+  - from: staking
+    to: vvv
+    kind: mints
+    label: "owner → mint() (uncapped)"
+  - from: staking
+    to: diem
+    kind: mints
+    label: "mintDiem against locked sVVV"
+
+  # === Lending use case ===
+  - from: vvv
+    to: morpho-blue
+    kind: deposits-into
+    label: "collateral 511,936 VVV"
+  - from: morpho-oracle
+    to: morpho-blue
+    kind: holds-role
+    label: "market oracle (immutable)"
+  - from: usdc-admin
+    to: usdc
+    kind: controls
+    label: "proxy admin: upgradeTo (no delay)"
+  - from: usdc
+    to: morpho-blue
+    kind: deposits-into
+    label: "loan asset"
+  - from: chainlink-vvv
+    to: morpho-oracle
+    kind: routes-through
+    label: "BASE_FEED_1 VVV/USD"
+  - from: chainlink-safe
+    to: chainlink-vvv
+    kind: controls
+    label: "owner: aggregator replacement and OCR config"
+
+  # === Liquidation exits ===
+  - from: morpho-blue
+    to: aero-cl-weth
+    kind: routes-through
+    label: "liquidators sell seized VVV"
+  - from: morpho-blue
+    to: aero-vamm-weth
+    kind: routes-through
+    label: "liquidators sell seized VVV"
