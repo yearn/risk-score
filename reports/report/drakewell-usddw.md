@@ -378,4 +378,4 @@ The age and sustained-TVL modifiers do not apply. The governance gate sets the f
 
 | Date | Score | Notes |
 | --- | --- | --- |
-| December 15, 2026 | 5.00 | Initial assessment of Ethereum USDdw. Governance gate: the investment-manager EOA can upgrade the loan and the borrower EOA can pull vault USDC. Category-weighted score 3.99. |
+| [December 15, 2026](https://github.com/yearn/risk-score/pull/640) | 5.00 | Initial assessment of Ethereum USDdw. Governance gate: the investment-manager EOA can upgrade the loan and the borrower EOA can pull vault USDC. Category-weighted score 3.99. |
