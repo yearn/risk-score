@@ -20,7 +20,7 @@ nodes:
     label: reUSD (Deposit Token)
     address: "0x5086bf358635B81D8C47C66d1C8b9E567Db70c72"
     category: vault
-    note: ERC-20 price-appreciation token; UUPS upgradeable; ~137.95M on Ethereum (Dec 15, 2026)
+    note: ERC-20 price-appreciation token; UUPS upgradeable; ~139M on Ethereum (Dec 16, 2026); minter contracts can also burn balances
 
   # === Internal infra ===
   - id: icl
@@ -47,7 +47,7 @@ nodes:
     label: NAVOracle (reUSD)
     address: "0xb45AC37Cc7fF7ec317e7D8C308781ECe431639f6"
     category: infra
-    note: +0.5% per write, +2% per 14 days (immutable), non-decreasing, maxNAV 2.0; Safe force path +1.5% per 4h; 24h-delayed markdown
+    note: +0.5% per write, +2% per 14 days (immutable), non-decreasing, maxNAV 2.0; Safe force path +1.5% per 4h; 24h-delayed markdown with no meaningful floor
   - id: cre-provider
     label: CREReportProvider
     address: "0x501C493635c29d5705EB3bd85A046f4B3c5E39be"
@@ -64,10 +64,10 @@ nodes:
     category: infra
     note: User-facing entrypoint; KYC-gated
   - id: redeem-vault
-    label: RedemptionVault (empty on Dec 15)
+    label: RedemptionVault (empty)
     address: "0x5C454f5526e41fBE917b63475CD8CA7E4631B147"
     category: infra
-    note: Only source of instant-redemption payouts (~$18.42M on Dec 7, ~$2 on Dec 15); Safe can emergencyWithdraw to any address with no delay
+    note: Only source of instant-redemption payouts (~$18.4M on Dec 7, empty since Dec 14); Safe can emergencyWithdraw to any address with no delay
   - id: ccip-pool
     label: CCIP BurnWithFromMintTokenPool
     address: "0xF00B3b06690bC7E2bC6A9ccae55d17b7CD818465"
@@ -107,15 +107,15 @@ nodes:
 
   # === Custody wallets (Fireblocks MPC per Re docs and the 2025 AUP; EOAs onchain) ===
   - id: icl-custodial
-    label: ICL Custodial Wallet (MPC 3/5, ~$1.00M on Dec 15)
+    label: ICL Custodial Wallet (MPC 3/5, ~$1.0M)
     address: "0x295F67Fdb21255A3Db82964445628a706FBe689E"
     category: strategy
-    note: Fireblocks MPC, 3-of-5 per Re docs, not verifiable onchain; no onchain delay or allowlist; ~$61.55M on Dec 7; also holds ~65% of the Curve reUSD/sUSDe pool
+    note: Fireblocks MPC, 3-of-5 per Re docs, not verifiable onchain; no onchain delay or allowlist; ~$61.6M on Dec 7; also holds ~65% of the Curve reUSD/sUSDe pool
   - id: redeem-custodian
-    label: Redemption Reserves Custodian (MPC, threshold undocumented; empty on Dec 15)
+    label: Redemption Reserves Custodian (MPC, threshold undocumented; empty)
     address: "0x9eA38e09F41A9DE53972a68268BA0Dcc6d2fAdf8"
     category: strategy
-    note: Fireblocks custody per Re docs, no signing threshold published, so treated as an EOA; can send any balance to any address; refills the RedemptionVault; ~$68.67M on Dec 7
+    note: Fireblocks custody per Re docs, no signing threshold published, so treated as an EOA; can send any balance to any address; refills the RedemptionVault; ~$68.7M on Dec 7
 
   # === External dependencies ===
   - id: ethena-susde
@@ -126,11 +126,11 @@ nodes:
   - id: section114
     label: §114 Reinsurance Trust
     category: dependency
-    note: Offchain U.S.-domiciled trust; cash + T-Bills
+    note: Offchain U.S. trusts; cash + T-Bills; also secures insurance claims; withdrawal approvers not public
   - id: cayman-reinsurer
-    label: Cayman Reinsurer (CIMA Class B(iii))
+    label: Cover Reinsurance SPC (Cayman reinsurer)
     category: dependency
-    note: Issues Surplus Notes to ICL
+    note: Cover Reinsurance SPC; issues unsecured Principal-at-Risk Notes that rank below policyholder claims
   - id: chainlink-cre
     label: Chainlink CRE (KeystoneForwarder)
     address: "0x0b93082D9b3C7C97fAcd250082899BAcf3af3885"
@@ -154,7 +154,7 @@ nodes:
     address: "0xc79a363a3f849d8b3F6A1932f748eA9d4fB2f607"
     chain: avalanche
     category: dependency
-    note: ~$255.28M (updated Dec 14, 2026); non-value-securing; not consumed by Ethereum reUSD logic
+    note: ~$255M (updated Dec 15, 2026); non-value-securing; not consumed by Ethereum reUSD logic
   - id: fireblocks
     label: Fireblocks Custody (MPC, offchain)
     category: dependency
@@ -290,7 +290,7 @@ edges:
   - from: icl
     to: icl-custodial
     kind: allocates-to
-    label: custody sweep (~$1.00M balance)
+    label: daily custody sweep (~$1.0M balance)
   - from: icl-custodial
     to: ethena-susde
     kind: deposits-into
@@ -312,7 +312,7 @@ edges:
   - from: section114
     to: cayman-reinsurer
     kind: routes-through
-    label: surplus notes
+    label: collateral against Principal-at-Risk Notes
   - from: section114
     to: tnf-aup
     kind: routes-fees-to
