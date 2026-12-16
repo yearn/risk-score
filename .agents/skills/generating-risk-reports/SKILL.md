@@ -66,7 +66,9 @@ Run detailed swap or liquidation simulations only when explicitly requested.
    and subscores (audits, bounty, track record, protocol governance) unless
    facts changed, and state why when yours differ. A report on an underlying
    protocol is a dependency: cite it under Funds Management and Dependencies,
-   never as this report's own audits, track record or governance. Include monitoring addresses, getters, thresholds
+   never as this report's own audits, track record or governance.
+   Link sibling reports as `./<slug>.md#anchor`; the site rewrites them to
+   report pages. Include monitoring addresses, getters, thresholds
    and frequency. Cross-check relevant independent
    research: [L2BEAT](https://l2beat.com/scaling/risk),
    [LlamaRisk](https://www.llamarisk.com/research),
