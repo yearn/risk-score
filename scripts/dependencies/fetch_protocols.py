@@ -871,6 +871,23 @@ def flare_fxrp_data() -> dict:
     }
 
 
+def venice_vvv_data() -> dict:
+    """Venice VVV dependency data from the Morpho collateral assessment (Dec 2026).
+
+    VVV is an unbacked utility token on Base, assessed as collateral in the
+    Morpho Blue USDC/VVV market priced by Chainlink VVV/USD.
+    """
+    return {
+        "name": "Venice (VVV)",
+        "chain": "base",
+        "type": "utility_token",
+        "address": "0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf",
+        "report": "reports/report/venice-vvv.md",
+        "collateral": [],
+        "infrastructure": ["Chainlink", "Morpho", "Aerodrome"],
+    }
+
+
 def monetrix_usdm_data() -> dict:
     """Monetrix (USDM) dependency data from risk assessment report (Nov 2026).
 
@@ -890,6 +907,68 @@ def monetrix_usdm_data() -> dict:
             {"asset": "BTC"},
         ],
         "infrastructure": ["Hyperliquid", "Circle CoreDepositWallet"],
+    }
+
+
+def yearn_ysybold_data() -> dict:
+    """Yearn ysyBOLD dependency data from risk assessment report (Dec 2026).
+
+    ysyBOLD stakes yBOLD, a Yearn V3 vault that deposits BOLD into the three
+    Liquity V2 Stability Pools. Liquidation collateral is sold for BOLD through
+    per-strategy auctions priced off Liquity's Chainlink-based feeds and settled
+    through CoW Protocol.
+    """
+    return {
+        "name": "Yearn (ysyBOLD)",
+        "chain": "ethereum",
+        "type": "yield_vault",
+        "address": "0x23346B04a7f55b8760E5860AA5A77383D63491cD",
+        "report": "reports/report/yearn-ysybold.md",
+        "collateral": [
+            {"asset": "BOLD", "address": "0x6440f144b7e50D6a8439336510312d2F54beB01D"},
+        ],
+        "yield_sources": [
+            {
+                "protocol": "liquity_v2",
+                "assets": ["BOLD"],
+                "label": "Liquity V2 Stability Pools (WETH / wstETH / rETH)",
+            },
+        ],
+        "infrastructure": ["Chainlink", "CoW Protocol"],
+    }
+
+
+def tangent_susg_data() -> dict:
+    """Tangent (sUSG) dependency data from risk assessment report (Nov 2026).
+
+    sUSG is an idle Yearn V3 vault holding USG; USG is a CDP stablecoin minted
+    against Curve LP collateral wrapped in Convex, Stake DAO, and Curve gauges.
+    """
+    return {
+        "name": "Tangent (sUSG)",
+        "chain": "ethereum",
+        "type": "yield_vault",
+        "address": "0xf17d6f98a5c6eaa99d149079984119e0a4ef6900",
+        "report": "reports/report/tangent-susg.md",
+        "collateral": [
+            {"asset": "USG", "address": "0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1"},
+        ],
+        "yield_sources": [
+            {
+                "protocol": "tangent",
+                "assets": ["USG"],
+                "label": "Discretionary weekly USG top-ups from Tangent revenue Safe (USG CDP markets on Curve/Convex/Stake DAO LP collateral)",
+            },
+        ],
+        "infrastructure": [
+            "Yearn V3",
+            "Curve",
+            "Convex",
+            "Stake DAO",
+            "Chainlink",
+            "Redstone",
+            "LayerZero",
+        ],
     }
 
 
@@ -1032,6 +1111,9 @@ def main():
     data["protocols"]["ondo_usdy"] = ondo_usdy_data()
     data["protocols"]["monetrix_usdm"] = monetrix_usdm_data()
     data["protocols"]["flare_fxrp"] = flare_fxrp_data()
+    data["protocols"]["venice_vvv"] = venice_vvv_data()
+    data["protocols"]["yearn_ysybold"] = yearn_ysybold_data()
+    data["protocols"]["tangent_susg"] = tangent_susg_data()
 
     # Write YAML
     with open(OUTPUT_PATH, "w") as f:
