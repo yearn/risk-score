@@ -1,6 +1,7 @@
 import { marked } from "marked";
 import { formatScore } from "./colors";
 import { protocolIconUrl, chainIconUrl, defillamaIconUrl } from "./icons";
+import { assignHeadingIds, headingId, rewriteReportLink } from "./markdownAnchors";
 
 // Override the default GFM del (strikethrough) tokenizer to only match
 // ~~double tildes~~, not ~single tildes~. Reports use ~$value frequently
@@ -18,6 +19,23 @@ marked.use({
         };
       }
       return undefined;
+    },
+  },
+});
+
+// Heading ids for the report being parsed, numbered in file order (see
+// assignHeadingIds). Set by parseReport; empty otherwise.
+let headingIds = new Map<string, string[]>();
+
+marked.use({
+  walkTokens(token) {
+    if (token.type === "link") token.href = rewriteReportLink(token.href);
+  },
+  renderer: {
+    heading({ tokens, depth, text }) {
+      const base = headingId(text);
+      const id = headingIds.get(base)?.shift() ?? base;
+      return `<h${depth} id="${id}">${this.parser.parseInline(tokens)}</h${depth}>\n`;
     },
   },
 });
@@ -485,13 +503,24 @@ export function parseReport(slug: string, content: string): ReportData {
   const fullBodyMd = extractFullBody(content);
   const history = parseHistory(content, meta);
 
-  return {
-    ...meta,
-    overviewHtml: marked.parse(overviewMd, { async: false }) as string,
-    scoreTable,
-    riskSummaryHtml: marked.parse(riskSummaryMd, { async: false }) as string,
-    fullReportHtml: marked.parse(fullBodyMd, { async: false }) as string,
-    history,
-    scoreDetails: parseScoreDetails(content, scoreTable),
-  };
+  // Render in file order (Overview, body, Risk Summary, scoring) so duplicate
+  // headings take their GitHub-style suffixes in the same order as on GitHub.
+  headingIds = assignHeadingIds(content);
+  try {
+    const overviewHtml = marked.parse(overviewMd, { async: false }) as string;
+    const fullReportHtml = marked.parse(fullBodyMd, { async: false }) as string;
+    const riskSummaryHtml = marked.parse(riskSummaryMd, { async: false }) as string;
+    const scoreDetails = parseScoreDetails(content, scoreTable);
+    return {
+      ...meta,
+      overviewHtml,
+      scoreTable,
+      riskSummaryHtml,
+      fullReportHtml,
+      history,
+      scoreDetails,
+    };
+  } finally {
+    headingIds = new Map();
+  }
 }

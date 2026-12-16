@@ -12,8 +12,8 @@ endpoint parameters, supported chains, and response handling.
 ## Snapshot
 
 Confirm the RPC chain ID and choose a fixed block for related supply, balance,
-role, and proxy reads. Record its number, hash, and timestamp once in the report's
-snapshot provenance. Pass `--rpc-url "$RPC_URL" --block "$SNAPSHOT_BLOCK"` to
+role, and proxy reads. Record its number, hash, and timestamp once in the PR's
+Snapshot section; the report header carries only the date. Pass `--rpc-url "$RPC_URL" --block "$SNAPSHOT_BLOCK"` to
 `cast call` and `cast storage`; end log scans at that block.
 
 For cross-chain checks, choose a block per chain near the same timestamp and
@@ -30,6 +30,21 @@ Include timelock proposer/executor/canceller/admin roles. Inventory each role
 and its holders, then identify which capabilities can cause a material loss: a
 loss of the collateral or main asset users deposited. Pause-only roles block
 exits but cannot cause a material loss; record them and accept EOA holders.
+The same applies to emergency roles held by an EOA or low-threshold Safe (e.g.
+2/7) when code limits them to pausing, shutting down, or returning funds to the
+vault or protocol; confirm they cannot upgrade, grant roles, send funds to an
+arbitrary address, or set loss-causing parameters.
+
+Custody wallets are part of this inventory. Any address that holds deposited
+collateral or reserves can move it, so list each reserve-holding EOA, MPC, or
+Safe wallet with its balance and onchain safeguards. Record the demonstrated
+custody authority in Critical Permission Paths. For each MPC wallet, record the
+provider, the documented threshold, and the independent source tying the address
+to the provider, then apply the [MPC wallet rule](../../../reports/README.md#mpc-wallet-rule).
+Check the threshold per wallet: a figure given for controller wallets does not
+cover custody wallets. The quorum can't be confirmed onchain, so add the rule's
+validation notice to the report and mark missing proof `TODO`. Apply the Total centralization gate to demonstrated
+material loss paths.
 
 1. Read verified source for each privileged entrypoint and its access checks.
    Map direct transfers or withdrawals, unbacked minting, strategy or collateral
@@ -54,7 +69,10 @@ exits but cannot cause a material loss; record them and accept EOA holders.
    to identify who can grant or revoke authority. Follow ownership, proxy
    admin, upgrade, and timelock paths to the ultimate controller. For timelocks,
    read `getMinDelay()` and verify whether the specific action must pass through
-   it or has a faster path.
+   it or has a faster path. For an OpenZeppelin `AccessManager`, read
+   `canCall(caller, target, selector)` for each material function and
+   `getTargetAdminDelay(target)` for each managed target; values differ per
+   target, so do not extrapolate one to all.
 4. Classify holders as EOA, Safe, or identified contract using verified source
    and public attribution. Apply the [multisig standard](references/governance.md).
    For each material power, record the target contract and function, current
@@ -73,6 +91,11 @@ exits but cannot cause a material loss; record them and accept EOA holders.
    - Can an allowlisted router, solver, or target execute arbitrary calldata,
      or can the caller pick a counterparty it controls?
    - Do approvals or residual balances outlive the call?
+   - For every restricted function that writes a price, NAV, exchange rate,
+     or accounting value, read the per-call limit in **both** directions,
+     including emergency, markdown, and protection-mode paths. A delay, mode
+     switch, or cooldown is not a limit on size; record the floor or ceiling
+     one call can reach and what it reprices.
    Record a bounded role as low-impact only when code bounds its cumulative
    loss (rate limit, cooldown, cumulative or per-period loss cap, or an
    oracle-based slippage reference the caller cannot set); cite the code that
@@ -89,7 +112,7 @@ complete role inventory, mark the gap `TODO` and do not claim exclusivity.
 
 ## Contract verification status
 
-Apply the [template's source-verification gate](../../../reports/TEMPLATE.md).
+Apply the [source-verification gate](../../../reports/README.md#critical-risk-gates).
 For proxies, verify the implementation's source. On EIP-1967 proxies, use
 `cast storage` and decode the last 20 bytes of these slots:
 
