@@ -1,6 +1,6 @@
 ---
 name: reassessing-risk-reports
-description: Focused procedure for refreshing existing risk reports by validating mutable onchain roles, proxy implementations, TVL, strategy allocations, and other current-state data without rewriting the full assessment.
+description: Focused procedure for refreshing existing risk reports by validating mutable onchain roles, proxy implementations, TVL, strategy allocations, and other current-state data, and migrating the report to the current template without re-deriving unchanged facts.
 ---
 
 # Reassessing risk reports
@@ -9,6 +9,7 @@ description: Focused procedure for refreshing existing risk reports by validatin
 
 - [Check current state](#check-current-state)
 - [Rubric changes](#rubric-changes)
+- [Template migration](#template-migration)
 - [Editing](#editing)
 - [Self-review](#self-review)
 
@@ -19,8 +20,8 @@ assessment (see [Rubric changes](#rubric-changes)).
 
 ## Check current state
 
-Read the report end-to-end and extract its mutable claims and reassessment
-triggers. Verify:
+Read the report end-to-end and extract its mutable claims and monitoring
+thresholds. Verify:
 
 - Privileged roles and holders, timelock delays, proxy implementations/admins,
   and mint-authority paths with [onchain verification](../verifying-onchain-data/SKILL.md).
@@ -67,19 +68,47 @@ older rule is not "unchanged." In particular, check the weakest path from
 Critical Permission Paths and Weakest Link against the Total centralization
 gate and the Governance row. Custody EOAs holding deposits, and zero-delay
 fund-moving powers, count even when upgrades are timelocked. Recheck MPC wallets
-against the template's MPC wallet rule, read their current balances, and
-follow up on any pending quorum validation.
+against the [MPC wallet rule](../../../reports/README.md#mpc-wallet-rule), read
+their current balances, and follow up on any pending quorum validation.
+
+## Template migration
+
+On every reassessment, bring the whole report to the current
+[template](../../../reports/TEMPLATE.md) structure and writing rules, not only
+the sections whose facts changed. This is a format migration: do not
+re-research or re-score facts that did not change, except where
+[Rubric changes](#rubric-changes) requires a rescore.
+
+- Remove sections the template dropped: Reassessment Triggers (move a
+  still-useful getter and threshold into the Monitoring table), Contract
+  Addresses and architecture appendices the dependency graph covers, copied
+  rubric, scoring-guideline and tier tables, and a separate Critical Risks list
+  (fold it into Key Risks with a **Critical:** prefix).
+- Fold a separate Governance section into Critical Permission Paths with the
+  weakest link first, and move emergency-only roles out of its table into one line.
+- Convert gates to the template's format: "All gates pass." or only gates that
+  fail or pass pending an unverified fact. No checkboxes.
+- Put Key Risks before Key Strengths, collapse the Overview links into one
+  line, and rewrite Liquidity Risk as the template's exit bullets.
+- Strip `[If Applicable]` / `[If Any]` tags and template comments from headings
+  and text; use named links instead of raw hex; round figures as the writing
+  rules require; cut repeated facts.
+
+Say in the PR Summary that the report was migrated.
 
 ## Editing
 
-- Preserve structure and update affected sections in place. When the audit
-  table changes, recheck findings and Known Issues that came from older audits
-  against the newer scopes; date and attribute any that remain, or fold them
-  into a scope `TODO`.
+- Update facts in place within the current template structure. Describe current facts
+  without change narration or a changelog. The header carries only the snapshot
+  date (`- **Snapshot:** December 13, 2026`); block numbers, hashes and other
+  provenance go in the PR. Shorten an existing long Snapshot line the same way.
+  Replace superseded snapshots instead of adding dated sections beside them.
+- When the audit table changes, recheck findings and Known Issues that came
+  from older audits against the newer scopes; date and attribute any that
+  remain, or fold them into a scope `TODO`.
 - Claims with "every", "only", "all", or "none" need a check on each item, such
   as each target's admin delay or each role's holders. Otherwise name the items
-  you checked. Describe current facts
-  without change narration or a changelog; put snapshot provenance in the header.
+  you checked.
 - Keep the original assessment date and one latest update date:
   `- **Assessment Date:** May 27, 2026 (Updated: June 17, 2026)`.
   Never overwrite the original date or stack update dates; the site reads both.
@@ -98,9 +127,10 @@ follow up on any pending quorum validation.
 
 Before opening the PR, apply the [review skill](../reviewing-risk-reports/SKILL.md)
 in a separate review pass over the finished report, graph, and bridge changes.
-Give a separate reviewer the slug, snapshot block, and files when one is available.
-Fix each confirmed finding or explain its disposition in the PR summary. Rerun validation.
+Give a separate reviewer the slug, snapshot date, and files when one is available.
+Fix each confirmed finding or explain its disposition in the PR. Rerun validation.
 
-In the task/PR summary, give the snapshot date, changed facts, graph status,
-unchanged critical controls, score changes, self-review outcome, and remaining
-unverified facts.
+Fill the [PR template](../../../.github/pull_request_template.md): snapshot
+date, changed facts, graph status, unchanged critical controls, score changes,
+self-review outcome, and remaining unverified facts. Detail cut from the report
+goes there.

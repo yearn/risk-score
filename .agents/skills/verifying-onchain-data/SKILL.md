@@ -12,8 +12,8 @@ endpoint parameters, supported chains, and response handling.
 ## Snapshot
 
 Confirm the RPC chain ID and choose a fixed block for related supply, balance,
-role, and proxy reads. Record its number, hash, and timestamp once in the report's
-snapshot provenance. Pass `--rpc-url "$RPC_URL" --block "$SNAPSHOT_BLOCK"` to
+role, and proxy reads. Record its number, hash, and timestamp once in the PR's
+Snapshot section; the report header carries only the date. Pass `--rpc-url "$RPC_URL" --block "$SNAPSHOT_BLOCK"` to
 `cast call` and `cast storage`; end log scans at that block.
 
 For cross-chain checks, choose a block per chain near the same timestamp and
@@ -30,13 +30,17 @@ Include timelock proposer/executor/canceller/admin roles. Inventory each role
 and its holders, then identify which capabilities can cause a material loss: a
 loss of the collateral or main asset users deposited. Pause-only roles block
 exits but cannot cause a material loss; record them and accept EOA holders.
+The same applies to emergency roles held by an EOA or low-threshold Safe (e.g.
+2/7) when code limits them to pausing, shutting down, or returning funds to the
+vault or protocol; confirm they cannot upgrade, grant roles, send funds to an
+arbitrary address, or set loss-causing parameters.
 
 Custody wallets are part of this inventory. Any address that holds deposited
 collateral or reserves can move it, so list each reserve-holding EOA, MPC, or
 Safe wallet with its balance and onchain safeguards. Record the demonstrated
 custody authority in Critical Permission Paths. For each MPC wallet, record the
 provider, the documented threshold, and the independent source tying the address
-to the provider, then apply the [MPC wallet rule](../../../reports/TEMPLATE.md).
+to the provider, then apply the [MPC wallet rule](../../../reports/README.md#mpc-wallet-rule).
 Check the threshold per wallet: a figure given for controller wallets does not
 cover custody wallets. The quorum can't be confirmed onchain, so add the rule's
 validation notice to the report and mark missing proof `TODO`. Apply the Total centralization gate to demonstrated
@@ -108,7 +112,7 @@ complete role inventory, mark the gap `TODO` and do not claim exclusivity.
 
 ## Contract verification status
 
-Apply the [template's source-verification gate](../../../reports/TEMPLATE.md).
+Apply the [source-verification gate](../../../reports/README.md#critical-risk-gates).
 For proxies, verify the implementation's source. On EIP-1967 proxies, use
 `cast storage` and decode the last 20 bytes of these slots:
 

@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Request a risk assessment for a protocol or asset before Yearn vault integration.
-        Please provide as much information as possible to help with the assessment.
+        Describe how Yearn would use the asset or protocol.
 
   - type: input
     id: protocol-name
@@ -21,7 +21,7 @@ body:
     id: token
     attributes:
       label: Token / Asset to Assess
-      description: The specific token or asset you want evaluated.
+      description: The token or asset to assess. Include a contract link if known.
       placeholder: e.g., wstETH, ETH+, sDAI
     validations:
       required: true
@@ -39,6 +39,32 @@ body:
         - Other (specify in additional context)
     validations:
       required: true
+
+  - type: textarea
+    id: intended-use
+    attributes:
+      label: Intended Use
+      description: How would Yearn use the asset or protocol?
+      placeholder: Use VVV as collateral for USDC borrowing on Base.
+    validations:
+      required: true
+
+  - type: input
+    id: deployment
+    attributes:
+      label: Market, Vault, or Deployment
+      description: Link to the specific integration, if known.
+    validations:
+      required: false
+
+  - type: textarea
+    id: scope-limits
+    attributes:
+      label: Scope Limits
+      description: List any explicit boundaries or exceptions.
+      placeholder: Assess VVV as collateral only. Cap sizing is handled separately.
+    validations:
+      required: false
 
   - type: input
     id: documentation
@@ -65,7 +91,6 @@ body:
     id: context
     attributes:
       label: Additional Context
-      description: Why is this assessment needed? Any specific concerns or risks you want evaluated?
-      placeholder: e.g., Evaluating for new WETH vault strategy.
+      description: Share relevant context, such as a planned integration, a recent change, or specific concerns to evaluate.
     validations:
       required: false

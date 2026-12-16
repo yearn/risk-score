@@ -1,8 +1,8 @@
 # Governance and multisigs
 
-For each Safe, read `getThreshold()` and `getOwners()`. In a new assessment,
-record threshold, owner count, and whether the signers are publicly named or
-anonymous. Use public attribution only; do not try to deanonymize individuals.
+For each Safe, read `getThreshold()` and `getOwners()`. Record threshold and
+owner count. Signer identities are not needed: do not research, attribute or
+list who the signers are.
 
 Check owner overlap between Safes presented as independent, owners that hold
 other privileged roles, and contract owners. Describe material overlap directly
@@ -16,7 +16,6 @@ snapshot block, a recorded owner set, or owner-change events since that snapshot
 If no reliable baseline can be recovered, mark continuity unverified and assess
 the current composition; do not assume it is unchanged.
 
-Revisit public attribution and overlap when the threshold or owner set changed,
-or new evidence contradicts the previous characterization. Otherwise retain the
-established characterization. Keep snapshot provenance available for the next
-refresh without adding full signer lists to the report unless material.
+Revisit overlap when the threshold or owner set changed. Keep snapshot
+provenance available for the next refresh without adding signer lists to the
+report.
