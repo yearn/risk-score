@@ -2,7 +2,7 @@
 
 - **Assessment Date:** April 17, 2026 (Updated: December 16, 2026)
 - **Token:** reUSD (Re Protocol senior tranche token)
-- **Chain:** Ethereum (primary), bridged to 12 chains via Chainlink CCIP
+- **Chain:** Ethereum (primary), bridged to 13 chains via Chainlink CCIP
 - **Token Address:** [`0x5086bf358635B81D8C47C66d1C8b9E567Db70c72`](https://etherscan.io/address/0x5086bf358635B81D8C47C66d1C8b9E567Db70c72)
 - **Final Score: 3.67/5.0**
 - **Snapshot:** December 16, 2026
@@ -50,7 +50,7 @@ Minting and protocol redemption require KYC approval, checked onchain, and are c
 
 Three contracts can mint on Ethereum. The ICL mints only after taking in the deposit, and [InstantRedemption](https://etherscan.io/address/0xa31DeeBB3680A3007120e74bcBdf4dF36F042a40) uses the role only to burn. The [CCIP bridge pool](https://etherscan.io/address/0xF00B3b06690bC7E2bC6A9ccae55d17b7CD818465) mints on verified inbound messages, up to 1.1M reUSD per lane at once and about 1.1M per hour after that. There is no supply cap, and new minters need the 48h Timelock.
 
-On the remote chains checked (Arbitrum, Base, Avalanche, Plasma, Berachain, Monad, Sei), a 48h Timelock administers the token. On Solana, the [mint authority](https://solscan.io/account/ALGjEEQcjtJS7aQXvDPoFTLdp74t1ub9w8rVwKbsSHB2) accepts either of two signers alone: the CCIP pool program, or a [3/5 Squads multisig](https://solscan.io/account/GdGXtkMcZsnprpEwUWHizx9qTszWZsb8nPwP3Rsp6w7f) with a 48h time lock. `TODO`: enumerate minters on Ink, Tempo, BNB Chain and Katana.
+On the remote chains checked (Arbitrum, Base, Avalanche, Plasma, Berachain, Monad, Sei), a 48h Timelock administers the token. On Solana, the [mint authority](https://solscan.io/account/ALGjEEQcjtJS7aQXvDPoFTLdp74t1ub9w8rVwKbsSHB2) accepts either of two signers alone: the CCIP pool program, or a [3/5 Squads multisig](https://solscan.io/account/GdGXtkMcZsnprpEwUWHizx9qTszWZsb8nPwP3Rsp6w7f) with a 48h time lock. `TODO`: enumerate minters on Ink, Tempo, BNB Chain, Katana and X Layer, which was added on December 16.
 
 ### Collateralization
 
@@ -105,7 +105,7 @@ Contract control is stronger. A [48h Timelock](https://etherscan.io/address/0x69
 ### External Dependencies
 
 - **Reinsurer and trusts:** [Cover Reinsurance SPC](https://docs.re.xyz/getting-started-with-re/re-and-cover-re), licensed in Cayman, receives the offchain capital. Its claims experience and regulator decide how much comes back, and when.
-- **Chainlink CCIP:** authorizes mints on 12 lanes. A forged message could mint reUSD within the rate limits above.
+- **Chainlink CCIP:** authorizes mints on 13 lanes. A forged message could mint reUSD within the rate limits above.
 - **Chainlink data delivery:** brings Re's daily price onchain; the value is Re's own, not an independent Chainlink price.
 - **Fireblocks:** holds the keys for the custody wallets.
 - **Ethena:** sUSDe is 40% of reUSD's remaining onchain reserves and the payout token for redemptions. Payouts are priced with Chainlink's [sUSDe/USD feed](https://data.chain.link/feeds/ethereum/mainnet/susde-usd), which Chainlink rates low market risk.

@@ -72,7 +72,7 @@ nodes:
     label: CCIP BurnWithFromMintTokenPool
     address: "0xF00B3b06690bC7E2bC6A9ccae55d17b7CD818465"
     category: infra
-    note: 12 lanes; inbound 1.1M bucket + ~1.1M/hour per lane; owner Timelock; rateLimitAdmin Safe
+    note: 13 lanes; inbound 1.1M bucket + ~1.1M/hour per lane; owner Timelock; rateLimitAdmin Safe
   - id: price-router
     label: PriceRouter
     address: "0xFe76cF5eD606593fB7764f33627B8D7E0f9Fab66"
@@ -140,7 +140,7 @@ nodes:
     label: Chainlink CCIP (DON + RMN)
     link: https://chain.link/cross-chain
     category: dependency
-    note: Authorizes inbound mints on 12 lanes
+    note: Authorizes inbound mints on 13 lanes
   - id: chainlink-susde
     label: Chainlink sUSDe/USD aggregator
     address: "0xFF3BC18cCBd5999CE63E788A1c250a88626aD099"
