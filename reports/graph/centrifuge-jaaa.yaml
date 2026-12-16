@@ -263,8 +263,8 @@ edges:
     label: deposit and redemption requests
   - from: async-vault
     to: jaaa
-    kind: manages
-    label: share()
+    kind: routes-through
+    label: share() = JAAA
   - from: request-manager
     to: jaaa-escrow
     kind: routes-through

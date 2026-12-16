@@ -16,7 +16,7 @@ JAAA is a tokenized share of a BVI fund, managed by Anemoy and sub-advised by Ja
 
 Centrifuge JAAA is not the NYSE-listed Janus Henderson ETF with the same ticker.
 
-**Links:** [Docs](https://docs.centrifuge.io/) · [JAAA pool](https://app.centrifuge.io/pool/281474976710663) · [deJAAA pool](https://app.centrifuge.io/pool/281474976710659) · [Fund page](https://www.anemoy.io/funds/jaaa) · [rwa.xyz](https://app.rwa.xyz/assets/JAAA) · [DefiLlama](https://defillama.com/rwa/asset/JAAA)
+**Links:** [Docs](https://docs.centrifuge.io/) · [JAAA pool](https://app.centrifuge.io/pool/281474976710663) · [deJAAA pool](https://app.centrifuge.io/pool/281474976710659) · [Fund page](https://www.anemoy.io/funds/jaaa) · [rwa.xyz](https://app.rwa.xyz/assets/JAAA) · DefiLlama: [JAAA](https://defillama.com/rwa/asset/JAAA), [Centrifuge](https://defillama.com/protocol/centrifuge)
 
 ## Audits and Due Diligence Disclosures
 
