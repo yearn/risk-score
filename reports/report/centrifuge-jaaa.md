@@ -5,7 +5,7 @@
 - **Token:** JAAA (Janus Henderson Anemoy AAA CLO Fund Token)
 - **Chain:** Ethereum
 - **Token Address:** [`0x5a0F93D040De44e78F251b03c43be9CF317Dcf64`](https://etherscan.io/address/0x5a0F93D040De44e78F251b03c43be9CF317Dcf64)
-- **Final Score: 2.82/5.0**
+- **Final Score: 2.72/5.0**
 
 ## Overview + Links
 
@@ -177,7 +177,7 @@ The Centrifuge, Anemoy and Janus Henderson teams are public, and the protocol is
 
 #### Category 1: Audits & Historical Track Record (Weight: 20%)
 
-**Score: 2.25/5** - Audits 1.5, Historical 3.0. Several top firms audited V3.3, but the surface is large and the bounty is $250,000. Centrifuge V3 has run 17 months above $100M without an incident. JAAA now runs on materially changed contracts that have been live for three weeks.
+**Score: 1.75/5** - Audits 1.5, Historical 2.0. Several top firms audited V3.3, but the surface is large and the bounty is $250,000. Centrifuge V3 has run for almost 17 months above $100M without an incident, and Historical is scored on that record. The V3.3 release JAAA now uses [reworked the Hub and Spoke contracts](https://github.com/centrifuge/protocol/compare/v3.1.1...v3.3.0) and has been live for three weeks.
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 
@@ -199,12 +199,12 @@ The Centrifuge, Anemoy and Janus Henderson teams are public, and the protocol is
 
 | Category | Score | Weight | Weighted |
 |----------|-------|--------|----------|
-| Audits & Historical | 2.25 | 20% | 0.450 |
+| Audits & Historical | 1.75 | 20% | 0.350 |
 | Centralization & Control | 3.17 | 30% | 0.950 |
 | Funds Management | 3.25 | 30% | 0.975 |
 | Liquidity Risk | 2.5 | 15% | 0.375 |
 | Operational Risk | 1.5 | 5% | 0.075 |
-| **Final Score** | | | **2.82/5.0** |
+| **Final Score** | | | **2.72/5.0** |
 
 ### Risk Tier
 
@@ -220,4 +220,4 @@ The Centrifuge, Anemoy and Janus Henderson teams are public, and the protocol is
 | [July 14, 2026](https://github.com/yearn/risk-score/pull/320) | 2.60 | Refreshed management, assets, holdings, custody and mint authority. Score unchanged. |
 | [August 20, 2026](https://github.com/yearn/risk-score/pull/418) | 2.60 | Corrected the second bridge on four routes from Chainlink CCIP to Axelar. Score unchanged. |
 | [October 26, 2026](https://github.com/yearn/risk-score/pull/554) | 2.70 | Governance and Provability raised for pool-manager powers without a delay and limited offchain evidence. Liquidity lowered after reviewing 93 settlements. |
-| [December 17, 2026](https://github.com/yearn/risk-score/pull/643) | 2.82 | JAAA moved to V3.3 with a 6-hour delay on the pool manager. The EOA with unlimited mint and transfer power was removed, and the pool manager counts as a 3+ signer wallet under the MPC wallet rule. Historical 3.0 (new contracts), Provability 3.5 (old holdings list), Programmability 3.0 (price limits). |
+| [December 17, 2026](https://github.com/yearn/risk-score/pull/643) | 2.72 | JAAA moved to V3.3 with a 6-hour delay on the pool manager. The EOA with unlimited mint and transfer power was removed, and the pool manager counts as a 3+ signer wallet under the MPC wallet rule. Historical held at 2.0 on V3's record, Provability 3.5 (old holdings list), Programmability 3.0 (price limits). |
