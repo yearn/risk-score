@@ -40,7 +40,7 @@ nodes:
     label: JAAA pool policy (StdHubPolicy)
     address: "0x95536Fb5D83E01A5B9F48E2FCEC91f5AF3Ae6795"
     category: infra
-    note: 6h delay on out-of-policy calls, 24h to replace the policy; price limits start after the first price update. Covers the Hub only
+    note: 6h delay on out-of-policy calls, 24h to replace the policy; price limits active since December 17, 2026. Covers the Hub only
   - id: spoke
     label: Spoke (V3.3)
     address: "0xFD45a51C54D9A5C96019a61664AD69480c52ee97"
@@ -61,11 +61,16 @@ nodes:
     address: "0x987e6723e6b73814dadafe05c68af815c1e984b4"
     category: infra
     note: Spoke manager that pays only allowlisted receivers
+  - id: share-manager
+    label: ShareManager
+    address: "0xee60164f414d1129315edb65670ef155d57fd0f7"
+    category: infra
+    note: Spoke manager since December 17, 2026; mints and burns JAAA on Hub instruction
   - id: jaaa-escrow
     label: JAAA escrow
     address: "0xD7e43ad1eE56CFb2D3B71741f099FD0E977a99ea"
     category: infra
-    note: Settlement cash only (about 6,750 USDC); the CLOs are offchain
+    note: Settlement cash only; the CLOs are offchain
   - id: transfer-hook
     label: FullRestrictions hook (V3.3)
     address: "0x0174CCa4BcCA1B48939b6Eb35B99957aDA2E395D"
@@ -105,16 +110,11 @@ nodes:
     note: Sets the deJAAA price with no limits or delay
 
   # === Governance ===
-  - id: spoke-manager-eoa
-    label: JAAA Spoke manager EOA
-    address: "0x42b71ced90c43c7ab3cfc5e975e9502884c2208f"
-    category: governance
-    note: Weakest path. Can mint JAAA and move any holder's balance with no delay
   - id: pool-manager
     label: JAAA pool manager (Fordefi wallet)
     address: "0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec"
     category: governance
-    note: Only Hub manager; signing threshold undisclosed, so counted as an EOA
+    note: Weakest path. Only Hub manager, with a 6h delay and no independent veto. Counted as a 3+ signer wallet on a Fordefi attestation
   - id: protocol-admin-safe
     label: Protocol Admin Safe (4/9)
     address: "0x9711730060C73Ee7Fcfe1890e8A0993858a7D225"
@@ -184,10 +184,6 @@ edges:
     label: ward, 48h to grant new permissions
 
   # === Control paths ===
-  - from: spoke-manager-eoa
-    to: spoke
-    kind: holds-role
-    label: Spoke manager — mint, force-transfer, withdraw; no delay
   - from: pool-manager
     to: hub
     kind: holds-role
@@ -212,6 +208,14 @@ edges:
     to: jaaa-escrow
     kind: manages
     label: withdraw
+  - from: hub
+    to: share-manager
+    kind: manages
+    label: managerCall — mint or burn after 6h
+  - from: share-manager
+    to: spoke
+    kind: holds-role
+    label: Spoke manager — issue and revoke
   - from: request-manager
     to: spoke
     kind: holds-role
