@@ -40,6 +40,7 @@ protocol_tokens:
   USCC: Superstate
   STRC: Strategy Inc.
   USDY: Ondo
+  USDM: Monetrix
   LBTC: Lombard
   tBTC: Threshold
   cbBTC: Coinbase
@@ -747,6 +748,33 @@ protocols:
     - asset: WBTC
     infrastructure:
     - UMA
+  alchemix_mixusdc:
+    name: Alchemix mixUSDC (MYT)
+    chain: ethereum
+    type: yield_vault
+    address: '0x9B44efCa3e2a707B63Dc00CE79d646E5E5D24bA5'
+    report: reports/report/alchemix-mixusdc.md
+    collateral:
+    - asset: USDC
+      address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+    yield_sources:
+    - protocol: infinifi
+      assets:
+      - USDC
+      label: InfiniFi siUSD (40.4%)
+    - protocol: yearn
+      assets:
+      - USDC
+      label: Yearn yvUSD (39.9%, liquidity adapter)
+    - protocol: fluid_lending
+      assets:
+      - USDC
+      label: Fluid Lite USD vault (19.7%)
+    infrastructure:
+    - Morpho Vault V2
+    - Chainlink CCIP
+    - Circle CCTP
+    - LayerZero
   apyx_apxusd:
     name: Apyx (apxUSD / apyUSD)
     chain: ethereum
@@ -942,6 +970,27 @@ protocols:
     infrastructure:
     - Concrete
     - Royco
+  royco_day:
+    name: Royco Day (sr-reUSDe)
+    chain: ethereum
+    type: tranched_vault
+    address: '0x01Fe8a0d76D056393d24CC1402f7f852cdaFbAD0'
+    report: reports/report/royco-day.md
+    collateral:
+    - asset: reUSDe
+    yield_sources:
+    - protocol: re_reusd
+      assets:
+      - reUSDe
+      label: 100% collateral, 0% junior coverage
+    - protocol: infinifi
+      assets:
+      - liUSD-13w
+      label: proposed sr-liUSD-13w market (not deployed)
+    infrastructure:
+    - Royco
+    - Balancer
+    - Ethena
   superstate_ustb:
     name: Superstate (USTB)
     chain: ethereum
@@ -1035,3 +1084,79 @@ protocols:
     infrastructure:
     - LayerZero
     - Chainlink
+  monetrix_usdm:
+    name: Monetrix (USDM)
+    chain: hyperevm
+    type: stablecoin
+    address: '0xE2d2959f89B6389DeB624bF076Fe7D9E5401f377'
+    report: reports/report/monetrix-usdm.md
+    collateral:
+    - asset: USDC
+      address: '0xb88339CB7199b77E23DB6E890353E22632Ba630f'
+    - asset: HYPE
+    - asset: BTC
+    infrastructure:
+    - Hyperliquid
+    - Circle CoreDepositWallet
+  flare_fxrp:
+    name: Flare (FXRP)
+    chain: ethereum
+    type: bridged_token
+    address: '0xCE6170EA245dC8D1f275A710a062b70f125F0110'
+    report: reports/report/flare-fxrp.md
+    collateral:
+    - asset: XRP
+    infrastructure:
+    - Flare FAssets
+    - Flare Data Connector
+    - LayerZero
+  venice_vvv:
+    name: Venice (VVV)
+    chain: base
+    type: utility_token
+    address: '0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf'
+    report: reports/report/venice-vvv.md
+    collateral: []
+    infrastructure:
+    - Chainlink
+    - Morpho
+    - Aerodrome
+  yearn_ysybold:
+    name: Yearn (ysyBOLD)
+    chain: ethereum
+    type: yield_vault
+    address: '0x23346B04a7f55b8760E5860AA5A77383D63491cD'
+    report: reports/report/yearn-ysybold.md
+    collateral:
+    - asset: BOLD
+      address: '0x6440f144b7e50D6a8439336510312d2F54beB01D'
+    yield_sources:
+    - protocol: liquity_v2
+      assets:
+      - BOLD
+      label: Liquity V2 Stability Pools (WETH / wstETH / rETH)
+    infrastructure:
+    - Chainlink
+    - CoW Protocol
+  tangent_susg:
+    name: Tangent (sUSG)
+    chain: ethereum
+    type: yield_vault
+    address: '0xf17d6f98a5c6eaa99d149079984119e0a4ef6900'
+    report: reports/report/tangent-susg.md
+    collateral:
+    - asset: USG
+      address: '0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1'
+    yield_sources:
+    - protocol: tangent
+      assets:
+      - USG
+      label: Discretionary weekly USG top-ups from Tangent revenue Safe (USG CDP markets on Curve/Convex/Stake DAO LP collateral)
+    infrastructure:
+    - Yearn V3
+    - Curve
+    - Convex
+    - Stake DAO
+    - Chainlink
+    - Redstone
+    - LayerZero

@@ -28,7 +28,14 @@ const { details } = Astro.props;
       {details.rationales.length > 0 && (
         <section class="block">
           <h3>Category Scores</h3>
-          <p class="hint">Expand a category to see how it was scored.</p>
+          <p class="hint">
+            Expand a category to see how it was scored. Each score is 1 (safest)
+            to 5 (riskiest) under the{" "}
+            <a
+              href="https://github.com/yearn/risk-score/blob/master/reports/README.md#scoring-rubric"
+              target="_blank"
+              rel="noopener noreferrer">scoring rubric</a>.
+          </p>
           <div class="cat-list">
             {details.rationales.map((r) => (
               <details class="cat">
