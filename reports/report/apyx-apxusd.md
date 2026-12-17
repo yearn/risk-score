@@ -186,7 +186,7 @@ Six founding contributors are [named publicly](https://apyx.fi/#team); five are 
 - **Total centralization:** Fail. The [Liquidity Safe (2/4)](https://etherscan.io/address/0xe6f8ad24367c1038ad1ce15af72a62408ba33c46) can release 48.9M pre-minted apxUSD that reserves do not cover, with no delay. Moving that inventory behind three or more signers and a timelock, or burning it, would clear the gate.
 - **Unverifiable reserves:** Pass, pending continued attestation. Reserves are mostly offchain and verified by Wolf's monthly reports and the Accountable feed; the gate would fail if either stopped or if undisclosed derivatives again made up a large share of month-end investments.
 
-The gate caps the score at 5.00. Category scores are kept to show the underlying risk: 3.97 without the gate.
+The gate caps the score at 5.00. Category scores are kept to show the underlying risk: 4.05 without the gate.
 
 ### Category Scores
 
@@ -200,7 +200,7 @@ The gate caps the score at 5.00. Category scores are kept to show the underlying
 
 #### Category 3: Funds Management (Weight: 30%)
 
-**Score: 3.75/5** - Collateralization 4.0, Provability 3.5. Partially collateralized at 93.1% with single-issuer equity as collateral and a coverage ratio that depends on excluding 59.3% of supply. Reserves are provable through monthly attestations, a live third-party feed, and onchain STRCx, but cash, derivatives terms, and custody of a third of the reserves are not disclosed.
+**Score: 4.0/5** - Collateralization 4.5, Provability 3.5. Partially collateralized at 93.1%, and 87.5% twelve days earlier, with single-issuer equity as collateral, a coverage ratio that depends on excluding 59.3% of supply, and undisclosed derivatives that were 45.6% of investments mid-November. That sits between the rubric's partially collateralized and uncollateralized rows. Reserves are provable through monthly attestations, a live third-party feed, and onchain STRCx, but cash, derivatives terms, and custody of a third of the reserves are not disclosed.
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
@@ -216,10 +216,10 @@ The gate caps the score at 5.00. Category scores are kept to show the underlying
 |----------|-------|--------|----------|
 | Audits & Historical | 3.75 | 20% | 0.75 |
 | Centralization & Control | 4.17 | 30% | 1.251 |
-| Funds Management | 3.75 | 30% | 1.125 |
+| Funds Management | 4.0 | 30% | 1.2 |
 | Liquidity Risk | 4.5 | 15% | 0.675 |
 | Operational Risk | 3.5 | 5% | 0.175 |
-| **Category-weighted score** | | | **3.97** |
+| **Category-weighted score** | | | **4.05** |
 | **Final Score** | | | **5.00/5.0** |
 
 ### Risk Tier
@@ -237,4 +237,4 @@ The gate caps the score at 5.00. Category scores are kept to show the underlying
 | [May 29, 2026](https://github.com/yearn/risk-score/pull/227) | 3.66 | Tier raised to Elevated. Issuer-owned Curve liquidity (99.96% of LP) and supply growth ahead of attestations. |
 | [August 1, 2026](https://github.com/yearn/risk-score/pull/373) | 3.72 | June depeg recorded: low ~$0.75, and the Guardian Safe withdrew its Curve liquidity as the peg broke. Supply contracted from 524M to 312M. Audits & Historical 3.5 → 4.0; Liquidity 4.0 → 4.5; Funds Management 3.875 → 3.5. |
 | [October 5, 2026](https://github.com/yearn/risk-score/pull/511) | 3.57 | apxUSD recovered to $0.988 and coverage to 100.70%; Apyx re-seeded issuer-owned liquidity. Solana lane and alqUSD/aptUSD added. Audits & Historical 4.0 → 3.75; Centralization 3.5 → 3.67; Funds Management 3.5 → 3.25; Liquidity 4.5 → 4.0. |
-| [December 17, 2026](https://github.com/yearn/risk-score/pull/625) | 5.0 (Gated) | Total centralization gate fails: a 2-of-4 Safe holds 48.9M pre-minted apxUSD outside reserve coverage (rescored under the weakest-link governance rule; the threshold is unchanged). Peg broke again in November ($0.931) and December ($0.833); coverage 93.1%. Migrated to the current template. Category-weighted 3.97: Centralization 3.67 → 4.17 (Governance 3.5 → 5.0); Funds Management 3.25 → 3.75; Liquidity 4.0 → 4.5; Operational 3.0 → 3.5; Audits held. |
+| [December 17, 2026](https://github.com/yearn/risk-score/pull/625) | 5.0 (Gated) | Total centralization gate fails: a 2-of-4 Safe holds 48.9M pre-minted apxUSD outside reserve coverage (rescored under the weakest-link governance rule; the threshold is unchanged). Peg broke again in November ($0.931) and December ($0.833); coverage 93.1%. Migrated to the current template. Category-weighted 4.05: Centralization 3.67 → 4.17 (Governance 3.5 → 5.0); Funds Management 3.25 → 4.0; Liquidity 4.0 → 4.5; Operational 3.0 → 3.5; Audits held. |
