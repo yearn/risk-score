@@ -72,12 +72,12 @@ The [share token registrar](https://etherscan.io/address/0x40528a15450A9347E4459
 
 ### deJAAA wrapper
 
-[deJAAA](https://etherscan.io/address/0xAAA0008C8CF3A7Dca931adaF04336A5D808C82Cc) is a tokenized note issued by Open Market Factory Limited, not a fund share ([pool metadata](https://ipfs.centrifuge.io/ipfs/bafkreibaigdkggcqvg67kcgjfmnjnvsaczi5a2csmar356anotdi46leyi)). Ethereum supply is 17.1M, priced at 1.0593 USDC.
+[deJAAA](https://etherscan.io/address/0xAAA0008C8CF3A7Dca931adaF04336A5D808C82Cc) is a tokenized note issued by Open Market Factory Limited, not a fund share ([pool metadata](https://ipfs.centrifuge.io/ipfs/bafkreibaigdkggcqvg67kcgjfmnjnvsaczi5a2csmar356anotdi46leyi)). Ethereum supply is 18.5M, priced at 1.0593 USDC.
 
-- **Backing:** the [deJAAA escrow](https://etherscan.io/address/0x798712d8fea603e007a43f4705af98dc6b76258a) holds 17.3M JAAA, which covers deJAAA supply at current prices.
+- **Backing:** the [deJAAA escrow](https://etherscan.io/address/0x798712d8fea603e007a43f4705af98dc6b76258a) holds 17.3M JAAA. It covered deJAAA supply until [$1.5M of deJAAA](https://etherscan.io/tx/0x8af92415c433195100c13ede6b58227fc8e98ff98a5ba48be96ef3694839ea25) was minted on December 17; a JAAA mint of the same value is scheduled for December 18.
 - **Its backing can be taken with no delay.** deJAAA's manager EOA [`0x6525…80a9`](https://etherscan.io/address/0x65251e0918cbecf3663af33c4d0508661ebd80a9) can withdraw all of it to itself. A [2/7 Safe](https://etherscan.io/address/0x227942bd9c3e4eca1b76e8199e407e6c52fdacd6) holds the same role.
 - **No price limits:** a third EOA, [`0x24e6…4b8c`](https://etherscan.io/address/0x24e671c4be31f19dde3b02fac62ca467f61d4b8c), can set any deJAAA price. A [3/8 Safe](https://etherscan.io/address/0x742d100011ffbc6e509e39dbcb0334159e86be1e) holds the same role.
-- **Most supply sits in one EOA:** the [Stellar escrow](https://etherscan.io/address/0x665ec2ceb9996e7e130a095ca36956aab8a71703) holds 96.5% of Ethereum deJAAA. Who controls it is undisclosed (`TODO`).
+- **Most supply mirrors Stellar:** 96.7% of Ethereum deJAAA sits at a keyless [Stellar mirror address](https://etherscan.io/address/0x665ec2ceb9996e7e130a095ca36956aab8a71703) that no one controls. `TODO`: who can mint deJAAA on Stellar.
 
 ## Liquidity Risk
 
@@ -91,7 +91,7 @@ The [share token registrar](https://etherscan.io/address/0x40528a15450A9347E4459
 
 **Weakest credible path to material loss:** the pool manager, a [Fordefi wallet (3+ signers)](https://etherscan.io/address/0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec), can mint unbacked JAAA or burn any holder's balance after a 6-hour delay. All 307M Ethereum JAAA ($326M) is exposed. It does this through the [ShareManager](https://etherscan.io/address/0xee60164f414d1129315edb65670ef155d57fd0f7), added on [December 17](https://etherscan.io/tx/0x887afb521510633f9130efd10c02ab71af3cacf9ad906bafb24871e5f1876939). It can also appoint a new Spoke manager after 6 hours, and a Spoke manager can move any balance with no further delay.
 
-**No one else can stop it.** Only a Hub manager can cancel a pending action, and this wallet is the only one. Centrifuge's optional [Supervisor](https://github.com/centrifuge/protocol/blob/main/src/managers/hub/Supervisor.sol), which lets outsiders veto, has not been deployed for JAAA. The delay gives holders a warning, but redemptions usually take longer than 6 hours. The wallet has [scheduled a mint of 1.41M JAAA](https://etherscan.io/tx/0x449775697778ab7ad22d33b02bce58adba550d6c6690e4d432e63888a80b552f) to deJAAA's manager EOA, executable from 01:30 UTC on December 18 (`TODO`: ask Centrifuge what backs it).
+**No one else can stop it.** Only a Hub manager can cancel a pending action, and this wallet is the only one. Centrifuge's optional [Supervisor](https://github.com/centrifuge/protocol/blob/main/src/managers/hub/Supervisor.sol), which lets outsiders veto, has not been deployed for JAAA. The delay gives holders a warning, but redemptions usually take longer than 6 hours. The wallet has [scheduled a mint of 1.41M JAAA](https://etherscan.io/tx/0x449775697778ab7ad22d33b02bce58adba550d6c6690e4d432e63888a80b552f) to deJAAA's manager EOA, executable from 01:30 UTC on December 18. Its value matches [deJAAA minted](https://etherscan.io/tx/0x8af92415c433195100c13ede6b58227fc8e98ff98a5ba48be96ef3694839ea25) the same day (`TODO`: confirm with Centrifuge).
 
 > **MPC quorum needs validation:** the [Fordefi wallet](https://etherscan.io/address/0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec) is treated as a multisig of at least 3 signers based on a Fordefi attestation held by Yearn, under the [MPC wallet rule](https://github.com/yearn/risk-score/blob/master/reports/README.md#mpc-wallet-rule). This can't be confirmed onchain. Validation: the Yearn team confirmed the attestation on December 17, 2026; it is not public. `TODO`: record the exact threshold and who can change the signing policy. If the quorum is below 3 signers, the Total centralization gate applies.
 
@@ -121,7 +121,7 @@ Deposits and redemptions follow onchain accounting, but the pool manager approve
 
 - **Fund service providers:** Anemoy (issuer), Janus Henderson (portfolio), J.P. Morgan (custody) and Trident Trust. Failure of any of them could delay or impair redemptions.
 - **Bridges:** JAAA is minted on arrival, so a forged message would create unbacked tokens. Every route into Ethereum needs both LayerZero and Chainlink CCIP ([MultiAdapter](https://etherscan.io/address/0x108a78487c9A2D5fd4435B64392D806392Bc0B92)). A [rate limit](https://etherscan.io/address/0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605) caps bridging at 10M JAAA a day from each larger chain and 1M from Monad, Pharos, X Layer and Arc. deJAAA still uses the V3.1 routes, which pair LayerZero with Axelar on Base, Arbitrum, Avalanche and BNB.
-- **Undisclosed escrow wallets:** 83.5M Ethereum JAAA (27%) sits in two EOAs, [`0x5d2c…d03b`](https://etherscan.io/address/0x5d2c428e04f3a10b963f5c8f216071ddcdbdd03b) and the [Stellar escrow](https://etherscan.io/address/0xf26efa5b4a207f63fdd8bb881ca789ded2ab4836). The balances match JAAA supply on Solana and Stellar. The link is inferred, and who controls the wallets is undisclosed (`TODO`).
+- **Solana and Stellar supply:** 83.5M Ethereum JAAA (27%) sits at two keyless addresses, the [Solana mirror](https://etherscan.io/address/0x5d2c428e04f3a10b963f5c8f216071ddcdbdd03b) and the [Stellar mirror](https://etherscan.io/address/0xf26efa5b4a207f63fdd8bb881ca789ded2ab4836), matching JAAA issued on those chains. No one holds their keys; only a Spoke manager can move them. On Solana, a single key, [`BUo4…oRK4`](https://solscan.io/account/BUo4FKP1hSAZ1zcNGzJHTS1V9zcQM8fzUFpYj1NboRK4), can mint [JAAA](https://solscan.io/token/AAAJXeGjpKu7W3X4QTSU4pm1Wbj4G2LPcdg7A6xJLLyG) and move any holder's balance there, but not on Ethereum. `TODO`: that key's signing setup, and who can mint on Stellar.
 - **Stablecoins:** settlement relies on USDC, AUSD and USDT, whose issuers can freeze balances.
 
 ## Operational Risk
@@ -181,7 +181,7 @@ The Centrifuge, Anemoy and Janus Henderson teams are public, and the protocol is
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 
-**Score: 3.17/5** - Governance 4.0, Programmability 3.0, Dependencies 2.5. The weakest path is a wallet of at least 3 signers with a 6-hour delay (row 4), and no one else can veto it. The price is offchain but has onchain limits. Two-bridge approval and rate limits offset the reliance on fund service providers and undisclosed escrow wallets.
+**Score: 3.17/5** - Governance 4.0, Programmability 3.0, Dependencies 2.5. The weakest path is a wallet of at least 3 signers with a 6-hour delay (row 4), and no one else can veto it. The price is offchain but has onchain limits. Two-bridge approval and rate limits offset the reliance on fund service providers and on a single key for Solana supply.
 
 #### Category 3: Funds Management (Weight: 30%)
 
