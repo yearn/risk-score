@@ -1,412 +1,340 @@
 # Protocol Risk Assessment: [Protocol Name]
 
 - **Assessment Date:** [Month Day, Year]
-<!--
-  Keep the ORIGINAL assessment date here. When a report is reassessed/updated,
-  do NOT overwrite it — append the latest date in parentheses using the
-  "Updated:" prefix, showing ONLY the single most recent date:
-    - **Assessment Date:** March 20, 2026 (Updated: July 31, 2026)
-  The website reads both: the earliest date becomes "Original", the latest
-  becomes "Latest", and the page is tagged "Updated report". Overwriting the
-  single date loses that history and the report shows as brand new.
--->
 - **Token:** [Token Name]
 - **Chain:** [Chain Name]
 - **Token Address:** [`[Token Address]`]([Token Explorer Link])
-- **Final Score: X/5.0**
+- **Final Score: X.XX/5.0**
+<!-- Snapshot (optional): "- **Snapshot:** [Month Day, Year]", the date of the onchain reads. Date only: block numbers and hashes go in the PR description. -->
 <!-- Status: omit this line entirely for normal/active reports. See the Status comment below. -->
 <!-- Visibility: omit this line entirely for listed reports. See the Visibility comment below. -->
 
 <!--
-Visibility field (optional — omit for listed reports):
-  Add a "- **Visibility:** Hidden" line to keep a report out of the site's
-  listings: the /reports/ index, the homepage highlights, and the report count
-  shown on the site. The report is unlisted, not unpublished — its
-  /report/<slug>/ page, OG image, graph page and bridge rows still build, so a
-  direct link keeps working and nothing else on the site degrades. Remove the
-  line to list it again.
+Assessment Date:
+  Use the full English month name and four-digit year, e.g. "March 4, 2026".
+  Keep the ORIGINAL date. On reassessment, append only the single latest date:
+      - **Assessment Date:** March 20, 2026 (Updated: July 31, 2026)
+  Do not overwrite the original, stack dates, or add prose like "rechecked".
+  The website shows the earliest date as "Original" and the latest as "Latest";
+  reassessment-scan compares the latest date against its 60-day threshold.
+  Eligibility: yearn-*.md reports are scheduled automatically. Add an external
+  report's slug to reports/reassessment.json when Yearn uses it or has approved
+  an unfunded integration; remove it when no qualifying use remains.
+
+Visibility (optional): "- **Visibility:** Hidden" unlists a report from the
+  /reports/ index, homepage highlights and report count. Its page, OG image,
+  graph page and bridge rows still build. Remove the line to list it again.
+
+Status (optional, exceptions only): "- **Status:** <TAG>"
+  - GATED  — score capped by a critical gate. Keep the numeric Final Score.
+  - HACKED — confirmed exploit, unbacked mint or realized loss.
+  - DEAD   — deprecated, wound down, or discretionary-only redemption.
+  HACKED and DEAD are terminal: set "- **Final Score: N/A**" and Final Risk Tier
+  "Not Rated". Keep the gate/override derivation in Risk Score Assessment.
 -->
 
 <!--
-Status field (optional — omit for active reports):
-  Add a "- **Status:** <TAG>" line only when a report is an exception. The
-  taxonomy is:
-    - GATED   — score is retained but was capped by a critical gate (e.g. no
-                audit) rather than earned organically. Keep the numeric
-                "Final Score: X/5.0"; the site shows it with an amber GATED chip.
-    - HACKED  — confirmed exploit / unbacked mint / realized loss event.
-    - DEAD    — deprecated, wind-down, or discretionary-only redemption.
-  HACKED and DEAD are "terminal": a realized event supersedes a forward-looking
-  score, so set the header to "- **Final Score: N/A**" (the site renders these
-  off the 1–5 scale under a separate "Not Rated" section). Retain the gate/
-  override derivation in the Risk Score Assessment section for the record.
+Writing rules. A reviewer will flag violations.
 
-Assessment Date format:
-  - Use full English month name and four-digit year, e.g. "March 4, 2026".
-  - When a report is reassessed, append the latest update date in parentheses
-    with the "Updated:" prefix, showing ONLY the single most recent date:
-        **Assessment Date:** February 8, 2026 (Updated: March 22, 2026)
-    Do NOT stack multiple dates or add prose like "rechecked," "reassessed,"
-    or "corrected" — collapse all prior updates into the single latest date.
-  - Scheduled reassessment covers yearn-*.md reports automatically and external
-    dependencies listed in reports/reassessment.json. When authoring or updating
-    an external report, add its slug if Yearn uses it or has approved an unfunded
-    integration; remove it when no qualifying Yearn use remains. Keep the list
-    sorted and unique and document the Yearn use in the report or PR.
-  - For eligible reports, reassessment-scan uses the latest date on this line
-    against its 60-day threshold. Other reports can still have manual time-based
-    or event-based review triggers; these do not imply scheduled GitHub issues.
+  - Scope: state the assessed subject and Yearn's intended use in the first
+    paragraph. Leave out facts that do not affect a score, a key risk, or
+    monitoring for that use.
+  - Prompts: the bullets under each heading guide research. Answer only the
+    ones that matter for this asset; do not answer every bullet. Omit sections
+    marked optional when they do not apply instead of writing "N/A". Never copy
+    template comments or tags such as `[If Applicable]` into a report: the site
+    renders headings as written.
+  - One home per fact: give each finding one detailed section and link to it
+    elsewhere instead of restating it. Risk Summary bullets are one line each.
+  - Current state only: no dated snapshot sections, baselines, or "previously X,
+    now Y" narration. History goes in Assessment History and the PR.
+  - Numbers: round to 3 significant figures (17.4M USDC, 73.9%). Give exact
+    values only when the exact value is the point (thresholds, delays, caps,
+    role parameters). Prices, pegs and exchange rates near 1 keep enough
+    decimals to show the deviation ($0.9985, 1.004). Link the source for any
+    figure used in a score.
+  - Scoring: do not copy rubric tables, scoring guidelines, modifiers or the
+    tier table from reports/README.md. Write the scores and justifications only.
+  - Addresses: do not add a Contract Addresses section. The dependency graph
+    (reports/graph/<slug>.yaml, shown on the site at /graph/<slug>/ and linked
+    from the report header) is the address list. Link a contract inline only
+    where the text discusses it, with a named link such as
+    [Governance Safe (3/5)](URL) or [Vault](URL). Show a
+    truncated `0x1234…abcd` only for an unnamed EOA or to tell apart contracts
+    that share a name.
+  - Length: target under 300 lines. If a report needs more, say why in the PR.
+    Snapshot blocks, exact figures and investigation notes go in the PR
+    description (see .github/pull_request_template.md).
 -->
-
 
 ## Overview + Links
 
-Explain what the protocol does, its usage, and yield sources.
+Identify the assessed asset or protocol, relevant deployment, and intended use.
+Explain how it works and where any yield comes from when relevant to the risk.
+This section is shown at the top of the website report: 120 words or fewer.
 
-**Links:**
+**Links:** [Docs](URL) · [App](URL) · [DefiLlama](URL)
 
-- [Protocol Documentation](URL)
-- [Protocol Dashboard/App](URL)
-- [GitHub Repository](URL)
-- [Security/Audits Page](URL)
-- [Third-Party Analysis](URL) - LlamaRisk, etc.
+<!-- One line only. Audit, bug bounty and repository links belong in Audits. -->
 
 ## Audits and Due Diligence Disclosures
 
-- List all audits with firm names, dates, and links to reports
-- How complex is the onchain smart contract architecture?
-- Are there any unresolved findings from audits?
+- List audits with firm, date and report link; note unresolved findings.
+  Link the protocol's GitHub repository and security page here.
+- How complex is the onchain contract surface?
 
-### Bug Bounty `[If Applicable]`
+### Bug Bounty
 
-- Bug bounty program link, platform (Immunefi, Code4rena, HackerOne, Sherlock, Cantina), and maximum payout
-- Check if the protocol is using Safe Harbor build by SEAL team. Try using [website](https://safeharbor.securityalliance.org/) to check if the protocol is using it.
+<!-- Optional. If no program exists, omit this heading and add one line under
+Audits: "No bug bounty found (checked Immunefi, Cantina, HackerOne, Sherlock,
+Code4rena, bugbounty.fyi and the protocol's security page)." -->
+
+- Program link, platform and maximum payout. Search [bugbounty.fyi](https://bugbounty.fyi/) for self-hosted programs (e.g. `https://bugbounty.fyi/programs/<protocol>`) before reporting that none exists.
+- Whether the protocol has adopted [SEAL Safe Harbor](https://safeharbor.securityalliance.org/).
 
 ## Historical Track Record
 
-- How long has the protocol been in production?
-- Past security incidents or exploits? How were they handled?
-- TVL history, stability, and volatility patterns
-- Any concentration risk from large depositors?
-- Any historical peg deviations or depegging events?
+- Time in production, incidents and how they were handled. Measure the
+  assessed protocol's code, not one vault or market built from it, and not an
+  underlying protocol (that belongs in Dependencies). When a sibling report
+  covers the same protocol code, link its track record and give this
+  deployment's own age and TVL in one line.
+- Scale of the assessed subject and the measure used in the score. For
+  collateral, use the asset's own history.
+- Depositor concentration and past peg deviations, when material.
 
 ## Funds Management
 
-- Is the protocol delegating funds to other protocol/s? If so, which ones?
-- How will we monitor changes in funds delegation?
+- Where are funds delegated, and how will changes be detected?
 
-### Accessibility `[If Applicable]`
+### Accessibility
 
-- Who can mint/redeem the token? Anyone or whitelisted addresses?
-- Is minting/redeeming atomic in a single transaction?
-- Are there fees, rate limits, or cooldown periods?
+<!-- Optional. Redemptions, queues and cooldowns belong in Liquidity Risk. -->
+
+- Who can deposit or mint, whether it is atomic, and any fees, caps or allowlists.
 
 ### Token Mint Authority
 
-Enumerate every address that can mint the assessed token, and the mechanism that gates them. Treat any address with mint authority as part of the trust surface even if it is intended only for a narrow purpose. Onchain enumeration procedure: see [onchain verification](../.agents/skills/verifying-onchain-data/SKILL.md#permission-and-mint-authority-enumeration-workflow).
+<!-- Optional. -->
 
-**Mint mechanism:** [Open mint via collateral deposit / Role-gated AccessControl / Whitelist mapping / Ownable / Custodial bridge / Other — describe]
-
-**Mint requires backing:** [Yes — collateral must transfer in same tx / No — minter can issue unbacked tokens]
-
-**Per-address mint authority** (verified onchain on [date], from token contract `0x…`):
-
-| Address | Can Mint | Can Burn | Role / Mechanism | Notes |
-|---------|:--------:|:--------:|------------------|-------|
-| [`0x…`](etherscan link) | ✓ | ✓ | `MINTER_ROLE` | Multisig, 3/5, named signers |
-| [`0x…`](etherscan link) | ✓ | — | `mintList` entry | Bridge contract (e.g. Wormhole NTT) |
-
-**Rate limits / supply caps:** [None / Max mint per block of X / Global supply cap of Y / Per-minter caps — describe]
-
-**Backing check at mint time:** [Atomic — minter must deposit collateral in same tx / Deferred — backing settled offchain / None — minter can issue unbacked tokens]
-
-See `reports/report/mezo-musd.md` for a worked example.
+Describe in two to four lines how minting works, whether it requires backing in
+the same transaction, and any rate limits or supply caps. List each address that
+can mint as a row in the [Critical Permission Paths](#critical-permission-paths-and-weakest-link)
+table; do not keep a separate minter table. Follow the
+[onchain enumeration procedure](../.agents/skills/verifying-onchain-data/SKILL.md#permission-and-mint-authority-enumeration-workflow).
+Omit this section when the token has no privileged mint path.
 
 ### Collateralization
 
-- Is it collateralized onchain?
-- What is the collateral quality? Which assets are accepted?
-- What are the over-collateralization and maintenance ratios?
-- Are liquidations onchain? What peg stability mechanisms exist?
-- If funds are controlled by an EOA, multisig, or custodian, are the possible actions on those funds explicitly disclosed?
-- What are the reserves used for? What risk level are the strategies?
-- Does the system require risk curation (e.g., max mintable caps, liquidation thresholds)? If yes, who manages it?
+- Is it collateralized onchain? Collateral quality and accepted assets?
+- Over-collateralization and maintenance ratios; onchain liquidations and peg mechanisms.
+- If an EOA, multisig or custodian controls funds, are its possible actions disclosed?
+- What are reserves used for, and who curates risk parameters?
 
 ### Provability
 
-- How easy is it to prove that reserves exist where documentation claims?
-- If yield-bearing, how is the yield calculated? onchain or offchain? Can anyone compute it?
-- How does onchain reporting work? Is the exchange rate computed programmatically or updated by a privileged role?
-- If collateral is offchain, how transparent is the team? How frequently are reserves verified?
-- Are there third-party verification mechanisms? (Chainlink PoR, Merkle proofs, custodian attestations)
-
-(Mint-authority enumeration and unbacked-mint risk are captured in the *Token Mint Authority* subsection above.)
+- How can reserves be proven where the docs claim they are?
+- Is the exchange rate or yield computed onchain, or set by a privileged role?
+- For offchain collateral: reporting frequency and third-party verification (Chainlink PoR, Merkle proofs, attestations).
 
 ## Liquidity Risk
 
-- What is the exit liquidity for the token?
-- onchain liquidity depth across DEXes
-- Slippage analysis for different redemption sizes
-- Redemption mechanism: Direct (1:1 with collateral) vs market-based?
-- Are there withdrawal queues or delays? If so, how do they work? (ordering, processing, yield during queue)
-- Historical liquidity during market stress periods
-- Can large holders exit without significant price impact?
+Everything about getting money out lives here, in up to three one-line bullets:
+
+- **Normal exit:** [redemption path, time and cost]
+- **Under stress:** [queues, cooldowns, gates or pauses that could delay or block exits]
+- **Other way out:** [DEX or secondary market, and the discount it may take]
+
+Date and link any figures used in the score, and distinguish executable depth
+from pool TVL, or removable LP liquidity. If executable depth is unverified, say
+so; the rubric scores unverified depth conservatively.
+
+Do not size positions or caps here. Liquidity limits and caps depend on each
+integrator's risk appetite and on current onchain liquidity, so define them per
+integration and monitor them continuously. Include swap or stress simulations
+only when explicitly requested.
 
 ## Centralization & Control Risks
 
-### Governance
-
-- Are the contracts upgradable? Define the owner, multisig, or timelock.
-- Multisig threshold (N/M)? Timelock delay? Don't validate onchain multisig signers, just check docs.
-- Are there privileged roles capable of causing serious harm to token holders?
-- Can governance pause, freeze, or seize user funds?
-
 ### Critical Permission Paths and Weakest Link
 
+This section is the governance analysis; there is no separate Governance
+section. Open with the weakest link, then two to four lines on upgradeability,
+ownership, the effective timelock, and whether governance can pause, freeze or
+seize funds. The table follows for readers who want the breakdown.
+
+**Weakest credible path to material loss:** [In one or two plain sentences:
+who can cause the worst loss, by what direct or indirect action, and how much
+of the deposited assets is at risk. Explain why its effective approval
+threshold, timelock, and code-enforced limits make it the least protected
+material path, with links to source and onchain evidence. Name comparably weak
+paths if needed. If the inventory is incomplete, mark the missing contracts or
+role history `TODO`; do not claim that no weaker path exists.]
+
+[Two to four lines of governance summary.]
+
+<!--
 A **material loss** is a loss of the collateral or main asset that users
 deposited. Inventory every permissioned role on contracts that hold, account
 for, or can move those deposits, including token, vault, strategy, custody,
 redemption, oracle, bridge, proxy, access manager, and critical dependencies.
 For each capability that can cause a material loss, trace both direct callers
 and indirect controllers who can grant the role, change its constraints, or
-upgrade the implementation. Follow the
+upgrade the implementation. Verify effective multisig thresholds and delays
+onchain with the
 [onchain verification procedure](../.agents/skills/verifying-onchain-data/SKILL.md#permission-and-mint-authority-enumeration-workflow).
 
-| Capability and target | Current holder / control path | Safeguards | Assets exposed |
-|-----------------------|-------------------------------|------------|----------------|
-| [e.g. withdraw collateral via `Contract.function`] | [linked EOA, Safe, or contract; role admin and upgrade path] | [threshold, delay, caps, allowlist, or none] | [asset and verified amount, or `TODO` with getter] |
+For a Safe, record only its threshold and owner count (e.g. 3/5). Signer
+identities are not needed: do not research or list who the signers are.
 
-**Weakest credible path to material loss:** [Name the holder and the exact
-direct or indirect action; explain why its effective approval threshold,
-timelock, and code-enforced limits make it the least protected material path.
-State the deposited assets at risk, with links to source and onchain evidence.
-Name comparably weak paths if needed. If the inventory is incomplete, mark the
-missing contracts or role history `TODO`; do not claim that no weaker path
-exists.]
+List powers held in an underlying protocol (its admin, Safe or oracle) in the
+table, marked as dependency paths, e.g. "Flex Safe (3/5), dependency". They are
+scored under External Dependencies, not Governance, unless the assessed
+protocol's own team controls them. The Total centralization gate still applies
+when such a path is held by an EOA or fewer than 3 signers and can take a
+material share of deposits.
+
+Describe each power in plain English (Upgrade vault, Withdraw collateral). Add
+the function name in code only when it matters. List only material loss paths;
+the table must fit the site's 960px column without wide cells.
 
 An EOA or low-threshold Safe that can move funds, mint unbacked tokens, change
 an oracle, set loss-causing parameters (slippage tolerance, swap or recipient
 allowlists, fees, strategy approvals), or acquire those powers must be called
-out here and in Key or Critical Risks as warranted. An EOA may hold a
-pause-only role: list it for liquidity and monitoring, but it cannot cause a
-material loss and does not set the weakest link. A low-impact role does not
-become a critical risk solely because an EOA holds it.
+out here and in Key Risks. Custody wallets holding deposits count as holders.
+An MPC wallet counts as a multisig only under the
+[MPC wallet rule](README.md#mpc-wallet-rule); when it does, put the rule's
+full validation notice here, once. In Key Risks add a one-line bullet that
+states the validation status and links here, e.g. "**Critical: unvalidated MPC
+quorum.** [Wallet] is treated as 3/5 [Provider] MPC but this can't be confirmed
+onchain; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link)."
+(or "validated [date]").
+
+Emergency roles may sit behind a lower threshold than admin roles, for example
+a 2/7 Safe or an EOA that can pause, shut down, or pull funds back into the
+vault or protocol itself. That is expected so they can act fast. If the role
+cannot upgrade contracts, grant roles, send funds to an arbitrary address, or
+set loss-causing parameters, it cannot cause a material loss: keep it out of
+the table and summarize it in the one line below it. It does not set the
+weakest link, the governance score, or the critical gate. Verify those limits
+in code; an "emergency" role that can do any of them is a material path.
+-->
+
+| Power | Controlled by | Limits & delay | At risk |
+|-------|---------------|----------------|---------|
+| [e.g. Upgrade vault] | [[Governance Safe (3/5)](URL) via [Timelock](URL)] | [48h timelock] | [all deposits] |
+| [e.g. Mint unbacked tokens] | [[Minter](URL)] | [rate limit, cap, or none] | [unbacked supply possible] |
+
+**Emergency roles:** [One line: holder, threshold and what it can do, e.g.
+"[Guardian (2/7)](URL) can pause deposits and withdrawals; it cannot
+upgrade or move funds." Omit when there are none.]
 
 ### Programmability
 
-- How programmatic is the system? How much is handled by smart contracts vs manual intervention?
-- If the protocol relies on vaults, how is PPS (price per share) defined? onchain or offchain accounting?
-- Are there offchain dependencies for critical functions? (keepers, relayers, backends)
+- How much is handled by contracts versus manual or offchain operators (keepers, relayers, backends)?
+- If vault-based, is PPS computed onchain?
 
 ### External Dependencies
 
-- What external protocols does this depend on?
-- How critical are these dependencies? Would failure break core functionality?
-- What oracle systems are used? Multiple sources or single point of failure? Is the oracle upgradeable?
-- Are there fallback mechanisms if dependencies fail?
-- Cross-chain or centralized infrastructure dependencies?
+- Which external protocols does it depend on, and would their failure break core functionality?
+- Identify any material oracle dependency and its controls or failure modes,
+  such as a replaceable feed, staleness checks, or fallback pricing. For
+  Chainlink, lead with the published market-risk tier when available and link
+  the page for the exact feed and chain.
+- Cross-chain or centralized infrastructure dependencies, and fallbacks.
 
 ## Operational Risk
 
-- Team transparency: public, known anons, or unknown? Reputation and track record?
-- Documentation quality: complete, maintained, and clear?
-- Legal structure: DAO, foundation, company? Jurisdiction?
-- Incident response: documented plan? Previously tested?
+One short paragraph: team transparency and track record, documentation
+quality, legal structure, and incident response.
 
 ## Monitoring
 
-List key contracts and events to monitor. At minimum, cover governance changes and backing ratio.
+One table. Cover at least governance changes and backing. If the protocol has a
+live monitoring page on the site, link it, e.g.
+`Live alerts: [Cap monitoring](https://curation.yearn.fi/monitoring/cap/)`, and
+list only checks that page does not already cover. The page exists when this
+report's slug is a value in `SLUG_TO_REPORT` in `src/data/monitoring.ts`; the
+URL uses that entry's key (`/monitoring/maker/` for `sky-usds`), not the
+`FALLBACK_PROTOCOLS` id.
 
-- Key contract addresses to monitor, always define which addresses should be monitored.
-- Critical values or events to watch like parameter changes, governance actions, redemption liquidity, collateral allocation.
-- If protocol is using trenches or some kind of loss coverage define which contracts should be monitored to track the coverage ratio.
-- Define which functions can be used to get specific data.
-- If data can't be fetched onchain then fallback to using offchain data.
-- Try to define threshold values.
-- Recommended monitoring frequency, hourly, daily, weekly, etc.
+| Target | Getter or event | Threshold | Frequency |
+|--------|-----------------|-----------|-----------|
+| [linked contract] | [`function()` or `Event`] | [value or change] | [hourly / daily / weekly] |
 
 ## Appendix: Contract Architecture
 
-Include an ASCII or text-based diagram showing the contract dependency graph. Group contracts by layer:
+<!-- Optional. -->
 
-1. **Vault / Token Layer** — the assessed token contract, strategies, proxy admins
-2. **Protocol Layer** — core protocol contracts (factories, kernels, markets, tranching)
-3. **Underlying Layer** — external protocols, yield sources, oracles
-4. **Governance** — multisigs, timelocks, access managers
-
-Show the data/fund flow between layers. Note key admin powers and trust boundaries. This diagram should be created during the pre-assessment architecture mapping phase (see `skill.md`).
-
-```
-[Replace with actual architecture diagram]
-```
+Use a short diagram here when it explains a material fund or control path that
+needs more context than the companion dependency graph provides.
 
 ---
 
 ## Risk Summary
 
-### Key Strengths
-
-- (3-5 bullet points summarizing the strongest aspects)
+<!-- Key Risks come first: the homepage card shows the start of this section. -->
 
 ### Key Risks
 
-- (3-5 bullet points summarizing the most significant concerns)
+- **Critical: [Short label].** [One line on the impact on depositors, e.g. "A
+  single EOA can upgrade the vault with no timelock, exposing all deposits."]
+- **[Short label].** [One line.] Up to 5 bullets, most severe first. Use the
+  **Critical:** prefix only for a risk that could lead to loss of funds or
+  protocol failure.
 
-### Critical Risks `[If Any]`
+### Key Strengths
 
-- (Issues that could lead to loss of funds or protocol failure)
+- **[Short label].** [One line on what it means for depositors.] Up to 5 bullets.
 
 ---
 
-## Risk Score Assessment
+<!--
+  Score with the rubric in reports/README.md#scoring-rubric. Do not copy its
+  tables, guidelines, modifiers or tier table into the report. Keep the
+  headings below: the website parses them. Keep this comment above the
+  heading: anything between the heading and the first ### renders on the site.
+-->
 
-**Scoring Guidelines:**
-- Be conservative: when uncertain between two scores, choose the higher (riskier) one
-- Use decimals (e.g., 2.5) when a subcategory falls between scores
-- Prioritize onchain evidence over documentation claims
+## Risk Score Assessment
 
 ### Critical Risk Gates
 
-If ANY gate is triggered, the protocol automatically receives a score of **5** (High Risk).
+All gates pass.
 
-- [ ] **Unverified contract source** - The assessed contract, or its implementation behind a proxy, is not source-verified on a public block explorer (bytecode cannot be independently reviewed)
-- [ ] **No audit** - Protocol has not been audited by reputable firms
-- [ ] **Unverifiable reserves** - Reserves cannot be verified onchain or through transparent attestation
-- [ ] **Total centralization** - Controlled by a single EOA with no multisig or governance
-
-**If ALL gates pass**, proceed to category scoring.
-
-> **A triggered gate is not the same as a realized loss.** A gate on an
-> otherwise-live protocol caps the score at 5.0 — set `Status: GATED` in the
-> header and keep the number so it stays comparable on the scale. Reserve
-> `N/A` / the "Not Rated" bucket for **terminal** states (`HACKED` / `DEAD`),
-> where an actual exploit or wind-down has occurred. Do not let a gate flatten
-> a distinguishable, still-live protocol into the same cell as a corpse — record
-> the ungated weighted score in the reasoning so the underlying risk stays
-> visible.
+<!--
+  Gate definitions: reports/README.md#critical-risk-gates. When every gate
+  passes outright, keep the single line above. Otherwise replace it with one
+  bullet per gate that fails or passes only pending an unverified fact (an MPC
+  quorum awaiting validation, reserves partly offchain with attestation only,
+  audits that miss the deployed version):
+  - **Total centralization:** Fail. [Holder] can [action] with no delay.
+  - **Unverifiable reserves:** Pass, pending [attestation]. [What would flip it.]
+  No checkboxes and no "conditional" or "borderline" verdicts. A failed gate
+  sets Status: GATED.
+-->
 
 ### Category Scores
 
 #### Category 1: Audits & Historical Track Record (Weight: 20%)
 
-**Subcategory A: Audits & Security Reviews**
-
-| Score | Audit coverage | Bug bounty |
-|-------|-----------------|------------|
-| **1** | 3+ audits by top firms | Active, max payout >$1M |
-| **2** | 2+ audits by reputable firms | Max payout >$200K |
-| **3** | 1 audit by reputable firm | Bounty program present |
-| **4** | 1 audit by lesser-known firm or dated | Minimal or no bounty |
-| **5** | No audit (CRITICAL GATE) | — |
-
-- Simple contract surface scores better than highly complex ones
-
-**Subcategory B: Historical Track Record**
-
-| Score | Time in production | Scale (TVL) |
-|-------|-------------------|-------------|
-| **1** | >2 years | Sustained >$100M |
-| **2** | 1–2 years | >$50M |
-| **3** | 6–12 months | >$10M |
-| **4** | 3–6 months | <$10M |
-| **5** | <3 months | No meaningful TVL |
-
-**Audits & Historical Score = (Audits + Historical) / 2**
-
-**Score: X/5** - [Justification]
+**Score: X/5** - Audits X, Historical X. [One or two sentences of justification.]
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 
-**Subcategory A: Governance**
-
-| Score | Contract Upgradeability | Timelock | Privileged Roles |
-|-------|------------------------|----------|-----------------|
-| **1** | Immutable or fully decentralized DAO | 48h+ timelock on critical operations | Multisig above 3/5 threshold, no EOA roles. Multi-party approval required |
-| **2** | Multisig 7/11+ with timelock | 24-48 hours | Limited roles, cannot seize funds |
-| **3** | Multisig 5/9 with timelock | 12-24 hours | Some powerful roles, constrained by timelock |
-| **4** | Multisig 3/5 or low threshold | <12 hours | Powerful admin roles with limited constraints |
-| **5** | EOA or <3 signers (CRITICAL GATE) | No timelock | Unlimited admin powers |
-
-- **Timelock** is measured on the path that can change the protocol - upgrades, role changes, and parameter authority - end-to-end from proposal to execution. A 48h delay clears the score-1 bar on its own; there is no extra credit above it.
-- Operational roles (moving funds between already-approved strategies, pausing, keeper calls such as rebase or harvest) are scored in **Subcategory B: Programmability** only when the bounded-role checks show their cumulative loss stays immaterial. Cumulative loss is immaterial only when code bounds it: a rate limit, cooldown, cumulative or per-period loss cap, or an oracle-based slippage reference the caller cannot set. Unbounded repeated calls are a material path. An EOA may hold a pause-only role without triggering the critical gate. Score this subcategory on the weakest path to a material loss (see Critical Permission Paths and Weakest Link): who can change the protocol itself, move deposited funds outside those constraints, set the constraints (slippage tolerance, swap or recipient allowlists, oracles, fees, strategy approvals), or cause material cumulative loss through repeated in-bounds calls. If an EOA or fewer than 3 signers hold such a path, apply the critical gate.
-
-**Subcategory B: Programmability**
-
-| Score | System Operations | PPS/Rate Definition |
-|-------|------------------|---------------------|
-| **1** | Fully programmatic | Calculated onchain algorithmically |
-| **2** | Mostly programmatic with minor admin input | onchain with some parameters |
-| **3** | Hybrid onchain/offchain operations | onchain but reliant on admin updates |
-| **4** | Significant manual intervention required | Offchain accounting with periodic reporting |
-| **5** | Fully custodial/centralized operations | Admin-controlled rate, no transparency |
-
-**Subcategory C: External Dependencies**
-
-| Score | Protocol Dependencies | Criticality |
-|-------|----------------------|-------------|
-| **1** | No external dependencies | N/A |
-| **2** | 1-2 blue-chip dependencies | Non-critical |
-| **3** | 2-3 established protocol dependencies | Some critical functions depend on them |
-| **4** | Many or newer protocol dependencies | Critical functionality depends on them |
-| **5** | Single point of failure dependency | Failure breaks entire protocol |
-
-**Centralization Score = (Governance + Programmability + Dependencies) / 3**
-
-**Score: X/5** - [Justification]
+**Score: X/5** - Governance X, Programmability X, Dependencies X. [Justification, naming the weakest path.]
 
 #### Category 3: Funds Management (Weight: 30%)
 
-**Subcategory A: Collateralization**
-
-| Score | Backing | Collateral Quality | Verifiability |
-|-------|---------|-------------------|---------------|
-| **1** | 100%+ onchain, over-collateralized | Blue-chip assets (ETH, WBTC, stablecoins) | Real-time onchain verification |
-| **2** | 100% onchain collateral | High-quality DeFi assets (LSTs, major LPs) | onchain with some complexity |
-| **3** | 100% collateral, some offchain | Mixed quality or newer protocols | Periodic custodian attestation |
-| **4** | Partially collateralized or custodial | Lower-quality or illiquid assets | Opaque or infrequent reporting |
-| **5** | Uncollateralized or unverifiable (CRITICAL GATE) | Unknown or very high-risk assets | No verification possible |
-
-**Subcategory B: Provability**
-
-| Score | Reserve Transparency | Reporting Mechanism | Third-Party Verification |
-|-------|---------------------|--------------------|-----------------------|
-| **1** | Fully onchain, anyone can verify | Programmatic, real-time | Multiple verification sources |
-| **2** | Mostly onchain, some offchain | onchain with periodic updates | Single reliable source |
-| **3** | Hybrid onchain/offchain | Manual reporting by admins | Known custodian attestation |
-| **4** | Primarily offchain | Infrequent reporting | Self-reported only |
-| **5** | Opaque, cannot verify | No reporting | No verification |
-
-**Funds Management Score = (Collateralization + Provability) / 2**
-
-**Score: X/5** - [Justification]
+**Score: X/5** - Collateralization X, Provability X. [Justification.]
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
-| Score | Exit Mechanism | Liquidity Depth | Large Holder Impact |
-|-------|---------------|----------------|---------------------|
-| **1** | Direct 1:1 redemption, instant | >$10M, <0.5% slippage | Full exit with <0.5% impact |
-| **2** | Direct redemption with minor delays | >$5M, <1% slippage | Exit with <1% impact over 1-3 days |
-| **3** | Market-based or short queues | >$1M, 1-3% slippage | 3-7 days for full exit |
-| **4** | Withdrawal queues or restrictions | <$1M, >3% slippage | >1 week or >10% impact |
-| **5** | No clear exit mechanism | No liquidity | Cannot exit without massive losses |
-
-- Maintained liquidity during major drawdowns: -0.5
-- Throttle mechanisms delaying large exits: +0.5
-- Same-value assets can accept higher exit times
-
-**Score: X/5** - [Justification]
+**Score: X/5** - [Justification.]
 
 #### Category 5: Operational Risk (Weight: 5%)
 
-| Score | Team Transparency | Documentation | Legal/Compliance |
-|-------|------------------|---------------|-----------------|
-| **1** | Fully doxxed or well-known, established reputation | Excellent, comprehensive | Clear legal structure |
-| **2** | Mostly public or known anons | Good, mostly complete | Established entity |
-| **3** | Mixed unknown and known anons | Adequate, some gaps | Uncertain structure |
-| **4** | Mostly unknown, limited info | Poor or outdated | No clear legal entity |
-| **5** | Fully unknown, no reputation | No documentation | No legal structure |
-
-**Score: X/5** - [Justification]
+**Score: X/5** - [Justification.]
 
 ### Final Score Calculation
 
@@ -417,46 +345,21 @@ If ANY gate is triggered, the protocol automatically receives a score of **5** (
 | Funds Management | X | 30% | X |
 | Liquidity Risk | X | 15% | X |
 | Operational Risk | X | 5% | X |
-| **Final Score** | | | **X/5.0** |
+| **Final Score** | | | **X.XX/5.0** |
 
-**Optional Modifiers:**
-- Protocol live >2 years with no incidents: **-0.5**
-- TVL maintained >$500M for >1 year: **-0.5**
-- Final score capped at 1.0 minimum and 5.0 maximum
+<!--
+  Modifiers go in the table as a signed row above Final Score, with the Score
+  and Weight cells empty, e.g. "| Live >2y, no incidents | | | -0.50 |". Omit
+  the row when no modifier applies. Never describe modifiers only in prose
+  below the table: tests/report-scores.test.mjs checks the header against the
+  table and does not count them. Delete this comment.
+-->
 
 ### Risk Tier
 
-| Final Score | Risk Tier | Recommendation |
-|------------|-----------|----------------|
-| **1.00–1.49** | **Minimal Risk** | Approved, high confidence |
-| **1.50–2.49** | **Low Risk** | Approved with standard monitoring |
-| **2.50–3.49** | **Medium Risk** | Approved with enhanced monitoring |
-| **3.50–4.49** | **Elevated Risk** | Limited approval, strict limits |
-| **4.50–5.00** | **High Risk** | Not recommended |
-| **N/A** | **Not Rated** | Terminal — do not use (exploited or wound down) |
-
-Record the Final Score to two decimals, rounded down (1.475 → 1.47); never
-round it to one decimal. Boundaries are lower-inclusive: a Final Score of
-exactly 2.50 is Medium Risk.
-The site shows scores rounded down (two decimals; one on the home page and reports list).
-
 **Final Risk Tier: [TIER]**
 
-<!--
-Not Rated: for terminal reports (Status: HACKED / DEAD), set Final Score to
-"N/A" and Final Risk Tier to "Not Rated". These are excluded from the numeric
-1–5 ranking and grouped separately on the site.
--->
-
-
-
 ---
-
-## Reassessment Triggers `[If Applicable]`
-
-- **Time-based**: Reassess in [X months]
-- **TVL-based**: Reassess if TVL changes by more than [X%]
-- **Incident-based**: Reassess after any exploit, governance change, or collateral modification
 
 ## Assessment History
 
@@ -472,8 +375,13 @@ Not Rated: for terminal reports (Status: HACKED / DEAD), set Final Score to
   Use exactly three columns: | Date | Score | Notes |. The Date cell is a
   hyperlink to the PR (e.g. `[July 13, 2026](https://github.com/.../pull/313)`).
   Do not add a separate PR column.
+
+  Keep Notes to at most three short sentences: the main changed facts, then
+  the category score changes (e.g. `Liquidity 2.5 → 3.0; Governance held`).
+  Put supporting detail, addresses, and evidence in the report body and the PR
+  description, not in this table.
 -->
 
 | Date | Score | Notes |
 | --- | --- | --- |
-| [Month Day, Year] | [X.X] | Initial assessment |
+| [Month Day, Year] | [X.XX] | Initial assessment |
