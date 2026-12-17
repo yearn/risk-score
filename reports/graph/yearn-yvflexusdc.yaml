@@ -1,0 +1,143 @@
+slug: yearn-yvflexusdc
+title: Yearn yvFlexUSDC — Contract Dependency Graph
+chain: ethereum
+
+categories:
+  - id: vault
+    label: Vault
+  - id: strategy
+    label: Strategy
+  - id: governance
+    label: Governance / Multisig
+  - id: dependency
+    label: External Dependency
+
+nodes:
+  - id: yvflexusdc
+    label: yvFlexUSDC (Flex USDC yVault)
+    address: "0x863687e4E9751b57F38b4B0ebA04744C72d0f7B8"
+    category: vault
+    note: >-
+      Yearn V3 vault (v3.0.4) holding $1,121,972 of USDC, fully deployed: 62.3% across three Flex Lender
+      strategies and 37.7% in yvUSDS-1. About 39.2% is withdrawable through a standard redemption; the
+      rest exits through the FlexExitRouter. 90.9% of shares are held by the Yearn Treasury.
+
+  # Strategies
+  - id: strat-yvusds
+    label: USDC to yvUSDS-1 Depositor (37.7%)
+    address: "0x3bf60b6Cd2a0d5543Fbb680a287E204B49B3544b"
+    category: strategy
+    note: >-
+      USDC → USDS via the Sky PSM, then yvUSDS-1. Replaced the Sky sUSDS strategy on November 24, 2026.
+      423,661 USDC withdrawable at the snapshot; Security is emergencyAdmin.
+  - id: strat-yvusd
+    label: Flex yvUSD/USDC Lender (38.9%)
+    address: "0x7501EAE6b5C2Cb0A6EDAC908E3A679B20eDd737b"
+    category: strategy
+    note: >-
+      FlexLenderStrategy, deposit-gated to this vault; holds 99.81% of its Lender. Withdrawable only up to
+      Lender idle cash ($2,978) unless the FlexExitRouter sets a proceeds receiver.
+  - id: strat-ysybold
+    label: Flex ysyBOLD/USDC Lender (17.1%)
+    address: "0xDd58AeFE74585DA2C7Ad3D3dF0F3aeEAb05b5176"
+    category: strategy
+    note: FlexLenderStrategy; holds 99.89% of its Lender, which has no idle cash.
+  - id: strat-yvcrvusd
+    label: Flex yvcrvUSD-2/USDC Lender (6.3%)
+    address: "0xC818A0Be1BB2cE820CfdefAD5f890667e885f39d"
+    category: strategy
+    note: FlexLenderStrategy; holds 99.85% of its Lender, which has $13,164 idle.
+
+  # Governance
+  - id: role-manager
+    label: Yearn RoleManager
+    address: "0xb3bd6B2E61753C311EFbCF0111f75D29706D9a41"
+    category: governance
+    note: role_manager of the vault since September 8, 2026.
+  - id: timelock
+    label: Yearn TimelockController (7 days)
+    address: "0x88ba032be87d5eF1FbE87336B7090767F367BF73"
+    category: governance
+    note: Holds ADD_STRATEGY, REVOKE_STRATEGY, FORCE_REVOKE, ACCOUNTANT and MAX_DEBT; getMinDelay() = 604800.
+  - id: daddy
+    label: Daddy / ySafe (6-of-9)
+    address: "0xFEB4acf3df3cDEA7399794D0869ef76A6EfAff52"
+    category: governance
+    note: All vault roles except ADD_STRATEGY and ACCOUNTANT; sole proposer on the 7-day timelock. One owner replaced one-for-one on November 16, 2026.
+  - id: brain
+    label: Brain (3-of-6)
+    address: "0x16388463d60FFE0661Cf7F1f31a7D658aC790ff7"
+    category: governance
+    note: >-
+      Revoke, queue, reporting, debt, deposit-limit, profit-unlock, debt-purchaser and emergency roles;
+      management on all four strategies, including forceFreeFunds on the Flex legs.
+  - id: security
+    label: Security (4-of-7)
+    address: "0xe5e2Baf96198c56380dDD5E992D7d1ADa0e989c0"
+    category: governance
+    note: Debt, max-debt and emergency roles.
+  - id: flex-daddy-safe
+    label: Flex governance Safe (3-of-5)
+    address: "0x687b82dA9753C9db280d4D9aBD7BCAC022Ef3B67"
+    category: governance
+    note: >-
+      Owns Flex's Daddy contract (independent control unconfirmed; Yearn SMS one of five owners since November 8, 2026), which is management and performance-fee recipient of every Flex Lender,
+      with no timelock. Cannot be overridden by any Yearn role. See the Flex graph.
+
+  # Dependencies
+  - id: lender-yvusd
+    label: Flex Lender — yvUSD/USDC
+    address: "0xD93Dade7Ac8b5d1687da5d074835cB4404Dee8bA"
+    category: dependency
+    note: Flex market backed by yvUSD collateral at 116.91% CR; scored in the Flex report (2.57). Expanded in the Flex graph.
+  - id: lender-ysybold
+    label: Flex Lender — ysyBOLD/USDC
+    address: "0xf4996Ca4190A1a3e7CF19AbE2F6eb712abd4a03C"
+    category: dependency
+    note: Flex market backed by ysyBOLD (Liquity V2 BOLD) collateral at 118.11% CR.
+  - id: lender-yvcrvusd
+    label: Flex Lender — yvcrvUSD-2/USDC
+    address: "0xc1f281A3643F219636F97F6E687A33704950eC84"
+    category: dependency
+    note: Flex market backed by yvcrvUSD-2 (Curve crvUSD) collateral at 116.58% CR.
+  - id: exit-router
+    label: FlexExitRouter
+    address: "0xe8a511403B0C83e7b85513e00Ed39996B48c2aeD"
+    category: dependency
+    note: >-
+      Redeems vault shares with the exiting holder set as proceeds receiver on the Flex strategies: idle
+      cash atomically, the rest from Flex redemption auctions. The async portion is booked as a loss on that
+      withdrawal only.
+  - id: yvusds
+    label: yvUSDS-1
+    address: "0x182863131F9a4630fF9E27830d945B1413e347E8"
+    category: dependency
+    note: Yearn USDS vault (24.93M USDS) deploying into Sky; report score 1.32.
+
+edges:
+  - { from: role-manager, to: yvflexusdc, kind: controls, label: "role_manager" }
+  - { from: daddy, to: timelock, kind: proposes-on, label: "sole proposer" }
+  - { from: timelock, to: yvflexusdc, kind: holds-role, label: "ADD_STRATEGY, REVOKE, FORCE_REVOKE, ACCOUNTANT, MAX_DEBT (7 days)" }
+  - { from: daddy, to: yvflexusdc, kind: holds-role, label: "all roles except ADD_STRATEGY / ACCOUNTANT" }
+  - { from: brain, to: yvflexusdc, kind: holds-role, label: "revoke, queue, debt, deposit limit, emergency" }
+  - { from: security, to: yvflexusdc, kind: holds-role, label: "debt, max debt, emergency" }
+  - { from: brain, to: strat-yvusd, kind: holds-role, label: "management" }
+  - { from: brain, to: strat-ysybold, kind: holds-role, label: "management" }
+  - { from: brain, to: strat-yvcrvusd, kind: holds-role, label: "management" }
+  - { from: brain, to: strat-yvusds, kind: holds-role, label: "management" }
+  - { from: security, to: strat-yvusds, kind: holds-role, label: "emergencyAdmin" }
+  - { from: flex-daddy-safe, to: lender-yvusd, kind: holds-role, label: "via Daddy: management + performanceFeeRecipient" }
+  - { from: flex-daddy-safe, to: lender-ysybold, kind: holds-role, label: "via Daddy: management + performanceFeeRecipient" }
+  - { from: flex-daddy-safe, to: lender-yvcrvusd, kind: holds-role, label: "via Daddy: management + performanceFeeRecipient" }
+
+  - { from: yvflexusdc, to: strat-yvusd, kind: allocates-to, label: "38.9%" }
+  - { from: yvflexusdc, to: strat-yvusds, kind: allocates-to, label: "37.7%" }
+  - { from: yvflexusdc, to: strat-ysybold, kind: allocates-to, label: "17.1%" }
+  - { from: yvflexusdc, to: strat-yvcrvusd, kind: allocates-to, label: "6.3%" }
+  - { from: strat-yvusd, to: lender-yvusd, kind: deposits-into, label: "USDC → ysUSDC" }
+  - { from: strat-ysybold, to: lender-ysybold, kind: deposits-into, label: "USDC → ysUSDC" }
+  - { from: strat-yvcrvusd, to: lender-yvcrvusd, kind: deposits-into, label: "USDC → ysUSDC" }
+  - { from: strat-yvusds, to: yvusds, kind: deposits-into, label: "USDC → USDS → yvUSDS-1" }
+  - { from: exit-router, to: strat-yvusd, kind: routes-through, label: "setProceedsReceiver — async exit" }
+  - { from: exit-router, to: strat-ysybold, kind: routes-through, label: "setProceedsReceiver — async exit" }
+  - { from: exit-router, to: strat-yvcrvusd, kind: routes-through, label: "setProceedsReceiver — async exit" }

@@ -283,6 +283,45 @@ const jsonLd = reviewSchema ? [articleSchema, reviewSchema] : [articleSchema];
   </div>
 </BaseLayout>
 
+<script is:inline>
+  // Section links (#critical-permission-paths-and-weakest-link) point into
+  // collapsed panels. Open every <details> around the target before jumping.
+  (function () {
+    function reveal(hash, smooth) {
+      if (!hash) return false;
+      var target = document.getElementById(decodeURIComponent(hash));
+      if (!target || target.tagName === 'DETAILS') return false;
+      var closed = false;
+      for (var el = target.parentElement; el; el = el.parentElement) {
+        if (el.tagName === 'DETAILS' && !el.open) { el.open = true; closed = true; }
+      }
+      if (!closed && smooth === undefined) return false;
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: smooth && !reduce ? 'smooth' : 'auto', block: 'start' });
+      return true;
+    }
+
+    function init() {
+      document.addEventListener('click', function (e) {
+        var link = e.target.closest && e.target.closest('a[href^="#"]');
+        if (!link || link.hasAttribute('data-opens-details')) return;
+        var hash = link.getAttribute('href').slice(1);
+        if (!reveal(hash, true)) return;
+        e.preventDefault();
+        history.pushState(null, '', '#' + hash);
+      });
+      window.addEventListener('hashchange', function () { reveal(location.hash.slice(1)); });
+      reveal(location.hash.slice(1));
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+</script>
+
 <style>
   .assessment-badge {
     display: inline-flex;
