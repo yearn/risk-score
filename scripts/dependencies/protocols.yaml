@@ -1110,3 +1110,53 @@ protocols:
     - Flare FAssets
     - Flare Data Connector
     - LayerZero
+  venice_vvv:
+    name: Venice (VVV)
+    chain: base
+    type: utility_token
+    address: '0xacfE6019Ed1A7Dc6f7B508C02d1b04ec88cC21bf'
+    report: reports/report/venice-vvv.md
+    collateral: []
+    infrastructure:
+    - Chainlink
+    - Morpho
+    - Aerodrome
+  yearn_ysybold:
+    name: Yearn (ysyBOLD)
+    chain: ethereum
+    type: yield_vault
+    address: '0x23346B04a7f55b8760E5860AA5A77383D63491cD'
+    report: reports/report/yearn-ysybold.md
+    collateral:
+    - asset: BOLD
+      address: '0x6440f144b7e50D6a8439336510312d2F54beB01D'
+    yield_sources:
+    - protocol: liquity_v2
+      assets:
+      - BOLD
+      label: Liquity V2 Stability Pools (WETH / wstETH / rETH)
+    infrastructure:
+    - Chainlink
+    - CoW Protocol
+  tangent_susg:
+    name: Tangent (sUSG)
+    chain: ethereum
+    type: yield_vault
+    address: '0xf17d6f98a5c6eaa99d149079984119e0a4ef6900'
+    report: reports/report/tangent-susg.md
+    collateral:
+    - asset: USG
+      address: '0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1'
+    yield_sources:
+    - protocol: tangent
+      assets:
+      - USG
+      label: Discretionary weekly USG top-ups from Tangent revenue Safe (USG CDP markets on Curve/Convex/Stake DAO LP collateral)
+    infrastructure:
+    - Yearn V3
+    - Curve
+    - Convex
+    - Stake DAO
+    - Chainlink
+    - Redstone
+    - LayerZero
