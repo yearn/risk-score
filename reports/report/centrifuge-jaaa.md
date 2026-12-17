@@ -139,7 +139,8 @@ The Centrifuge, Anemoy and Janus Henderson teams are public, and the protocol is
 | [Spoke](https://etherscan.io/address/0xFD45a51C54D9A5C96019a61664AD69480c52ee97) | `TransferSharesFrom`, `Issue`, `Withdraw` for pool 281474976710663 | Any call by an EOA | Hourly |
 | [Hub registry](https://etherscan.io/address/0xC81236A945503DdA6eCC4E544A5060a554e58745) | `AuthorizationScheduled`, `UpdateManager`, `SetPolicy` | Any event; leaves at least 6h to react | Hourly |
 | [Pool policy](https://etherscan.io/address/0x95536Fb5D83E01A5B9F48E2FCEC91f5AF3Ae6795) | `lastPriceUpdate(281474976710663, 0x00010000000000070000000000000001)` | 0 means price limits are inactive | Daily |
-| [JAAA vault](https://etherscan.io/address/0x4880799ee5200fc58da299e965df644fbf46780b) | `convertToAssets(1e6)`, `priceLastUpdated()` | Move over 0.25% in a day, or price older than 120h | Daily |
+| [JAAA vault](https://etherscan.io/address/0x4880799ee5200fc58da299e965df644fbf46780b) | `convertToAssets(1e6)` | Move over 0.25% in a day | Daily |
+| [Spoke registry](https://etherscan.io/address/0x6a5FDE6D790993a3E5d07d7D05F1345354470F48) | `pricePoolPerShareComputedAt(281474976710663, 0x00010000000000070000000000000001)` | Older than 120h | Daily |
 | [JAAA](https://etherscan.io/address/0x5a0F93D040De44e78F251b03c43be9CF317Dcf64) | `totalSupply()` against [reported assets](https://app.rwa.xyz/assets/JAAA) | Supply change with no matching request or bridge transfer | Daily |
 | [MultiAdapter](https://etherscan.io/address/0x108a78487c9A2D5fd4435B64392D806392Bc0B92) | `SetAdapters`; `quorum` and `threshold` | Any change, or either below 2 | Daily |
 | [Root](https://etherscan.io/address/0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f) | `paused()`, `ScheduleRely`, `Rely` | Any change | Hourly |
