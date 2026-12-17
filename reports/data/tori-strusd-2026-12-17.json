@@ -1,0 +1,415 @@
+{
+  "snapshot": {
+    "chain_id": 1,
+    "number": 26653222,
+    "hash": "0x41542d9171cece65bd389f4d311f30f4014bd056a199ca69bc3b954b096a65de",
+    "timestamp": "2026-12-17T23:02:35Z"
+  },
+  "verification_date": "2026-12-18",
+  "method": {
+    "ethereum": "cast call/storage/code against the configured RPC at the snapshot block; endpoint omitted. Event logs through Etherscan v2 getLogs from block 26340123 (after the November 4 snapshot) to the snapshot block.",
+    "monad": "Etherscan v2 (chainid 143) eth_call at latest, block about 131710332; not pinned (the proxy ignores block tags on this chain)",
+    "arbitrum": "configured RPC, latest block",
+    "not_read": "Pharos, Solana and Canton: no configured RPC or Etherscan support",
+    "fluid": "FluidDexT1.swapIn estimate mode: eth_call from 0x000000000000000000000000000000000000dEaD reverts with FluidDexSwapResult(amountOut)"
+  },
+  "core": {
+    "trUSD_totalSupply_raw": "60838400745396584734836516",
+    "strUSD_totalSupply_raw": "47965694853064860333849728",
+    "strUSD_totalAssets_raw": "50300240499336348832200153",
+    "strUSD_convertToAssets_1e18": "1048671152443907902",
+    "strUSD_cooldownDuration": 604800,
+    "strUSD_remainingDailyLoss_raw": "2515012024966817441610007",
+    "strUSD_nextLossAllowedAt": 0,
+    "silo_trUSD_raw": "6336135641591383883061739",
+    "implementations": {
+      "strUSD": "0x6561272e3ebc9f2e07cdb12b7c474db9132b977a",
+      "trUSD": "0xb1d133fe29255eb4ac9b05d647d49cd7f05ff631",
+      "minting_eip1967_slot": "0x0"
+    },
+    "trUSD_minter": "0xe16b821B9F6B0a6f06a2C4a61D5d1f71cFa53F1E",
+    "distributor": {
+      "owner": "0x0C6Bbfd2d5666d44bf28580eDEec0263692C8316",
+      "operator": "0xA2ADCD948DCFB8AF6dB60c43C1c1B841e6d7F006",
+      "operator_code_bytes": 0
+    },
+    "minting": {
+      "paused": false,
+      "globalMaxMintPerBlock": "5000000000000000000000000",
+      "globalMaxRedeemPerBlock": "500000000000000000000000",
+      "stablesDeltaLimit": 0,
+      "custodians": [
+        "0x63392EaB47926f6Ee3E6ACA285B367A952001CC7"
+      ],
+      "usdc_balance_raw": "3070194218",
+      "usdt_balance_raw": "0"
+    },
+    "custodian": {
+      "usdc_raw": "130",
+      "usdt_raw": "177734703486",
+      "code_bytes": 0
+    },
+    "safe": {
+      "threshold": 3,
+      "owner_count": 5,
+      "modules": [],
+      "guard_slot": "0x0",
+      "module_guard_slot": "0x0"
+    }
+  },
+  "timelock_replacement": {
+    "old": "0xA952453E39F77108Ee37C1b92de593F1C59A6ef4",
+    "new": "0xcd3c66e73abF927EAAF1238aEB5F251b4f2f667b",
+    "new_contract": "ToriTimelock (verified); same source as the old one plus a renounceRole override that always reverts",
+    "deployed_and_scheduled": {
+      "block": 26438409,
+      "tx": "0x8d81ae006beecdcb2ee1188c01345bf50ef1ce5085d7128149bc63d10b629ebc"
+    },
+    "executed": {
+      "block": 26449006,
+      "tx": "0xcef9c03a16ca790187027409c95f5771cd9060720935c7c9c57a05da12633543",
+      "call": "setTimelockAdmin(new) on seven targets"
+    },
+    "targets": [
+      "trUSD",
+      "strUSD",
+      "Minting",
+      "0x10b2487173d9f7087c8bdce9e70fd135212a8d7d",
+      "0x6569c554cbf71dfcc32aec48b0edd2582f5c4a96",
+      "0xec5d99a53e6ef41bbe4c8630d847bf23dc067401",
+      "0x8925cebaf59691a5a5705ea4c9101f358b4f6bf9"
+    ],
+    "other_targets_note": "The four other targets are PendleYTLock proxies, outside this report's scope",
+    "new_getMinDelay": 86400,
+    "new_roles": {
+      "PROPOSER": [
+        "0x0C6Bbfd2d5666d44bf28580eDEec0263692C8316"
+      ],
+      "EXECUTOR": [
+        "0x039e71e865a34bcaaebfc641291bec6517ea0ce7"
+      ],
+      "CANCELLER": [
+        "0x60226cbb34445143e5f923abe2d42e5df852d065"
+      ],
+      "DEFAULT_ADMIN": []
+    },
+    "TIMELOCK_ADMIN_ROLE_holders": {
+      "strUSD": "new only",
+      "trUSD": "new only",
+      "Minting": "new only"
+    },
+    "grant_path": "grantRole and revokeRole revert for TIMELOCK_ADMIN_ROLE (UseSetTimelockAdmin); initializeTimelockAdmin is one-time; only the current holder can call setTimelockAdmin",
+    "pending_operations_on_new_timelock": 0
+  },
+  "events_since_2026-11-04": {
+    "strUSD_trUSD": "RoleGranted/RoleRevoked only for the timelock replacement; no Upgraded, no OwnershipTransferred",
+    "strUSD_all_time": {
+      "LossReported": 0,
+      "LockedAmountRedistributed": 0,
+      "CooldownSeized": 0
+    },
+    "minting": {
+      "Minted": 66,
+      "Redeemed": 97,
+      "UserWhitelisted": 7,
+      "UserRemovedFromWhitelist": 1,
+      "minted_trusd": 7140386,
+      "redeemed_trusd": 19101618,
+      "redeemed_collateral_usd": 19085171,
+      "average_payout_per_trusd": 0.999139
+    },
+    "distributor": {
+      "RewardsDistributed": 130
+    },
+    "safe_transactions": [
+      {
+        "block": 26386296,
+        "tx": "0xc4021785b3e53f23c73a8fb83b6d53ff50a7273fa16cd97701e0935059c9c68f",
+        "action": "Both CCIP pools: setAllowedFinalityConfig and setRateLimitConfig (adds fast-finality outbound limits of 250k on Monad, Pharos and Arbitrum)"
+      },
+      {
+        "block": 26399099,
+        "tx": "0x42266885449dd8e030442d1283df996f00b5ac50c6b5e85d745ecc937ee584d0",
+        "action": "Deploys two PendleYTLock proxies"
+      },
+      {
+        "block": 26438409,
+        "tx": "0x8d81ae006beecdcb2ee1188c01345bf50ef1ce5085d7128149bc63d10b629ebc",
+        "action": "Deploys the new ToriTimelock and schedules the handover"
+      },
+      {
+        "block": 26636517,
+        "tx": "0xda2a3b53b9fae56feecd1fd18ea1c367325d4b24f97443de9fd72d85c2abce03",
+        "action": "Both CCIP pools: Canton lane limit set to 100,000 tokens, refill 5.787 tokens/s"
+      }
+    ]
+  },
+  "operator_activity": {
+    "address": "0xA2ADCD948DCFB8AF6dB60c43C1c1B841e6d7F006",
+    "through_block": 26653222,
+    "outgoing_transactions": 505,
+    "failed": 0,
+    "by_function": {
+      "Distributor.transferInRewards(uint256)": 505,
+      "Distributor.reportLoss": 0
+    },
+    "median_gap_seconds": 28920,
+    "last_tx_utc": "2026-12-17T15:38:23Z"
+  },
+  "accountable": {
+    "source": "https://tori.accountable.capital:8443/dashboard",
+    "request_headers": {
+      "Accept": "application/json"
+    },
+    "response_sha256": "a47217c7739562b06f0e94f2377b033e4d71cd2e810698366c5791b9026c8028",
+    "ts": 1797548460638,
+    "ts_utc": "2026-12-17T23:01:00.638Z",
+    "total_reserves_usd": 60889693.65,
+    "total_supply": 60838400.75,
+    "collateralization": 1.000844,
+    "net_usd": 51292.91,
+    "custody_pct": {
+      "REGULATED CUSTODIAN BANKS": 80.2961618283348,
+      "REGULATED INVESTMENT BANKS": 9.668815068611822,
+      "ON-CHAIN CUSTODY": 10.03502310305337
+    },
+    "data_sources_pct": {
+      "Asset Manager": 89.66,
+      "DeFi Protocols": 9.45,
+      "Blockchain Wallets": 0.57,
+      "Liquidity Venues": 0.16,
+      "Payment Service provider": 0.16
+    },
+    "nested_split_usd": {
+      "Money Market Instruments": 48715041.08,
+      "Delta-Neutral Equity Arbitrage": 0,
+      "FX Collateral": 5878055.7,
+      "Bank Cash": 100176.54,
+      "Monad AUSD - Morpho (Tori token collateral)": 5297700.54,
+      "Monad AUSD": 100475.46,
+      "Ethereum USDT": 177526.4,
+      "Ethereum AUSD": 161921.23,
+      "Ethereum USDC - Morpho (other collateral: cbBTC)": 158493.68,
+      "Ethereum USDC - Morpho (Tori token collateral)": 95278.93,
+      "Ethereum USDC": 8741.26,
+      "Ethereum ETH": 469.42,
+      "Pharos USDC - Morpho (collateral unavailable)": 100077.51,
+      "Protocol Owned Liquidity": 95732.26
+    },
+    "underlying_exposure_as_of": "2026-12-16",
+    "money_markets_underlying_usd": {
+      "Overnight reverse repo (Treasury-collateralised)": 41806915.88,
+      "Term bank deposits": 6880403.01
+    },
+    "derived": {
+      "tori_collateral_morpho_usd": 5392979.47,
+      "share_of_reserves_pct": 8.857,
+      "zero_recovery_stress_coverage_pct": 91.22,
+      "interpretation": "Stress case excludes the reported Tori-collateral Morpho claims; it is not a measured shortfall."
+    },
+    "policy_attestation": "Unchanged from the November 8 capture (as of 2026-10-26); see tori-strusd-2026-11-08.json",
+    "attestation_report_dates": [
+      "2026-12-14",
+      "2026-12-04",
+      "2026-12-01",
+      "2026-11-20",
+      "2026-11-13",
+      "2026-11-06",
+      "2026-10-30",
+      "2026-10-23",
+      "2026-10-16"
+    ]
+  },
+  "ht_digital": {
+    "url": "https://stablecoin.accountable.capital/file/HTDS_Tori_BVI_PoR_Letter_2026-12-14.pdf?v=20261215",
+    "sha256": "1b636fe0ff978382082f83b550bbc907724b20cf066f071999ab3f1730fdcbc5",
+    "letter_date": "2026-12-14",
+    "onchain_read_time": "2026-12-14T08:45:00Z",
+    "onchain_block": 26627405,
+    "offchain_balance_date": "2026-12-11",
+    "reported_collateral_usd": 63275000,
+    "reported_trusd_supply": 63089000,
+    "reported_coverage_pct": 100.3
+  },
+  "defi_operator": {
+    "address": "0xD07d31698E9689Af5954698b08e0c963ad9c00eb",
+    "code_bytes": 0,
+    "ethereum_strusd_usdc_market_supply_usdc": 55093,
+    "monad_strusd_ausd_market": {
+      "morpho": "0xD5D960E8C380B724a48AC59E2DfF1b2CB4a1eAee",
+      "market": "0x58532a6ef16789d5e93f6728e1f53db9ee9a1e4163059c9515684d10b49af464",
+      "total_supply_ausd": 10721248.06,
+      "total_borrow_ausd": 9459248.14,
+      "operator_direct_supply_ausd": 3001730.45,
+      "strusd_held_by_morpho": 12335805.61
+    },
+    "sharpbyte_vault": {
+      "address": "0x790e4f829fe865d432c4ea83b8b15f8871415b6c",
+      "total_assets_ausd": 4156727.69,
+      "operator_share_pct": 55.44,
+      "operator_value_ausd": 2304453.31
+    },
+    "monad_attributed_ausd": 5306183.76,
+    "feed_monad_usd": 5297700.54
+  },
+  "liquidity": {
+    "curve_strusd_trusd": {
+      "pool": "0x25a637c80ad90177d0b3ff28aa2d3f74f7165ccb",
+      "strusd_balance": 109650.03,
+      "trusd_balance": 63651.55,
+      "get_dy_strusd_to_trusd": [
+        {
+          "strusd_in": 5000,
+          "trusd_out": 5222.41,
+          "vs_rate_pct": -0.4
+        },
+        {
+          "strusd_in": 10000,
+          "trusd_out": 10438.73,
+          "vs_rate_pct": -0.46
+        },
+        {
+          "strusd_in": 25000,
+          "trusd_out": 26029.82,
+          "vs_rate_pct": -0.71
+        },
+        {
+          "strusd_in": 50000,
+          "trusd_out": 51203.3,
+          "vs_rate_pct": -2.35
+        },
+        {
+          "strusd_in": 100000,
+          "trusd_out": 63255.94,
+          "vs_rate_pct": -39.68
+        },
+        {
+          "strusd_in": 1000000,
+          "trusd_out": 63624.21,
+          "vs_rate_pct": -93.93
+        }
+      ]
+    },
+    "curve_frxusd_trusd": {
+      "pool": "0xd1d954bc94c843815ec7b8119f2de00af27fa6ff",
+      "frxusd_balance": 2229.54,
+      "trusd_balance": 5470.14
+    },
+    "fluid_trusd_usdc": {
+      "pool": "0x97f32e5091d0e6aee24beb398e6592ae111dee9c",
+      "quotes": [
+        {
+          "trusd_in": 100000,
+          "usdc_out": 99877.35
+        },
+        {
+          "trusd_in": 200000,
+          "usdc_out": 199738.73
+        }
+      ],
+      "reverts_from_trusd": 300000
+    },
+    "lp_concentration": {
+      "holder": "0xa8a697f7fec0e99c1e6d82add6c80aafb07da60e",
+      "curve_strusd_trusd_lp_share_pct": 99.99,
+      "curve_detail": "134,532.92 of 134,556.92 gauge tokens plus 40,000 LP held directly, of 174,557.49 LP supply",
+      "fluid_wrapper_share_pct": 99.62,
+      "holder_strusd": 177327.25
+    },
+    "dexscreener": "Lists the Curve strUSD/trUSD pool as the only strUSD pair (liquidity about $178k) on 2026-12-18"
+  },
+  "morpho_ethereum": {
+    "market": "0x975c6e8b71073a82216ae464bc44f67d71988450d2542d635d88bc78fca344b1",
+    "total_supply_usdc": 7975371.69,
+    "total_borrow_usdc": 7223870.22,
+    "utilization": 0.9058,
+    "lltv": 0.86,
+    "oracle_price": "1048848814688082878441122",
+    "redstone_strUSD_FUNDAMENTAL": {
+      "answer": 104864581,
+      "updatedAt": 1797540743
+    },
+    "chainlink_usdc_usd": {
+      "answer": 99980645,
+      "updatedAt": 1797520187,
+      "feedCategory": "low",
+      "deviation_pct": 0.25,
+      "heartbeat_seconds": 82800,
+      "source": "https://reference-data-directory.vercel.app/feeds-mainnet.json"
+    }
+  },
+  "ccip": {
+    "lockbox": {
+      "strUSD_raw": "25278123773996721150276537",
+      "trUSD_raw": "501961754425450569196017",
+      "owner": "0x0C6Bbfd2d5666d44bf28580eDEec0263692C8316",
+      "authorized_callers": "matching pool only"
+    },
+    "pool_owner": "0x0C6Bbfd2d5666d44bf28580eDEec0263692C8316",
+    "rate_limit_admin": "0x5A54bbAe78a3F043a1A41D6f9EB39FB2a1f766c7",
+    "lane_limits_default_finality": {
+      "monad": "1.5M, 69.44/s",
+      "pharos": "1.5M, 69.44/s",
+      "arbitrum": "1.5M, 69.44/s",
+      "solana": "1.5M, 69.44/s",
+      "canton": "100k, 5.787/s"
+    },
+    "remote_supply": {
+      "monad": {
+        "strUSD": 17620428.69,
+        "trUSD": 291502.46,
+        "token_and_pool_owner": "0x0C6Bbfd2d5666d44bf28580eDEec0263692C8316",
+        "safe_threshold": 3
+      },
+      "arbitrum": {
+        "strUSD": 10.39,
+        "trUSD": 81.15,
+        "token_owner": "0x0C6Bbfd2d5666d44bf28580eDEec0263692C8316",
+        "safe_threshold": 3
+      }
+    },
+    "remainder_for_pharos_solana_canton": {
+      "strUSD": 7657684.7,
+      "trUSD": 210378.14,
+      "note": "Unread; Monad supply is not time-matched to the Ethereum block"
+    },
+    "ccip_admin_wallet": {
+      "address": "0x07aDFa5E8C7E8E80d1449DAC46C3d6e739850E64",
+      "source": "Accountable policy_attestation name: CCIP Admin (2/4)",
+      "transactions": {
+        "ethereum": 0,
+        "monad": 0,
+        "arbitrum": 0
+      },
+      "note": "TODO: role not located on the chains read"
+    }
+  },
+  "audit_scope": {
+    "nethermind": {
+      "final_commit": "4ac4e51",
+      "StakedTrUSD_total_lines": 516,
+      "mentions_daily_loss_cap": false,
+      "bridge_in_scope": "LayerZero OFT/adapter contracts"
+    },
+    "sherlock": {
+      "final_commit": "eb5074003fa2e344ad8e34f464c7080c4c715ed5",
+      "mentions_daily_loss_cap": false,
+      "bridge_in_scope": "LayerZero OFT libraries"
+    },
+    "deployed": {
+      "StakedTrUSD_lines": 594,
+      "matches_public_repo_head": true,
+      "public_repo": "https://github.com/Tori-Finance/tori-contracts",
+      "public_repo_history": "single commit 54fe3c4 (2026-10-13)"
+    }
+  },
+  "defillama": {
+    "slug": "tori-finance",
+    "tvl_usd": {
+      "2026-11-18": 77427546,
+      "2026-12-12": 71433379,
+      "2026-12-13": 63070208,
+      "2026-12-17": 60730600
+    }
+  }
+}

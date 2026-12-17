@@ -972,6 +972,26 @@ def tangent_susg_data() -> dict:
     }
 
 
+def tori_strusd_data() -> dict:
+    """Tori Finance (strUSD) dependency data from risk assessment report (Dec 2026).
+
+    strUSD is the ERC-4626 vault for staked trUSD. trUSD is backed mostly by
+    offchain money-market instruments held with custodians and is bridged
+    through Chainlink CCIP lock/release pools on Ethereum.
+    """
+    return {
+        "name": "Tori Finance (strUSD)",
+        "chain": "ethereum",
+        "type": "stablecoin",
+        "address": "0x280839980a7eD0D7717F64125fE241012E5F5815",
+        "report": "reports/report/tori-strusd.md",
+        "collateral": [
+            {"asset": "trUSD", "address": "0xd0580192E98eA6CEB9c7b6191Ed2E27560911697"},
+        ],
+        "infrastructure": ["Chainlink CCIP", "Accountable", "Curve"],
+    }
+
+
 def saturn_data() -> dict:
     """Saturn (USDat) dependency data from risk assessment report (May 2026)."""
     return {
@@ -1114,6 +1134,7 @@ def main():
     data["protocols"]["venice_vvv"] = venice_vvv_data()
     data["protocols"]["yearn_ysybold"] = yearn_ysybold_data()
     data["protocols"]["tangent_susg"] = tangent_susg_data()
+    data["protocols"]["tori_strusd"] = tori_strusd_data()
 
     # Write YAML
     with open(OUTPUT_PATH, "w") as f:
