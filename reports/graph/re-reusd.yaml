@@ -58,6 +58,11 @@ nodes:
     address: "0xa31DeeBB3680A3007120e74bcBdf4dF36F042a40"
     category: infra
     note: 6 bps fee (cap 10%); 20%/day, 10%/wallet caps; sUSDe payout; burns reUSD
+  - id: payout-token-registry
+    label: PayoutTokenRegistry
+    address: "0xf788624278Dc0D5b4e494F834932e6938AA2Bdc3"
+    category: infra
+    note: Tracks eligible reserve/payout tokens and activePayoutToken (currently sUSDe)
   - id: instant-redeem-interaction
     label: Instant Redemption Interaction
     address: "0x8aEb9453EF22Cb38abC7a3Af9c208F65C1BfE31e"
@@ -100,10 +105,10 @@ nodes:
     category: governance
     note: DEFAULT_ADMIN on reUSD/ICL/SPC/NAVConsumer/KYC/registry; UPGRADER on reUSD + ICL; CUSTODIAN_MANAGER on ICL; CCIP pool owner
   - id: redemptions-admin
-    label: Redemptions Admin EOA (MPC 3/5)
+    label: Redemptions Admin (EOA; unattributed MPC)
     address: "0xEE16bE0374f2eFb34218affC1a8EbEe9310c47f8"
     category: governance
-    note: InstantRedemption fee (≤10%), limits, payout token; no delay
+    note: Fireblocks 3-of-5 per Re docs, not in 2025 AUP so treated as EOA; zero-delay InstantRedemption fee (≤10%), feeVault, limits, and PayoutTokenRegistry switch
 
   # === Custody wallets (Fireblocks MPC per Re docs and the 2025 AUP; EOAs onchain) ===
   - id: icl-custodial
@@ -211,6 +216,10 @@ edges:
     kind: controls
     label: authority()
   - from: access-manager
+    to: payout-token-registry
+    kind: controls
+    label: authority()
+  - from: access-manager
     to: redeem-vault
     kind: controls
     label: authority()
@@ -229,7 +238,11 @@ edges:
   - from: redemptions-admin
     to: instant-redeem
     kind: holds-role
-    label: fee / limits / payout token (AccessManager role, 0 delay)
+    label: fee (≤10%) / feeVault / limits (AccessManager role, 0 delay)
+  - from: redemptions-admin
+    to: payout-token-registry
+    kind: holds-role
+    label: setTokenConfig / emergencySwitch (AccessManager role, 0 delay)
 
   # === Mint authority on reUSD ===
   - from: icl
@@ -339,6 +352,10 @@ edges:
     to: instant-redeem
     kind: routes-through
     label: vault.withdraw (only atomic payout source)
+  - from: instant-redeem
+    to: payout-token-registry
+    kind: routes-through
+    label: activePayoutToken
   - from: instant-redeem-interaction
     to: kyc-registry
     kind: routes-through

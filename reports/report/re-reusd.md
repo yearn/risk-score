@@ -78,14 +78,15 @@ On the remote chains checked (Arbitrum, Base, Avalanche, Plasma, Berachain, Mona
 
 **Weakest credible path to material loss:** three signers can move all onchain reserves anywhere, with no delay. Three of five key holders of the [ICL Custodial Wallet](https://etherscan.io/address/0x295F67Fdb21255A3Db82964445628a706FBe689E) can send its $1.0M to any address, and the [Governance Safe (3/5)](https://etherscan.io/address/0x8EEc10616802Ef639ca55C98Ac856553FadeFbAd) can do the same with any RedemptionVault balance. Neither path has an onchain allowlist or cap. Little is exposed today only because reserves were paid out: on December 7 these wallets and the vault held $149M. Capital released for redemptions would return through them.
 
-The [Redemption Reserves Custodian](https://etherscan.io/address/0x9eA38e09F41A9DE53972a68268BA0Dcc6d2fAdf8) would be weaker still, because Re documents no signing threshold for it. It counts as an EOA, and it is empty.
+The [Redemption Reserves Custodian](https://etherscan.io/address/0x9eA38e09F41A9DE53972a68268BA0Dcc6d2fAdf8) and [Redemptions Admin](https://etherscan.io/address/0xEE16bE0374f2eFb34218affC1a8EbEe9310c47f8) would be weaker still: both count as EOAs under the MPC rule (the Custodian has no documented threshold; Redemptions Admin is documented as 3/5 Fireblocks MPC on [Re's contracts page](https://docs.re.xyz/products/smart-contracts) but is not among the 15 addresses in the [2025 AUP report](https://storage.googleapis.com/foundation-files/AUP-Report-2025.pdf) and has no third-party attribution to Fireblocks). Neither exposes material funds today because the Custodian and [RedemptionVault](https://etherscan.io/address/0x5C454f5526e41fBE917b63475CD8CA7E4631B147) are empty, but once the vault is refilled, Redemptions Admin can raise instant-redemption fees to 10%, redirect `feeVault` to any address, tighten limits, or switch the payout token with no delay.
 
 Contract control is stronger. A [48h Timelock](https://etherscan.io/address/0x69dDEa332723cF5407151aAF68B9b076557FCA93), proposed to by the Governance Safe, controls upgrades, minters, custodians and bridge lanes. Protocol redemption can be paused, or blocked by KYC removal. The [token](https://etherscan.io/address/0xb5276c436f65913cd5332de745d04fedeb4a21d4#code) has no transfer freeze, but any contract with the minter role can burn a holder's balance, so a new minter is a seizure path behind the same 48h delay.
 
 | Power | Controlled by | Limits & delay | At risk |
 |-------|---------------|----------------|---------|
 | Move custody reserves | [ICL Custodial Wallet](https://etherscan.io/address/0x295F67Fdb21255A3Db82964445628a706FBe689E) (3/5 MPC, unvalidated) | None onchain | $1.0M, plus future releases |
-| Move redemption reserves | [Redemption Reserves Custodian](https://etherscan.io/address/0x9eA38e09F41A9DE53972a68268BA0Dcc6d2fAdf8) (MPC, threshold undocumented) | None onchain | Empty; $68.7M on December 7 |
+| Move redemption reserves | [Redemption Reserves Custodian](https://etherscan.io/address/0x9eA38e09F41A9DE53972a68268BA0Dcc6d2fAdf8) (EOA; threshold undocumented) | None onchain | Empty; $68.7M on December 7 |
+| Set instant-redemption fees (≤10%), `feeVault`, limits and payout token | [Redemptions Admin](https://etherscan.io/address/0xEE16bE0374f2eFb34218affC1a8EbEe9310c47f8) (EOA; unattributed MPC) via [AccessManager](https://etherscan.io/address/0x3f0DA1C363e34802C6f12F9C27276dC0e6696FD8) | No delay; bounded by caller `minPayout` and Timelock-set [PriceRouter](https://etherscan.io/address/0xFe76cF5eD606593fB7764f33627B8D7E0f9Fab66) feeds | Vault empty; up to 10% of refilled instant redemptions |
 | Withdraw the vault to any address | [Governance Safe (3/5)](https://etherscan.io/address/0x8EEc10616802Ef639ca55C98Ac856553FadeFbAd) | No delay | Empty; $18.4M on December 7 |
 | Raise the reUSD price | Governance Safe (3/5) via [NAVOracle](https://etherscan.io/address/0xb45AC37Cc7fF7ec317e7D8C308781ECe431639f6) | No delay; +1.5% per 4h, up to $2.00 | Redemptions, and lenders that price reUSD from this NAV |
 | Lower the reUSD price | Governance Safe (3/5) via NAVOracle | 24h delay; one cut can take it to near zero | Redemption value, and liquidations at lenders that use this NAV |
@@ -95,7 +96,7 @@ Contract control is stronger. A [48h Timelock](https://etherscan.io/address/0x69
 
 **Emergency roles:** a [guardian EOA](https://etherscan.io/address/0x07e5faC51aD770e23F5399d51070647E16e75F4F) can pause redemptions and price updates, close deposits and remove KYC providers; it cannot move funds or upgrade.
 
-> **MPC quorum needs validation:** the [ICL Custodial Wallet](https://etherscan.io/address/0x295F67Fdb21255A3Db82964445628a706FBe689E) is treated as 3-of-5 based on [Re's contracts page](https://docs.re.xyz/products/smart-contracts#custody-and-sweeps), which says idle balances are swept to Fireblocks custody with a 3-of-5 MPC. The Network Firm's [procedures report](https://storage.googleapis.com/foundation-files/AUP-Report-2025.pdf) ties the address to Fireblocks but did not test the threshold. This can't be confirmed onchain. Validation: `TODO: ask the team for proof of the signing threshold and transaction policy`, including for the Redemption Reserves Custodian. If the quorum is below 3 signers, the Total centralization gate applies.
+> **MPC quorum needs validation:** the [ICL Custodial Wallet](https://etherscan.io/address/0x295F67Fdb21255A3Db82964445628a706FBe689E) is treated as 3-of-5 based on [Re's contracts page](https://docs.re.xyz/products/smart-contracts#custody-and-sweeps), which says idle balances are swept to Fireblocks custody with a 3-of-5 MPC. The Network Firm's [procedures report](https://storage.googleapis.com/foundation-files/AUP-Report-2025.pdf) ties the address to Fireblocks but did not test the threshold. This can't be confirmed onchain. Validation: `TODO: ask the team for proof of the signing threshold and transaction policy`, including for the Redemption Reserves Custodian, and third-party Fireblocks attribution plus threshold proof for [Redemptions Admin](https://etherscan.io/address/0xEE16bE0374f2eFb34218affC1a8EbEe9310c47f8). If the quorum is below 3 signers, the Total centralization gate applies.
 
 ### Programmability
 
@@ -121,6 +122,7 @@ CEO Karn Saroya is public and previously founded Cover and Stylekick, and underw
 | [Redemption Reserves Custodian](https://etherscan.io/address/0x9eA38e09F41A9DE53972a68268BA0Dcc6d2fAdf8) | sUSDe `balanceOf()`, `Transfer` | Balance over 1% of reUSD value while its threshold is undocumented; any transfer not to the vault | Hourly |
 | [ICL Custodial Wallet](https://etherscan.io/address/0x295F67Fdb21255A3Db82964445628a706FBe689E) | sUSDe, USDe, USDC, USDT `Transfer` | Outflow over $1M, or any new destination | Hourly |
 | [RedemptionVault](https://etherscan.io/address/0x5C454f5526e41fBE917b63475CD8CA7E4631B147) | sUSDe `balanceOf()`, `emergencyWithdraw()` | Any emergency withdrawal; any refill; balance under 1% of supply (breached) | Hourly |
+| [InstantRedemption](https://etherscan.io/address/0xa31DeeBB3680A3007120e74bcBdf4dF36F042a40) & [PayoutTokenRegistry](https://etherscan.io/address/0xf788624278Dc0D5b4e494F834932e6938AA2Bdc3) | `FeeUpdated`, `FeeVaultSet`, `LimitsUpdated`, `RedemptionRangeUpdated`, `EmergencySwitch`, `TokenConfigured` | Any fee above 6 bps, `feeVault` change, payout-token switch, or limit tightening | Hourly |
 | [New WindowRedemption](https://etherscan.io/address/0x8a3eDbC36b7D1BbD4DF0A702bC518d0e5fac0175) | `openWindow()`, `fundWindow()`, `settleWindow()` | First window; any fill below 100% | Hourly |
 | [NAVOracle](https://etherscan.io/address/0xb45AC37Cc7fF7ec317e7D8C308781ECe431639f6) | `NAVUpdated`, `forceNAVUpdate()`, `applyMarkdown()` | Any forced update or markdown; no update for 36h | Hourly |
 | [Timelock](https://etherscan.io/address/0x69dDEa332723cF5407151aAF68B9b076557FCA93) | `CallScheduled`, `CallExecuted`, `MinDelayChange` | Any event | Hourly |
@@ -139,7 +141,7 @@ CEO Karn Saroya is public and previously founded Cover and Stylekick, and underw
 
 - **Critical: No working redemption.** The vault is empty and the queue is not live, so holders of $161M of reUSD share about $6.2M of DEX exits.
 - **Critical: Principal at risk offchain.** Over 99% of backing is offchain. Re's documented notes are unsecured, rank below insurance claims and can run to 2031 or later.
-- **Critical: Unvalidated MPC quorum.** The main custody wallet is treated as 3/5 Fireblocks MPC but this can't be confirmed onchain; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
+- **Critical: Unvalidated MPC quorums.** The main custody wallet is treated as 3/5 Fireblocks MPC without onchain proof, while the Redemption Reserves Custodian and Redemptions Admin count as EOAs; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
 - **One attestor for almost all reserves.** The daily figure comes from a single firm, is not split by token, and the last full public report is from October 2025.
 - **Fast 3/5 powers.** The Governance Safe can empty any refilled vault or raise the price 1.5% every four hours with no delay, and cut the price to near zero after 24 hours.
 
@@ -158,7 +160,7 @@ CEO Karn Saroya is public and previously founded Cover and Stylekick, and underw
 ### Critical Risk Gates
 
 - **Unverifiable reserves:** Pass, pending continued daily attestation by The Network Firm. The gate applies if the reserve feed goes stale or the firm stops attesting.
-- **Total centralization:** Pass, pending proof of the 3-of-5 quorum on the ICL Custodial Wallet. The gate applies if that quorum is below 3 signers, or if the Redemption Reserves Custodian again holds over 1% of reUSD value while its threshold is undocumented. It held $68.7M on December 7.
+- **Total centralization:** Pass, pending proof of the 3-of-5 quorum on the ICL Custodial Wallet. The gate applies if that quorum is below 3 signers, if the Redemption Reserves Custodian again holds over 1% of reUSD value while its threshold is undocumented (it held $68.7M on December 7), or if the RedemptionVault is refilled while [Redemptions Admin](https://etherscan.io/address/0xEE16bE0374f2eFb34218affC1a8EbEe9310c47f8) retains zero-delay fee and `feeVault` authority without third-party Fireblocks attribution and a validated 3+ signer threshold.
 
 ### Category Scores
 
