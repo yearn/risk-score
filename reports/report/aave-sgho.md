@@ -5,7 +5,7 @@
 - **Chain:** Ethereum
 - **Token Address:** [`0xE1753F2e00940cC31213dd92013cF019DFE4ca1d`](https://etherscan.io/address/0xE1753F2e00940cC31213dd92013cF019DFE4ca1d)
 - **Final Score: 2.60/5.0**
-- **Snapshot:** December 17, 2026
+- **Snapshot:** December 18, 2026
 
 ## Overview + Links
 
@@ -37,10 +37,10 @@ The deployed contract surface is small: one vault and one steward, with index ac
 
 ## Historical Track Record
 
-- sGho has been live since May 16, 2026 ([AIP 484](https://app.aave.com/governance/v3/proposal/?proposalId=484)): 215 days at the snapshot. It is new code, not a clone of an existing Aave contract, so its own age is the measure. There has been no exploit, pause, upgrade or role change.
+- sGho has been live since May 16, 2026 ([AIP 484](https://app.aave.com/governance/v3/proposal/?proposalId=484)): 216 days at the snapshot. It is new code, not a clone of an existing Aave contract, so its own age is the measure. There has been no exploit, pause, upgrade or role change.
 - It holds 201M GHO (about $201M) per [`totalAssets()`](https://etherscan.io/address/0xE1753F2e00940cC31213dd92013cF019DFE4ca1d#readProxyContract).
-- The vault has been underfunded in most gaps between top-ups: about 269k GHO short before July 31, 425k (0.20%) on November 12, 94.2k on November 24, and 283k (0.14%) at the snapshot. Each earlier gap was closed by a top-up. See [Collateralization](#collateralization).
-- GHO has been live since July 2023 with no exploit of the token or stability modules. It trades at [$0.9985](https://coins.llama.fi/prices/current/ethereum:0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f) and stayed between $0.9974 and $0.9997 over the prior 30 days.
+- The vault has been underfunded in most gaps between top-ups: about 269k GHO short before July 31, 425k (0.20%) on November 12, 94.2k on November 24, and 291k (0.14%) at the snapshot. Each earlier gap was closed by a top-up. See [Collateralization](#collateralization).
+- GHO has been live since July 2023 with no exploit of the token or stability modules. It trades at [$0.9985](https://coins.llama.fi/prices/current/ethereum:0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f) and stayed between $0.9976 and $0.9996 over the prior 30 days.
 
 ## Funds Management
 
@@ -54,7 +54,7 @@ Anyone can deposit GHO and receive shares in the same transaction, with no fee, 
 
 ### Collateralization
 
-**The vault was 283k GHO short at the snapshot.** It held 201.04M GHO against 201.32M GHO of claims, a 0.14% gap equal to about 11 days of yield. The gap opened on December 6. The last top-up was 374k GHO on [November 24](https://etherscan.io/tx/0x0e19fc343c957ff8c35f3a87a7cedf1cb19ddb7c07e3d21a7b4e96d0ce8a8fd3), 23 days before the snapshot.
+**The vault was 291k GHO short at the snapshot.** It held 201.16M GHO against 201.45M GHO of claims, a 0.14% gap equal to about 12 days of yield. The gap opened on December 6. The last top-up was 374k GHO on [November 24](https://etherscan.io/tx/0x0e19fc343c957ff8c35f3a87a7cedf1cb19ddb7c07e3d21a7b4e96d0ce8a8fd3), 24 days before the snapshot.
 
 A shortfall is not shared pro rata. `maxWithdraw` lets each holder redeem their full claim until the vault's GHO runs out, so early redeemers are paid in full and the whole gap falls on whoever exits last. A large position is slower to unwind than a small one.
 
@@ -68,11 +68,11 @@ The exchange rate is computed onchain from the index, and the vault's GHO balanc
 
 ## Liquidity Risk
 
-- **Normal exit:** sGHO redeems to GHO in one transaction with no fee, cooldown or queue. GHO then converts at a fixed price to USDC through [GSM USDC](https://etherscan.io/address/0x3A3868898305f04beC7FEa77BecFf04C13444112) for 15 bps (11.7M GHO of inventory) or to USDT through [GSM USDT](https://etherscan.io/address/0x882285E62656b9623AF136Ce3078c6BdCc33F5E3) for 10 bps (47.1M GHO).
+- **Normal exit:** sGHO redeems to GHO in one transaction with no fee, cooldown or queue. GHO then converts at a fixed price to USDC through [GSM USDC](https://etherscan.io/address/0x3A3868898305f04beC7FEa77BecFf04C13444112) for 15 bps (11.7M GHO of inventory) or to USDT through [GSM USDT](https://etherscan.io/address/0x882285E62656b9623AF136Ce3078c6BdCc33F5E3) for 10 bps (49.2M GHO).
 - **Under stress:** While the vault is underfunded, the last 0.14% of claims cannot redeem. A pause blocks all withdrawals and transfers. Each module freezes automatically if its stablecoin leaves $0.99–$1.01, and its inventory is shared: any GHO holder can use it up.
-- **Other way out:** KyberSwap quotes on December 17, 2026 routed up to 60M GHO to USDC within 0.24% of par; 75M GHO lost 7.5% and 100M lost 30%.
+- **Other way out:** KyberSwap quotes on December 18, 2026 routed up to 60M GHO to USDC within 0.41% of par; 65M GHO lost 4.6% and 100M lost 37%.
 
-The quotes are routing estimates, not executed trades. Depth follows module inventory: the two modules held 58.8M GHO of stablecoins, 29% of sGHO claims. That inventory moves quickly. GSM USDC held about 82k GHO on December 4, before the Risk Council [raised both exposure caps](https://etherscan.io/tx/0x3d161c4353aa3a903e47769f123a4dd146e92eea5f753ce30eff9f49624d9735) on December 11, from 10M to 20M shares for USDC and from 50M to 65M for USDT ([rationale](https://governance.aave.com/t/gho-stewards-gsm-cap-increases-and-prime-and-horizon-gho-burn-december-2026/26728)). The 15 bps USDC exit fee equals about 12 days of yield at 4.50%.
+The quotes are routing estimates, not executed trades. Depth follows module inventory: the two modules held 60.8M GHO of stablecoins, 30% of sGHO claims. That inventory moves quickly. GSM USDC held about 82k GHO on December 4, before the Risk Council [raised both exposure caps](https://etherscan.io/tx/0x3d161c4353aa3a903e47769f123a4dd146e92eea5f753ce30eff9f49624d9735) on December 11, from 10M to 20M shares for USDC and from 50M to 65M for USDT ([rationale](https://governance.aave.com/t/gho-stewards-gsm-cap-increases-and-prime-and-horizon-gho-burn-december-2026/26728)). The 15 bps USDC exit fee equals about 12 days of yield at 4.50%.
 
 ## Centralization & Control Risks
 
@@ -85,9 +85,9 @@ sGho, both stability modules and the GHO Reserve are upgradeable proxies whose a
 | Power | Controlled by | Limits & delay | At risk |
 |-------|---------------|----------------|---------|
 | Set the savings rate and supply cap | [GHO Risk Council (2/3)](https://etherscan.io/address/0x8513e6F37dBc52De87b166980Fa3F50639694B60) via [sGho Steward](https://etherscan.io/address/0x60Bf2DF49F17529Cf956D57848ebEB8a0d0a2757) | Rate capped at 50% APR; no delay | Unfunded yield, up to 276k GHO a day |
-| Send, delay or withhold yield funding | [Aave Finance Committee Safe (2/3)](https://etherscan.io/address/0x22740deBa78d5a0c24C58C740e3715ec29de1bFa) | None; no schedule | The shortfall: 283k GHO at the snapshot |
+| Send, delay or withhold yield funding | [Aave Finance Committee Safe (2/3)](https://etherscan.io/address/0x22740deBa78d5a0c24C58C740e3715ec29de1bFa) | None; no schedule | The shortfall: 291k GHO at the snapshot |
 | Upgrade the vault | Aave DAO via [Executor](https://etherscan.io/address/0x5300A1a15135EA4dc7aD5a167152C01EFc9b192A) and [ProxyAdmin](https://etherscan.io/address/0xc15700631020eba02317964550365b95a9a28adb) | At least 5 days | All deposits (201M GHO) |
-| Upgrade or seize the stability modules | Aave DAO via [Executor](https://etherscan.io/address/0x5300A1a15135EA4dc7aD5a167152C01EFc9b192A) | At least 5 days; the seize role is unassigned | Exit inventory (58.8M GHO), not vault GHO |
+| Upgrade or seize the stability modules | Aave DAO via [Executor](https://etherscan.io/address/0x5300A1a15135EA4dc7aD5a167152C01EFc9b192A) | At least 5 days; the seize role is unassigned | Exit inventory (60.8M GHO), not vault GHO |
 | Change module fees and caps | [GHO Risk Council (2/3)](https://etherscan.io/address/0x8513e6F37dBc52De87b166980Fa3F50639694B60) via [GSM Steward](https://etherscan.io/address/0xD1E856a947CdF56b4f000ee29d34F5808E0A6848) | ±0.5% fee and ±100% cap per update, 1 day apart | Exit cost and capacity |
 
 **Emergency roles:** the [Aave Protocol Guardian (4/7)](https://etherscan.io/address/0x2CFe3ec4d5a6811f4B8067F0DE7e47DfA938Aa30) and the Executor can pause vault deposits, withdrawals and transfers; they cannot upgrade it or move GHO.
@@ -132,9 +132,9 @@ Live alerts: [Aave monitoring](https://curation.yearn.fi/monitoring/aave/) cover
 
 ### Key Risks
 
-- **Yield is not funded automatically.** The vault was 283k GHO (0.14%) short after 23 days without a top-up, and any shortfall falls on the last redeemers; see [Collateralization](#collateralization).
+- **Yield is not funded automatically.** The vault was 291k GHO (0.14%) short after 24 days without a top-up, and any shortfall falls on the last redeemers; see [Collateralization](#collateralization).
 - **A 2/3 Safe sets the rate with no delay.** It can raise the rate to 50% APR in one transaction, growing unfunded claims by up to 276k GHO a day; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
-- **The USDC exit depends on shared inventory.** 58.8M GHO could exit at a fixed price, only 11.7M of it to USDC, and GSM USDC held 82k GHO two weeks earlier.
+- **The USDC exit depends on shared inventory.** 60.8M GHO could exit at a fixed price, only 11.7M of it to USDC, and GSM USDC held 82k GHO two weeks earlier.
 - **An upgrade is pending.** A new implementation with an in-place storage migration is merged and audited but not deployed, and no payload is published yet.
 - **Bug bounty coverage is unconfirmed.** Aave's Immunefi scope does not name sGHO.
 
@@ -142,7 +142,7 @@ Live alerts: [Aave monitoring](https://curation.yearn.fi/monitoring/aave/) cover
 
 - **Deposits stay in the vault.** No lending, strategies, bridges or leverage.
 - **No admin can withdraw GHO.** Only a DAO upgrade, with at least 5 days' notice, can move deposits.
-- **Stable deployment.** No upgrade, pause or role change in 215 days, at about $200M.
+- **Stable deployment.** No upgrade, pause or role change in 216 days, at about $200M.
 - **Fully verifiable.** Backing, rate, roles and exit inventory are all readable onchain.
 - **Audited code.** Two sGHO-specific reviews found nothing above low severity.
 
@@ -158,7 +158,7 @@ All gates pass.
 
 #### Category 1: Audits & Historical Track Record (Weight: 20%)
 
-**Score: 2.5/5** - Audits 2.0, Historical 3.0. Two reputable reviews cover the deployed vault; the score stays at 2 because the $1M bounty does not name sGHO. sGho is new code, so its own 215 days (6–12 month band) set the history score, at about $200M.
+**Score: 2.5/5** - Audits 2.0, Historical 3.0. Two reputable reviews cover the deployed vault; the score stays at 2 because the $1M bounty does not name sGHO. sGho is new code, so its own 216 days (6–12 month band) set the history score, at about $200M.
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 
@@ -170,7 +170,7 @@ All gates pass.
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
-**Score: 3.0/5** - Exit mechanism 3 (instant to GHO, then shared fixed-price inventory or the market), depth 1 (60M GHO within 0.24%), large-holder impact 4 (100M GHO, half the vault, loses 30%). The 2.67 average is rounded up because the inventory is shared and GSM USDC was near empty two weeks before the snapshot.
+**Score: 3.0/5** - Exit mechanism 3 (instant to GHO, then shared fixed-price inventory or the market), depth 1 (60M GHO within 0.41%), large-holder impact 4 (100M GHO, half the vault, loses 37%). The 2.67 average is rounded up because the inventory is shared and GSM USDC was near empty two weeks before the snapshot.
 
 #### Category 5: Operational Risk (Weight: 5%)
 
@@ -200,4 +200,4 @@ All gates pass.
 | April 2, 2026 | 2.1 | Pre-deployment assessment from the ARFC and audit material |
 | [May 19, 2026](https://github.com/yearn/risk-score/pull/124) | 2.3 | First post-deployment assessment after AIP 484. Centralization 2.0 → 2.5; Collateralization 2.0 → 2.5 |
 | [July 27, 2026](https://github.com/yearn/risk-score/pull/349) | 2.50 | Vault 205k GHO underfunded and GSM USDC exit inventory exhausted. Liquidity 2.5 → 3.5; Centralization 2.5 → 2.75; Operational 1.5 → 2.0 |
-| [December 18, 2026](https://github.com/yearn/risk-score/pull/494) | 2.60 | Vault 283k GHO short after 23 days without a top-up; exit inventory back to 58.8M GHO; an sGho upgrade is audited but not deployed. Audits & Historical 2.25 → 2.5; Liquidity 3.5 → 3.0; Centralization 2.75 → 3.17. Governance rescored to 4.0 under the weakest-path rule |
+| [December 18, 2026](https://github.com/yearn/risk-score/pull/494) | 2.60 | Vault 291k GHO short after 24 days without a top-up; exit inventory back to 60.8M GHO; an sGho upgrade is audited but not deployed. Audits & Historical 2.25 → 2.5; Liquidity 3.5 → 3.0; Centralization 2.75 → 3.17. Governance rescored to 4.0 under the weakest-path rule |
