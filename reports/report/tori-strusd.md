@@ -6,7 +6,7 @@
 - **Token Address:** [`0x280839980a7eD0D7717F64125fE241012E5F5815`](https://etherscan.io/address/0x280839980a7eD0D7717F64125fE241012E5F5815)
 - **Final Score: 5.00/5.0**
 - **Snapshot:** December 17, 2026
-- **Status:** GATED — capped by the Total centralization gate: wallets that do not qualify as multisigs can burn vault trUSD, move reserve assets and release bridge escrow with no onchain delay. Ungated weighted score is 3.62 (Elevated). No realized loss event.
+- **Status:** GATED — capped by the Total centralization gate: wallets that do not qualify as multisigs can burn vault trUSD, move reserve assets and release bridge escrow with no onchain delay. Ungated weighted score is 3.65 (Elevated). No realized loss event.
 
 ## Overview + Links
 
@@ -206,7 +206,7 @@ A failed gate caps the Final Score at 5.00. The category scores below give the u
 
 #### Category 5: Operational Risk (Weight: 5%)
 
-**Score: 2.5/5** - Clear documentation and a named issuing entity, with a team that is not publicly identified.
+**Score: 3.0/5** - Documentation and the named issuing entity sit at row 2, but the team is not publicly identified (row 3 to 4); scored conservatively at 3.0.
 
 ### Final Score Calculation
 
@@ -216,8 +216,8 @@ A failed gate caps the Final Score at 5.00. The category scores below give the u
 | Centralization & Control | 4.33 | 30% | 1.300 |
 | Funds Management | 3.25 | 30% | 0.975 |
 | Liquidity Risk | 4.5 | 15% | 0.675 |
-| Operational Risk | 2.5 | 5% | 0.125 |
-| **Ungated weighted score** | | | **3.62/5.0** |
+| Operational Risk | 3.0 | 5% | 0.150 |
+| **Ungated weighted score** | | | **3.65/5.0** |
 | **Final Score** | | | **5.00/5.0** |
 
 ### Risk Tier
@@ -230,4 +230,4 @@ A failed gate caps the Final Score at 5.00. The category scores below give the u
 
 | Date | Score | Notes |
 | --- | --- | --- |
-| [December 18, 2026](https://github.com/yearn/risk-score/pull/577) | 5.00 | Initial assessment, started November 4, 2026. Total centralization gate applies; ungated score 3.62. |
+| [December 18, 2026](https://github.com/yearn/risk-score/pull/577) | 5.00 | Initial assessment, started November 4, 2026. Total centralization gate applies; ungated score 3.65. |
