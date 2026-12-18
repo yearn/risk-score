@@ -794,7 +794,7 @@ def re_reusd_data() -> dict:
             {"asset": "sUSDe"},
             {"asset": "T-Bills"},
         ],
-        "infrastructure": ["Chainlink", "LayerZero", "Fireblocks"],
+        "infrastructure": ["Chainlink", "Chainlink CCIP", "Fireblocks"],
     }
 
 
