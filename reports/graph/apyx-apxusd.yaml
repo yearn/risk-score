@@ -313,7 +313,7 @@ edges:
   - from: yield-distributor
     to: linear-vest
     kind: routes-through
-    label: ~17d linear
+    label: 28d linear
   - from: linear-vest
     to: apyUSD
     kind: deposits-into

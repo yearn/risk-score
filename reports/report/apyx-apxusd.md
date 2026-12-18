@@ -40,7 +40,7 @@ No bug bounty found (checked Immunefi, Cantina, HackerOne, Sherlock, Code4rena, 
 
 - **Time in production:** apxUSD was [deployed on February 18, 2026](https://etherscan.io/tx/0xfb528661b410cce683a1ee40b49a5249dbd677e8304a102927bc6639486f450b), about 10 months before the snapshot.
 - **Scale:** Ethereum supply is 259M apxUSD, down from a 525M peak in late May. Apyx itself holds 59.3% of that supply as inventory and liquidity positions; [Accountable](https://accountable.apyx.fi/) counts 105M as circulating. DefiLlama tracks [$242M](https://defillama.com/stablecoin/apxusd) across five chains.
-- **Incidents:** no exploit or smart-contract failure. The peg has broken three times, each time when STRC fell with Bitcoin. Prices are [DefiLlama daily marks](https://coins.llama.fi/chart/ethereum:0x98a878B1CD98131b271883b390F68d2c90674665?start=1795996800&span=20&period=1d).
+- **Incidents:** no exploit or smart-contract failure. The peg has broken three times, each time when STRC fell with Bitcoin. Prices are [DefiLlama daily marks](https://coins.llama.fi/chart/ethereum:0x98a878B1CD98131b271883b390F68d2c90674665?start=1779667200&span=210&period=1d).
 
 | Episode | apxUSD low | Reported reserve low | What happened |
 |---------|-----------|----------------------|---------------|
