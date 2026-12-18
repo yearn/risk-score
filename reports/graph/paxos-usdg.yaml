@@ -115,15 +115,16 @@ nodes:
       BRIDGE_MANAGER, RATE_LIMITER, FEE_WITHDRAWER on SC5. MPC wallet is
       sole proposer, executor and canceller.
   - id: ops-mpc
-    label: Operations MPC Wallet (undocumented; treated as EOA)
+    label: Operations HSM/MPC Wallet (unverified quorum)
     address: "0x3Af3e85f4f97De7AD0f000B724Fb77fE5ffc024B"
     category: governance
     note: >-
-      Fails all three MPC wallet rule conditions (provider, >=3 threshold,
-      independent attribution undocumented), so treated as an EOA. Holds
-      PAUSE + ASSET_PROTECTION on token; PROPOSER+EXECUTOR+CANCELLER on both
-      timelocks; SUPPLY_CONTROLLER_MANAGER on SupplyControl (add controllers,
-      limits, whitelists — no timelock); PAUSE on SC5.
+      Documented in LlamaRisk's Aave V3 onboarding review as backed by Paxos
+      proprietary offline HSMs enforcing multi-person approvals (exact quorum
+      unverified onchain). Holds PAUSE + ASSET_PROTECTION on token;
+      PROPOSER+EXECUTOR+CANCELLER on both timelocks; SUPPLY_CONTROLLER_MANAGER
+      on SupplyControl (add controllers, limits, whitelists — no timelock);
+      PAUSE on SC5.
   - id: gas-station
     label: Issuance Treasury / MPC Gas Station
     address: "0x264bd8291fae1d75db2c5f573b07faa6715997b5"
