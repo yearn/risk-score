@@ -1,6 +1,6 @@
 # Protocol Risk Assessment: Tori Finance
 
-- **Assessment Date:** November 4, 2026 (Updated: December 18, 2026)
+- **Assessment Date:** December 18, 2026
 - **Token:** strUSD (Staked trUSD)
 - **Chain:** Ethereum
 - **Token Address:** [`0x280839980a7eD0D7717F64125fE241012E5F5815`](https://etherscan.io/address/0x280839980a7eD0D7717F64125fE241012E5F5815)
@@ -41,7 +41,7 @@ The contract surface is moderate: two UUPS tokens, a non-upgradeable Minting con
 ## Historical Track Record
 
 - **Age:** strUSD was deployed on June 8, 2026 (193 days). [DefiLlama](https://defillama.com/protocol/tori-finance) first shows TVL above $1M on June 26, 2026.
-- **Scale:** TVL was $60.7M on December 17, 2026, down from a peak of $77.4M on November 18. It fell $8.36M on December 13 alone.
+- **Scale:** [DefiLlama](https://defillama.com/protocol/tori-finance) TVL has stayed between $45.9M (June 26, 2026) and its $77.9M peak (September 30) and was $60.7M on December 17. It fell $8.36M on December 13 alone.
 - **Redemptions:** Between November 4 and December 17, 2026 the [Minting](https://etherscan.io/address/0xe16b821B9F6B0a6f06a2C4a61D5d1f71cFa53F1E) contract processed 97 redemptions of 19.1M trUSD and 66 mints of 7.14M trUSD. Minting was not paused.
 - **Incidents:** None found. strUSD has never emitted `LossReported`, `LockedAmountRedistributed` or `CooldownSeized`.
 - **DEX liquidity:** The Curve strUSD/trUSD pool held about $2.1M on November 4, 2026 and $0.18M on December 17. See [Liquidity Risk](#liquidity-risk).
@@ -58,7 +58,7 @@ USDC and USDT paid in at mint go from Minting to a registered [custodian wallet]
 
 ### Token Mint Authority
 
-strUSD shares are minted only against trUSD deposited in the same transaction. Minting is the sole `minter()` of trUSD. Each mint needs an order signed by a whitelisted user and sends the collateral to the custodian in the same transaction. With `stablesDeltaLimit` at 0, the trUSD minted cannot exceed the stablecoin paid in. The timelock can replace the minter after 24 hours.
+strUSD shares are minted only against trUSD deposited in the same transaction. Minting is the sole `minter()` of trUSD. Each mint needs an order signed by a whitelisted user and sends the collateral to the custodian in the same transaction. With `stablesDeltaLimit` at 0, the trUSD minted cannot exceed the stablecoin paid in. Three minter keys submit these orders; they appear in the [permissions table](#critical-permission-paths-and-weakest-link). Redeemer keys [`0x3b45…471e`](https://etherscan.io/address/0x3b45316d817a97e401d3e2649983d73e15a3471e), [`0xc885…3bc9`](https://etherscan.io/address/0xc885cfbb77414813dda6142db7aa8a957b533bc9) and [`0xd5b3…f3ec`](https://etherscan.io/address/0xd5b369fbef4bbf8ac0b3c0faf4b3efde0bc2f3ec) submit redemptions under the same signature and limit checks. The timelock can replace the minter after 24 hours.
 
 ### Collateralization
 
@@ -116,6 +116,7 @@ strUSD and trUSD are UUPS proxies. Upgrades go through [ToriTimelock](https://et
 |-------|---------------|----------------|---------|
 | Burn vault trUSD (`reportLoss`) | Reward Operator [`0xA2AD…F006`](https://etherscan.io/address/0xA2ADCD948DCFB8AF6dB60c43C1c1B841e6d7F006); Admin Safe (3/5) directly | 5% of vault per 24h; no delay | 2.52M trUSD a day |
 | Replace the Reward Operator | Admin Safe (3/5) | None | Same path |
+| Mint trUSD | [Minting](https://etherscan.io/address/0xe16b821B9F6B0a6f06a2C4a61D5d1f71cFa53F1E), called by minter keys [`0x2ba9…8f70`](https://etherscan.io/address/0x2ba9857e5b1099f3809e0304a8f789659e7a8f70), [`0x7713…51ab`](https://etherscan.io/address/0x7713ba984fdfd4053ace737761de903b10c351ab), [`0xca43…fbce`](https://etherscan.io/address/0xca4317c842b5d52fd0cb3a5b11d9f8fe8281fbce) | Whitelisted user's signed order; no more trUSD than the stablecoin paid in; 5M per block | None unbacked |
 | Move onchain reserve positions | DeFi Operator [`0xD07d…00eb`](https://etherscan.io/address/0xD07d31698E9689Af5954698b08e0c963ad9c00eb) | None onchain | $5.4M (8.8% of reserves) |
 | Move mint collateral | Custodian [`0x6339…1CC7`](https://etherscan.io/address/0x63392EaB47926f6Ee3E6ACA285B367A952001CC7); collateral manager [`0x39c9…4213`](https://etherscan.io/address/0x39c9106e9be3622104a1ab97f3fcc88b65874213) sends to it | Registered custodian only; no cap | All new mint collateral |
 | Seize a blacklisted holder's strUSD or cooled trUSD | Admin Safe (3/5); blacklist by Safe or [`0xb1e5…a169`](https://etherscan.io/address/0xb1e50b7a19b8f650a6ee77dc0ac52b88059fa169) | Needs prior blacklist; no delay | Any targeted holder |
@@ -154,7 +155,8 @@ The issuer is Tori (BVI) Ltd. Documentation is good: roles, contract addresses a
 | [Admin Safe (3/5)](https://etherscan.io/address/0x0C6Bbfd2d5666d44bf28580eDEec0263692C8316) | `getThreshold()`, `getOwners()`, modules, guard | Any change | Hourly |
 | strUSD | `LockedAmountRedistributed`, `CooldownSeized`, `cooldownDuration()` | Any seizure; cooldown above 604,800 | Every block |
 | [Accountable feed](https://tori.accountable.capital:8443/dashboard) | `data.ts`, `collateralization`, Tori-collateral Morpho loans | Coverage below 100%; feed older than 48h; circular share above 10% | Hourly |
-| [Custodian](https://etherscan.io/address/0x63392EaB47926f6Ee3E6ACA285B367A952001CC7), [DeFi Operator](https://etherscan.io/address/0xD07d31698E9689Af5954698b08e0c963ad9c00eb) | USDC and USDT `balanceOf`, Morpho `position()` | Transfer to an unknown address | Hourly |
+| [Custodian](https://etherscan.io/address/0x63392EaB47926f6Ee3E6ACA285B367A952001CC7) | USDC and USDT `Transfer` from the wallet | Recipient other than Minting or a known Tori account | Every block |
+| DeFi Operator on [Monad](https://monadscan.com/address/0xD07d31698E9689Af5954698b08e0c963ad9c00eb) and [Ethereum](https://etherscan.io/address/0xD07d31698E9689Af5954698b08e0c963ad9c00eb) | [AUSD](https://monadscan.com/address/0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a), USDC and USDT `Transfer` from the wallet; [Monad Morpho](https://monadscan.com/address/0xD5D960E8C380B724a48AC59E2DfF1b2CB4a1eAee) `position()` in the strUSD/AUSD market; [SharpByte vault](https://monadscan.com/address/0x790e4f829fe865d432c4ea83b8b15f8871415b6c) `balanceOf` | Transfer to an unknown address; Tori-collateral loans above 10% of reserves | Hourly |
 | [Curve pool](https://etherscan.io/address/0x25a637c80ad90177d0b3ff28aa2d3f74f7165ccb), [Fluid pool](https://etherscan.io/address/0x97f32e5091d0e6aee24beb398e6592ae111dee9c) | `get_dy` at 25k and 50k strUSD; LP balance of `0xa8a6…a60e` | Impact above 3%; any LP withdrawal | Hourly |
 | [Morpho oracle](https://etherscan.io/address/0x1506c98cE61aC63c8438B710C054a51c5dD9A6A4) | `price()` against `convertToAssets(1e18)`; both feeds' `latestRoundData()` | Divergence above 0.5%; RedStone older than 6h; Chainlink older than 23h | Hourly |
 | [strUSD lockbox](https://etherscan.io/address/0xc1A9e4BBb58573B8971C9b3C24e17f9851268F86), [trUSD lockbox](https://etherscan.io/address/0x8D21EB2945c6084797De85D7AE0c163e1971a37f) | `balanceOf`, `getAllAuthorizedCallers()`, remote `totalSupply()` | New caller; escrow below remote supply | Daily |
@@ -195,7 +197,7 @@ A failed gate caps the Final Score at 5.00. The category scores below give the u
 
 #### Category 1: Audits & Historical Track Record (Weight: 20%)
 
-**Score: 2.75/5** - Audits 2.5, Historical 3.0. Two reputable audits and a $1M self-hosted bounty, but the deployed strUSD and the bridge contracts include code neither audit covers. strUSD is 193 days old (the 6–12 month row) with TVL of $45M or more since late June 2026.
+**Score: 2.75/5** - Audits 2.5, Historical 3.0. Two reputable audits and a $1M self-hosted bounty, but the deployed strUSD and the bridge contracts include code neither audit covers. strUSD is 193 days old (the 6–12 month row) and its TVL has not fallen below $45.9M since it passed $1M; see [Historical Track Record](#historical-track-record).
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 

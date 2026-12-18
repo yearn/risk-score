@@ -22,7 +22,7 @@ nodes:
     label: trUSD
     address: "0xd0580192E98eA6CEB9c7b6191Ed2E27560911697"
     category: vault
-    note: "Synthetic dollar; 60.8M supply; sole minter = Minting"
+    note: "Synthetic dollar; 60.8M supply; sole minter = Minting. Reserves $60.9M (100.08%) on Dec 17, 2026: 80.0% money markets, 9.65% derivatives margin, 8.86% Tori-collateral Morpho loans; remaining 1.48% is other onchain balances and Morpho loans (1.16%) and bank cash and protocol-owned liquidity (0.32%)"
   - id: silo
     label: trUSD Silo
     address: "0xF7c0d8853E69DCD37ee7599c6280d2632F3360B4"
@@ -49,6 +49,11 @@ nodes:
     address: "0x63392EaB47926f6Ee3E6ACA285B367A952001CC7"
     category: governance
     note: "Registered no-code custodian; Tori-reported 2/4 quorum; receives all mint collateral; bank/asset-manager account policies TODO"
+  - id: minter-keys
+    label: Minter Keys (3)
+    category: governance
+    link: "https://etherscan.io/address/0xe16b821B9F6B0a6f06a2C4a61D5d1f71cFa53F1E#readContract"
+    note: "No-code MINTER_ROLE holders 0x2ba9857e5b1099f3809e0304a8f789659e7a8f70, 0x7713ba984fdfd4053ace737761de903b10c351ab, 0xca4317c842b5d52fd0cb3a5b11d9f8fe8281fbce; submit whitelisted users' signed orders; trUSD cannot exceed the stablecoin paid in"
   - id: collateral-manager
     label: Collateral Manager
     address: "0x39c9106e9be3622104a1ab97f3fcc88b65874213"
@@ -112,11 +117,16 @@ nodes:
     category: infra
     note: "0.50M trUSD escrowed"
 
-  - id: dep-offchain
-    label: Reserve Portfolio
+  - id: dep-money-markets
+    label: Money Markets (repo, bank deposits)
     category: dependency
     link: "https://tori.accountable.capital/"
-    note: "90% offchain (Treasury repo, bank deposits, derivatives margin); 10% onchain. Accountable observation: 2026-12-17"
+    note: "Offchain with custodian and investment banks: overnight Treasury repo $41.8M, term bank deposits $6.88M. Accountable observation: 2026-12-17"
+  - id: dep-derivatives-margin
+    label: Derivatives Margin
+    category: dependency
+    link: "https://tori.accountable.capital/"
+    note: "Offchain margin for the equity-hedging book ($5.88M); no equity position reported on Dec 16, 2026"
   - id: dep-reserve-morpho
     label: Tori-Collateral Morpho Loans
     category: dependency
@@ -224,6 +234,10 @@ edges:
     to: trusd
     kind: mints
     label: sole minter()
+  - from: minter-keys
+    to: minting
+    kind: holds-role
+    label: MINTER_ROLE
   - from: collateral-manager
     to: minting
     kind: holds-role
@@ -300,18 +314,14 @@ edges:
     kind: routes-through
     label: reserve attestation
   - from: custodian
-    to: dep-offchain
-    kind: allocates-to
-    label: offchain reserves
+    to: dep-money-markets
+    kind: deposits-into
+    label: "80.0% of reserves (offchain)"
+  - from: custodian
+    to: dep-derivatives-margin
+    kind: deposits-into
+    label: "9.65% of reserves (offchain)"
   - from: defi-operator
     to: dep-reserve-morpho
-    kind: controls
-    label: holds the positions (2/4, no onchain limit)
-  - from: dep-offchain
-    to: dep-reserve-morpho
     kind: deposits-into
-    label: "8.86% of reported reserves (2026-12-17)"
-  - from: trusd
-    to: dep-offchain
-    kind: deposits-into
-    label: economic backing (offchain)
+    label: "8.86% of reserves (2/4 wallet, no onchain limit)"

@@ -42,7 +42,18 @@
         "0x63392EaB47926f6Ee3E6ACA285B367A952001CC7"
       ],
       "usdc_balance_raw": "3070194218",
-      "usdt_balance_raw": "0"
+      "usdt_balance_raw": "0",
+      "minter_role_holders": [
+        "0x2ba9857e5b1099f3809e0304a8f789659e7a8f70",
+        "0x7713ba984fdfd4053ace737761de903b10c351ab",
+        "0xca4317c842b5d52fd0cb3a5b11d9f8fe8281fbce"
+      ],
+      "redeemer_role_holders": [
+        "0x3b45316d817a97e401d3e2649983d73e15a3471e",
+        "0xc885cfbb77414813dda6142db7aa8a957b533bc9",
+        "0xd5b369fbef4bbf8ac0b3c0faf4b3efde0bc2f3ec"
+      ],
+      "role_holders_note": "hasRole true at the snapshot block; no role events on Minting since November 4 other than the timelock handover; all six have no code"
     },
     "custodian": {
       "usdc_raw": "130",
@@ -250,7 +261,8 @@
       "operator_value_ausd": 2304453.31
     },
     "monad_attributed_ausd": 5306183.76,
-    "feed_monad_usd": 5297700.54
+    "feed_monad_usd": 5297700.54,
+    "monad_ausd": "0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a"
   },
   "liquidity": {
     "curve_strusd_trusd": {
@@ -410,6 +422,18 @@
       "2026-12-12": 71433379,
       "2026-12-13": 63070208,
       "2026-12-17": 60730600
+    },
+    "range_since_first_1m": {
+      "first_day_at_or_above_1m": "2026-06-26",
+      "min": {
+        "date": "2026-06-26",
+        "tvl_usd": 45851346
+      },
+      "peak": {
+        "date": "2026-09-30",
+        "tvl_usd": 77860959
+      },
+      "source": "https://api.llama.fi/protocol/tori-finance"
     }
   }
 }
