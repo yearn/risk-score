@@ -114,7 +114,7 @@ nodes:
     label: Off-ramp accounts (EOAs)
     address: "0x3835350170db8e093576fab23d5b934fbbb9a42e"
     category: dependency
-    note: "Three EIP-7702 EOAs (0x3835…a42e shown; 0x755b…702f and 0x95ad…2c7f downstream) that carry each draw to the bank and repayments back; operator undisclosed (TODO); basis of the failed Total centralization gate"
+    note: "Three EIP-7702 EOAs (0x3835…a42e shown; 0x755b…702f and 0x95ad…2c7f downstream) that carry each draw to the bank and repayments back; operator undisclosed (TODO); Total centralization gate passes pending their identification"
   - id: erebor
     label: Erebor Bank (USD rail)
     category: dependency

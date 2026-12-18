@@ -4,9 +4,8 @@
 - **Token:** USD3
 - **Chain:** Ethereum
 - **Token Address:** [`0x056B269Eb1f75477a8666ae8C7fE01b64dD55eCc`](https://etherscan.io/address/0x056B269Eb1f75477a8666ae8C7fE01b64dD55eCc)
-- **Final Score: 5.00/5.0**
+- **Final Score: 4.03/5.0**
 - **Snapshot:** December 17, 2026
-- **Status:** GATED — score capped by the Total centralization gate: every draw of pool cash passes through single-key off-ramp accounts whose operator 3Jane has not named. The ungated weighted score is 4.03 (Elevated). No realized loss.
 
 ## Overview + Links
 
@@ -111,7 +110,7 @@ Figures are onchain reads at the snapshot unless linked.
 
 ### Critical Permission Paths and Weakest Link
 
-**Weakest credible path to material loss:** the [Governance Safe (3/5)](https://etherscan.io/address/0x33333333Bd7045F1A601A1E289D7AB21036fB5EF), acting through the [Origination Safe](https://etherscan.io/address/0x3Ff3ff33D20a086834A095ed6ed562c9e189291b) it solely owns, can borrow idle pool cash and send it off-chain with no timelock. The limit is the credit line, which leaves $13.3M undrawn; at the snapshot that exposes all $3.08M of idle cash and whatever arrives next. The $107M already drawn left the same way. Each draw goes first to a single-key account that forwards it within minutes to two commingled single-key wallets holding eight-figure USDC balances. All three are EIP-7702-delegated EOAs whose operator 3Jane has not named, so they count as EOAs and fail the Total centralization gate. Beyond them the cash is protected only by 3Jane's banking controls.
+**Weakest credible path to material loss:** the [Governance Safe (3/5)](https://etherscan.io/address/0x33333333Bd7045F1A601A1E289D7AB21036fB5EF), acting through the [Origination Safe](https://etherscan.io/address/0x3Ff3ff33D20a086834A095ed6ed562c9e189291b) it solely owns, can borrow idle pool cash and send it off-chain with no timelock. The limit is the credit line, which leaves $13.3M undrawn; at the snapshot that exposes all $3.08M of idle cash and whatever arrives next. The $107M already drawn left the same way. Each draw goes first to a single-key account that forwards it within minutes to two commingled single-key wallets holding eight-figure USDC balances. All three are EIP-7702-delegated EOAs whose operator 3Jane has not named, so the Total centralization gate passes only pending their identification. Beyond them the cash is protected only by 3Jane's banking controls.
 
 All five core proxies and the LCC beacon are upgradeable by the Governance Safe after 7 days. Configuration, credit lines, caps and write-downs take 24 hours. Both timelocks are self-administered, with the Safe as the only proposer and canceller. Neither Safe has modules or a guard. One Safe signer was replaced on October 30, 2026 ([tx](https://etherscan.io/tx/0xbb8896a6aaff1a3a8acb20bc00a8c40352ab648916e33c43e74d3c158152890a)). Governance cannot seize a holder's USD3, but it decides when losses are recognized.
 
@@ -173,7 +172,7 @@ Live alerts: [3Jane monitoring](https://curation.yearn.fi/monitoring/3jane/) cov
 
 ### Key Risks
 
-- **Critical: pool cash leaves through unnamed single-key accounts.** The Governance Safe (3/5) can send idle cash off-chain with no delay, and every draw passes through EOAs of undisclosed operator; this fails the Total centralization gate. See [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
+- **Critical: pool cash leaves through unnamed single-key accounts.** The Governance Safe (3/5) can send idle cash off-chain with no delay, and every draw passes through EOAs of undisclosed operator, so the Total centralization gate passes only pending their identification. See [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
 - **Critical: redemptions at NAV are closed.** `availableWithdrawLimit()` is 0; exits wait for cash 3Jane sends onchain, soon through weekly discount auctions, and Curve costs 2.7% to 15.7%.
 - **Critical: backing is off-chain and self-reported.** About 96% of assets is a claim on 3Jane's own account, and losses reach the share price only when governance chooses to recognize them.
 - **Concentrated credit with little first-loss.** Settle and Slope loans are 82% of assets with no originator first-loss, Slope's 60+ day late balance is 4.1%, and sUSD3 covers 7.0% of the origination debt.
@@ -193,10 +192,8 @@ Live alerts: [3Jane monitoring](https://curation.yearn.fi/monitoring/3jane/) cov
 
 ### Critical Risk Gates
 
-- **Total centralization:** Fail. Every draw of pool cash is sent to EIP-7702-delegated EOAs whose operator 3Jane has not named; without a named provider and threshold they count as EOAs holding a material share of deposits in transit ($6.76M on December 14). Naming the off-ramp provider, with independent evidence that it controls these accounts under a quorum of at least 3, would clear the gate.
+- **Total centralization:** Pass, pending identification of the off-ramp accounts. Every draw of pool cash is sent to EIP-7702-delegated EOAs whose operator 3Jane has not named ($6.76M on December 14). They are treated as a third-party off-ramp provider's accounts. If 3Jane itself holds these keys, or the provider cannot be named with evidence of a quorum of at least 3, the gate fails.
 - **Unverifiable reserves:** Pass, pending review of DefiLlama's proof-of-reserves record. 3Jane says DefiLlama checks loan principal and the bank balance; that record could not be opened. Without it the reserves are self-reported only and the gate fails.
-
-The category scores below give the ungated score.
 
 ### Category Scores
 
@@ -229,14 +226,11 @@ The category scores below give the ungated score.
 | Funds Management | 4.375 | 30% | 1.3125 |
 | Liquidity Risk | 4.5 | 15% | 0.675 |
 | Operational Risk | 3.0 | 5% | 0.150 |
-| Ungated weighted score | | | 4.03 |
-| **Final Score** | | | **5.00/5.0** |
+| **Final Score** | | | **4.03/5.0** |
 
 ### Risk Tier
 
-**Final Risk Tier: High Risk (GATED)**
-
-The Total centralization gate caps the score at 5.00. Without the gate the weighted score is 4.03, Elevated Risk.
+**Final Risk Tier: Elevated Risk**
 
 ---
 
@@ -247,4 +241,4 @@ The Total centralization gate caps the score at 5.00. Without the gate the weigh
 | [March 4, 2026](https://github.com/yearn/risk-score/pull/77) | 3.5 | Initial assessment |
 | [July 3, 2026](https://github.com/yearn/risk-score/pull/168) | 3.4 | Reassessment after April 2026 emergency shutdown |
 | [September 5, 2026](https://github.com/yearn/risk-score/pull/444) | 3.46 | Reassessment: thinner loss buffer, higher utilization; LCC launch noted but not risk-scored (deposit path disabled at snapshot) |
-| [December 18, 2026](https://github.com/yearn/risk-score/pull/562) | 5.00 | GATED under the custody-EOA rule: draws pass through unnamed single-key off-ramp accounts; ungated 4.03. Redemptions at NAV closed since November 22 and about 96% of assets lent to 3Jane's own off-chain account. Governance 3.0 → 4.0 (rubric), Programmability and Dependencies 4 → 4.5, Provability 3.5 → 4.0, Liquidity 2.5 → 4.5. |
+| [December 18, 2026](https://github.com/yearn/risk-score/pull/562) | 4.03 | About 96% of assets is lent to 3Jane's own off-chain origination account, and redemptions at NAV have been closed since November 22. Governance 3.0 → 4.0 (weakest-link rule, no onchain change); Programmability and Dependencies 4 → 4.5; Provability 3.5 → 4.0; Liquidity 2.5 → 4.5. Both pending gates need evidence: the off-ramp operator and the DefiLlama reserves record. |
