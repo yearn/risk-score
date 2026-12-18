@@ -1173,3 +1173,7 @@ protocols:
     - Chainlink CCIP
     - Accountable
     - Curve
+    - Fluid
+    - Morpho
+    - Redstone
+    - Chainlink

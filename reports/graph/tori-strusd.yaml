@@ -135,7 +135,7 @@ nodes:
   - id: dep-ccip
     label: Chainlink CCIP
     category: dependency
-    note: "Hub lock/release; remotes Burn&Mint (Monad/Pharos/Arb/Solana); Canton lane configured onchain, absent from docs; Pharos, Solana and Canton supply unread"
+    note: "Hub lock/release; remotes Burn&Mint (Monad/Pharos/Arb/Solana); Canton lane configured onchain, absent from docs; Pharos and Solana pools and token admin held by a Tori MPC vault per the roles page; Pharos, Solana and Canton supply unread"
   - id: dep-morpho-market
     label: Morpho strUSD/USDC (86% LLTV)
     category: dependency

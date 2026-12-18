@@ -6,13 +6,11 @@
 - **Token Address:** [`0x280839980a7eD0D7717F64125fE241012E5F5815`](https://etherscan.io/address/0x280839980a7eD0D7717F64125fE241012E5F5815)
 - **Final Score: 5.00/5.0**
 - **Snapshot:** December 17, 2026
-- **Status:** GATED — capped by the Total centralization gate: wallets with fewer than three approvers can burn vault trUSD and move reserve assets with no onchain delay. Ungated weighted score is 3.62 (Elevated). No realized loss event.
+- **Status:** GATED — capped by the Total centralization gate: wallets that do not qualify as multisigs can burn vault trUSD, move reserve assets and release bridge escrow with no onchain delay. Ungated weighted score is 3.62 (Elevated). No realized loss event.
 
 ## Overview + Links
 
-Tori Finance issues trUSD, a dollar token backed mostly by offchain money-market instruments and bank deposits held with custodians, plus onchain lending positions. strUSD is the ERC-4626 vault for staked trUSD: Tori streams yield from the reserve portfolio into the vault, so each strUSD redeems for more trUSD over time (1.0487 on December 17, 2026).
-
-This report assesses strUSD on Ethereum as collateral in the [strUSD/USDC Morpho market](https://app.morpho.org/ethereum/variable/0x975c6e8b71073a82216ae464bc44f67d71988450d2542d635d88bc78fca344b1/usdc-strusd) (86% LLTV) requested in [issue #576](https://github.com/yearn/risk-score/issues/576). Unstaking takes a 7-day cooldown, and only whitelisted accounts can redeem trUSD for USDC or USDT.
+Tori Finance issues trUSD, a dollar token backed mostly by offchain money-market instruments and bank deposits held with custodians, plus onchain lending positions. strUSD is the ERC-4626 vault for staked trUSD: Tori streams yield from the reserve portfolio into the vault, so each strUSD redeems for more trUSD over time (1.0487 on December 17, 2026). This report assesses strUSD on Ethereum as collateral in the [strUSD/USDC Morpho market](https://app.morpho.org/ethereum/variable/0x975c6e8b71073a82216ae464bc44f67d71988450d2542d635d88bc78fca344b1/usdc-strusd) (86% LLTV) requested in [issue #576](https://github.com/yearn/risk-score/issues/576). Unstaking takes a 7-day cooldown, and only whitelisted accounts can redeem trUSD for USDC or USDT.
 
 **Links:** [Docs](https://docs.tori.finance/) · [App](https://app.tori.finance) · [Transparency](https://app.tori.finance/transparency) · [DefiLlama](https://defillama.com/protocol/tori-finance)
 
@@ -44,7 +42,6 @@ The contract surface is moderate: two UUPS tokens, a non-upgradeable Minting con
 - **Scale:** [DefiLlama](https://defillama.com/protocol/tori-finance) TVL has stayed between $45.9M (June 26, 2026) and its $77.9M peak (September 30) and was $60.7M on December 17. It fell $8.36M on December 13 alone.
 - **Redemptions:** Between November 4 and December 17, 2026 the [Minting](https://etherscan.io/address/0xe16b821B9F6B0a6f06a2C4a61D5d1f71cFa53F1E) contract processed 97 redemptions of 19.1M trUSD and 66 mints of 7.14M trUSD. Minting was not paused.
 - **Incidents:** None found. strUSD has never emitted `LossReported`, `LockedAmountRedistributed` or `CooldownSeized`.
-- **DEX liquidity:** The Curve strUSD/trUSD pool held about $2.1M on November 4, 2026 and $0.18M on December 17. See [Liquidity Risk](#liquidity-risk).
 - **Concentration:** 52.7% of strUSD is bridged out of Ethereum, mostly to Monad, where 12.3M strUSD is posted as Morpho collateral. Holder concentration on Ethereum was not measured.
 
 ## Funds Management
@@ -53,12 +50,12 @@ USDC and USDT paid in at mint go from Minting to a registered [custodian wallet]
 
 ### Accessibility
 
-- **trUSD:** Whitelist only. A verified user signs an order and one of Tori's minter or redeemer keys submits it. Caps are 5M trUSD minted and 500k trUSD redeemed per block. Redemptions since November 4 paid out $0.9991 per trUSD on average.
+- **trUSD:** Whitelist only. A verified user signs an order and one of Tori's minter keys submits it. Minting is capped at 5M trUSD per block.
 - **strUSD:** Anyone holding trUSD can deposit, unless blacklisted.
 
 ### Token Mint Authority
 
-strUSD shares are minted only against trUSD deposited in the same transaction. Minting is the sole `minter()` of trUSD. Each mint needs an order signed by a whitelisted user and sends the collateral to the custodian in the same transaction. With `stablesDeltaLimit` at 0, the trUSD minted cannot exceed the stablecoin paid in. Three minter keys submit these orders; they appear in the [permissions table](#critical-permission-paths-and-weakest-link). Redeemer keys [`0x3b45…471e`](https://etherscan.io/address/0x3b45316d817a97e401d3e2649983d73e15a3471e), [`0xc885…3bc9`](https://etherscan.io/address/0xc885cfbb77414813dda6142db7aa8a957b533bc9) and [`0xd5b3…f3ec`](https://etherscan.io/address/0xd5b369fbef4bbf8ac0b3c0faf4b3efde0bc2f3ec) submit redemptions under the same signature and limit checks. The timelock can replace the minter after 24 hours.
+strUSD shares are minted only against trUSD deposited in the same transaction. Minting is the sole `minter()` of trUSD. Each mint needs an order signed by a whitelisted user and sends the collateral to the custodian in the same transaction. With `stablesDeltaLimit` at 0, the trUSD minted cannot exceed the stablecoin paid in. Three minter keys submit these orders; they appear in the [permissions table](#critical-permission-paths-and-weakest-link). The timelock can replace the minter after 24 hours.
 
 ### Collateralization
 
@@ -86,29 +83,24 @@ trUSD is backed about 1:1, mostly offchain. The [Accountable feed](https://tori.
 
 ## Liquidity Risk
 
-- **Normal exit:** Start the 7-day cooldown, claim trUSD, then redeem with Tori (whitelisted accounts only, about 9 bps) or sell trUSD on Fluid.
+- **Normal exit:** Start the 7-day cooldown, claim trUSD, then redeem with Tori (whitelisted accounts only, 500k trUSD per block, about 9 bps) or sell trUSD on Fluid.
 - **Under stress:** The Admin Safe can extend the cooldown to 90 days with no delay, gatekeeper keys can switch redemptions off, and payouts depend on Tori returning funds from custody.
 - **Other way out:** The [Curve strUSD/trUSD pool](https://etherscan.io/address/0x25a637c80ad90177d0b3ff28aa2d3f74f7165ccb) fills 25k strUSD 0.7% below the vault rate, 50k 2.3% below and 100k 40% below.
 
-Figures are `get_dy` and Fluid estimate calls on December 17, 2026:
-
-- Curve held 110k strUSD and 63.7k trUSD. The [Fluid trUSD/USDC pool](https://etherscan.io/address/0x97f32e5091d0e6aee24beb398e6592ae111dee9c) converted 200k trUSD at 0.13% below par and reverted at 300k. [DexScreener](https://dexscreener.com/ethereum/0x280839980a7eD0D7717F64125fE241012E5F5815) lists no other strUSD pool.
-- One address, [`0xa8a6…a60e`](https://etherscan.io/address/0xa8a697f7fec0e99c1e6d82add6c80aafb07da60e), holds 99.99% of the Curve LP and 99.6% of the Fluid LP, so it can remove the remaining depth at any time. **TODO:** its identity is not published.
-- 6.34M trUSD was in cooldown on December 17.
-- The Morpho market had 7.22M USDC borrowed against strUSD and 7.98M supplied (90.6% utilization). A liquidator seizing more than about 50k strUSD cannot sell it within 3% and must wait out the cooldown and hold a whitelist seat, or carry the position.
+Quotes are executable `get_dy` and Fluid estimate calls on December 17, 2026, when Curve held 110k strUSD and 63.7k trUSD; the [Fluid trUSD/USDC pool](https://etherscan.io/address/0x97f32e5091d0e6aee24beb398e6592ae111dee9c) converted 200k trUSD at 0.13% below par and reverted at 300k, and [DexScreener](https://dexscreener.com/ethereum/0x280839980a7eD0D7717F64125fE241012E5F5815) lists no other strUSD pool. One address, [`0xa8a6…a60e`](https://etherscan.io/address/0xa8a697f7fec0e99c1e6d82add6c80aafb07da60e), supplies 99.99% of the Curve and 99.6% of the Fluid liquidity and can withdraw it at any time (**TODO:** identity not published). Redemptions since November 4 paid out $0.9991 per trUSD on average. A Morpho liquidator seizing more than about 50k strUSD cannot sell it within 3%.
 
 ## Centralization & Control Risks
 
 ### Critical Permission Paths and Weakest Link
 
-**Weakest credible path to material loss:** The Reward Operator [`0xA2AD…F006`](https://etherscan.io/address/0xA2ADCD948DCFB8AF6dB60c43C1c1B841e6d7F006), a wallet with no contract code, can call `reportLoss` through the [Distributor](https://etherscan.io/address/0xa0C49fFa4B7941830235cde974d9B2a8420CD375#code) and burn up to 5% of the vault's trUSD (2.52M) once every 24 hours. No Safe approval or delay applies, and the call can be repeated daily. Two custody wallets are comparably weak: the DeFi Operator holds about $5.4M of reserve lending positions (8.8% of reserves), and the custodian receives all mint collateral.
+**Weakest credible path to material loss:** The Reward Operator [`0xA2AD…F006`](https://etherscan.io/address/0xA2ADCD948DCFB8AF6dB60c43C1c1B841e6d7F006), a wallet with no contract code, can call `reportLoss` through the [Distributor](https://etherscan.io/address/0xa0C49fFa4B7941830235cde974d9B2a8420CD375#code) and burn up to 5% of the vault's trUSD (2.52M) once every 24 hours. No Safe approval or delay applies, and the call can be repeated daily. Three paths are comparably weak. The DeFi Operator holds about $5.4M of reserve lending positions (8.8% of reserves), and the custodian receives all mint collateral. On Pharos and Solana, Tori's [roles page](https://docs.tori.finance/security/roles) lists an MPC vault, not the Safe, as CCIP pool owner, token owner and token admin: it could mint unbacked remote tokens and bridge them back to release up to 1.5M tokens per 6 hours per lane from the 25.3M strUSD escrow, a loss that falls first on bridged holders.
 
-None of these wallets counts as a multisig under the [MPC wallet rule](https://github.com/yearn/risk-score/blob/master/reports/README.md#mpc-wallet-rule). The only threshold evidence is a statement Tori publishes through the [Accountable feed](https://tori.accountable.capital:8443/dashboard) (`policy_attestation`, dated October 26, 2026), saying Fordefi confirmed these approval policies:
+None of these wallets, nor the Pharos and Solana MPC vault, counts as a multisig under the [MPC wallet rule](https://github.com/yearn/risk-score/blob/master/reports/README.md#mpc-wallet-rule). The only threshold evidence is a statement Tori publishes through the [Accountable feed](https://tori.accountable.capital:8443/dashboard) (`policy_attestation`, dated October 26, 2026), saying Fordefi confirmed these approval policies:
 
 - **Custodian, DeFi Operator, timelock executor and canceller, collateral manager:** 2/4, below the rule's three-signer minimum.
 - **Reward Operator:** 3/4 for manual transactions, but 2/4 for message signing and token allowances, and "specified Tori API operations follow separate rules". All 505 of its transactions are automated reward top-ups about every 8 hours, so its real signing path is the API rule, whose scope is not published. **TODO:** ask Tori whether that rule can sign `reportLoss`.
 
-Tori's [roles page](https://docs.tori.finance/security/roles) gives no thresholds. The gate can be revisited if Tori shows that `reportLoss` needs three approvers and raises the custody wallets to at least 3 approvers, or moves these powers behind the Safe.
+Tori's [roles page](https://docs.tori.finance/security/roles) gives the Safe's 3-of-5 but no MPC thresholds, saying they are enforced in the provider's policy engine. The gate can be revisited if Tori shows that `reportLoss` needs three approvers and raises the custody wallets to at least 3 approvers, or moves these powers behind the Safe.
 
 strUSD and trUSD are UUPS proxies. Upgrades go through [ToriTimelock](https://etherscan.io/address/0xcd3c66e73abF927EAAF1238aEB5F251b4f2f667b) (24 hours), which replaced the earlier timelock on [November 19, 2026](https://etherscan.io/tx/0xcef9c03a16ca790187027409c95f5771cd9060720935c7c9c57a05da12633543). The Safe cannot grant itself the timelock's role: `grantRole` reverts for it. Minting is not upgradeable. The [Admin Safe (3/5)](https://etherscan.io/address/0x0C6Bbfd2d5666d44bf28580eDEec0263692C8316), with no modules or guard, holds every other admin power with no delay, including seizure of a blacklisted holder's funds.
 
@@ -121,13 +113,14 @@ strUSD and trUSD are UUPS proxies. Upgrades go through [ToriTimelock](https://et
 | Move mint collateral | Custodian [`0x6339…1CC7`](https://etherscan.io/address/0x63392EaB47926f6Ee3E6ACA285B367A952001CC7); collateral manager [`0x39c9…4213`](https://etherscan.io/address/0x39c9106e9be3622104a1ab97f3fcc88b65874213) sends to it | Registered custodian only; no cap | All new mint collateral |
 | Seize a blacklisted holder's strUSD or cooled trUSD | Admin Safe (3/5); blacklist by Safe or [`0xb1e5…a169`](https://etherscan.io/address/0xb1e50b7a19b8f650a6ee77dc0ac52b88059fa169) | Needs prior blacklist; no delay | Any targeted holder |
 | Withdraw bridge escrow | Admin Safe (3/5), owner of both lockboxes | No delay | 25.3M strUSD, 0.50M trUSD |
-| Mint remote tokens, then bridge back | Admin Safe (3/5) on Monad and Arbitrum; other lanes **TODO** | 1.5M per 6h per lane | Same escrow |
+| Mint remote tokens, then bridge back | Admin Safe (3/5) on Monad and Arbitrum | 1.5M per 6h per lane; [`0x5a54…66c7`](https://etherscan.io/address/0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7) can lift it with no delay | Same escrow |
+| Same, on Pharos and Solana | Tori MPC vault per the [roles page](https://docs.tori.finance/security/roles); address **TODO** | Same lane limit; no onchain quorum | Same escrow |
 | Extend cooldown to 90 days | Admin Safe (3/5) | 90-day maximum; no delay | Blocks exits |
 | Upgrade strUSD or trUSD, replace the trUSD minter, add a custodian or collateral | Admin Safe (3/5) proposes, [ToriTimelock](https://etherscan.io/address/0xcd3c66e73abF927EAAF1238aEB5F251b4f2f667b), executor [`0x039e…0ce7`](https://etherscan.io/address/0x039e71e865a34bcaaebfc641291bec6517ea0ce7) | 24h | All deposits |
 
-**Emergency roles:** Gatekeepers [`0x5a54…66c7`](https://etherscan.io/address/0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7) and [`0xb044…183d`](https://etherscan.io/address/0xb0444060adcc379e57b72c5eb7e09530351b183d) can switch off minting and redemption and remove minter, redeemer and collateral-manager keys; canceller [`0x6022…d065`](https://etherscan.io/address/0x60226cbb34445143e5f923abe2d42e5df852d065) can cancel queued timelock calls. Neither can move funds. `0x5a54…66c7` can also lift the bridge rate limits.
+**Emergency roles:** Gatekeepers [`0x5a54…66c7`](https://etherscan.io/address/0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7) and [`0xb044…183d`](https://etherscan.io/address/0xb0444060adcc379e57b72c5eb7e09530351b183d) can switch off minting and redemption and remove minter, redeemer and collateral-manager keys; canceller [`0x6022…d065`](https://etherscan.io/address/0x60226cbb34445143e5f923abe2d42e5df852d065) can cancel queued timelock calls. Neither can move funds. [`0x5a54…66c7`](https://etherscan.io/address/0x5a54bbae78a3f043a1a41d6f9eb39fb2a1f766c7) can also lift the bridge rate limits.
 
-**Inventory limits (TODO):** Role holders on strUSD, trUSD, Minting, the Distributor, both timelocks and the Ethereum, Monad and Arbitrum bridge contracts were read. Not read: token and pool controls on Pharos, Solana and Canton (no RPC configured), and the "CCIP Admin" wallet [`0x07aD…0E64`](https://etherscan.io/address/0x07aDFa5E8C7E8E80d1449DAC46C3d6e739850E64) (2/4) named in the policy statement, which has no transactions on Ethereum, Monad or Arbitrum. A weaker path on those lanes is not ruled out.
+**Inventory limits (TODO):** Role holders on strUSD, trUSD, Minting, the Distributor, both timelocks and the Ethereum, Monad and Arbitrum bridge contracts were read. Not read onchain: token and pool controls on Pharos, Solana and Canton (no RPC configured), and the "CCIP Admin" wallet [`0x07aD…0E64`](https://etherscan.io/address/0x07aDFa5E8C7E8E80d1449DAC46C3d6e739850E64) (2/4) named in the policy statement, which has no transactions on Ethereum, Monad or Arbitrum and may be the Pharos and Solana MPC vault. Canton's controls are not documented, so a weaker path there is not ruled out.
 
 ### Programmability
 
@@ -135,7 +128,7 @@ Vault accounting is onchain, but its inputs are not. An operator key pushes rewa
 
 ### External Dependencies
 
-- **Offchain custody:** Banks, investment banks and an asset manager hold 90% of reserves. Their failure or a freeze is a single point of failure for trUSD's value.
+- **Offchain custody:** Several custodian banks, investment banks and an asset manager hold 90% of reserves. A freeze at any of them would impair trUSD's backing; the quality of those assets is scored under [Collateralization](#collateralization).
 - **Morpho:** Holds the circular reserve loans described under [Collateralization](#collateralization), and is where bridged strUSD is used as collateral.
 - **Chainlink CCIP:** strUSD and trUSD are locked on Ethereum and minted on remote chains. The [strUSD lockbox](https://etherscan.io/address/0xc1A9e4BBb58573B8971C9b3C24e17f9851268F86) holds 25.3M strUSD (52.7% of supply). Monad supply is 17.6M; about 7.66M strUSD on Pharos, Solana and Canton was not read (**TODO**), so remote supply is not reconciled to escrow. Lanes are limited to 1.5M tokens per 6 hours, and Canton to 100k. Tori's docs do not list the Canton lane.
 - **Oracle (Morpho use):** The [market oracle](https://etherscan.io/address/0x1506c98cE61aC63c8438B710C054a51c5dD9A6A4#code) divides RedStone [`strUSD_FUNDAMENTAL`](https://etherscan.io/address/0x7fdA577c085330E69df3179A2A5867751A9D0cAA) (0.1% deviation, 6h heartbeat) by Chainlink [USDC/USD](https://data.chain.link/feeds/ethereum/mainnet/usdc-usd), a Low Market Risk feed (0.25%, 23h). The RedStone feed follows the vault rate, not a market price: it read 1.0486 against a vault rate of 1.0487. It would not show a trUSD depeg or an unreported reserve loss.
@@ -157,9 +150,9 @@ The issuer is Tori (BVI) Ltd. Documentation is good: roles, contract addresses a
 | [Accountable feed](https://tori.accountable.capital:8443/dashboard) | `data.ts`, `collateralization`, Tori-collateral Morpho loans | Coverage below 100%; feed older than 48h; circular share above 10% | Hourly |
 | [Custodian](https://etherscan.io/address/0x63392EaB47926f6Ee3E6ACA285B367A952001CC7) | USDC and USDT `Transfer` from the wallet | Recipient other than Minting or a known Tori account | Every block |
 | DeFi Operator on [Monad](https://monadscan.com/address/0xD07d31698E9689Af5954698b08e0c963ad9c00eb) and [Ethereum](https://etherscan.io/address/0xD07d31698E9689Af5954698b08e0c963ad9c00eb) | [AUSD](https://monadscan.com/address/0x00000000eFE302BEAA2b3e6e1b18d08D69a9012a), USDC and USDT `Transfer` from the wallet; [Monad Morpho](https://monadscan.com/address/0xD5D960E8C380B724a48AC59E2DfF1b2CB4a1eAee) `position()` in the strUSD/AUSD market; [SharpByte vault](https://monadscan.com/address/0x790e4f829fe865d432c4ea83b8b15f8871415b6c) `balanceOf` | Transfer to an unknown address; Tori-collateral loans above 10% of reserves | Hourly |
-| [Curve pool](https://etherscan.io/address/0x25a637c80ad90177d0b3ff28aa2d3f74f7165ccb), [Fluid pool](https://etherscan.io/address/0x97f32e5091d0e6aee24beb398e6592ae111dee9c) | `get_dy` at 25k and 50k strUSD; LP balance of `0xa8a6…a60e` | Impact above 3%; any LP withdrawal | Hourly |
+| [Curve pool](https://etherscan.io/address/0x25a637c80ad90177d0b3ff28aa2d3f74f7165ccb), [Fluid pool](https://etherscan.io/address/0x97f32e5091d0e6aee24beb398e6592ae111dee9c) | `get_dy` at 25k and 50k strUSD; LP balance of [`0xa8a6…a60e`](https://etherscan.io/address/0xa8a697f7fec0e99c1e6d82add6c80aafb07da60e) | Impact above 3%; any LP withdrawal | Hourly |
 | [Morpho oracle](https://etherscan.io/address/0x1506c98cE61aC63c8438B710C054a51c5dD9A6A4) | `price()` against `convertToAssets(1e18)`; both feeds' `latestRoundData()` | Divergence above 0.5%; RedStone older than 6h; Chainlink older than 23h | Hourly |
-| [strUSD lockbox](https://etherscan.io/address/0xc1A9e4BBb58573B8971C9b3C24e17f9851268F86), [trUSD lockbox](https://etherscan.io/address/0x8D21EB2945c6084797De85D7AE0c163e1971a37f) | `balanceOf`, `getAllAuthorizedCallers()`, remote `totalSupply()` | New caller; escrow below remote supply | Daily |
+| [strUSD lockbox](https://etherscan.io/address/0xc1A9e4BBb58573B8971C9b3C24e17f9851268F86), [trUSD lockbox](https://etherscan.io/address/0x8D21EB2945c6084797De85D7AE0c163e1971a37f) | `getAllAuthorizedCallers()`, `balanceOf`, remote `totalSupply()` | New caller (every block); escrow below remote supply (daily) | Every block |
 
 ---
 
@@ -167,7 +160,7 @@ The issuer is Tori (BVI) Ltd. Documentation is good: roles, contract addresses a
 
 ### Key Risks
 
-- **Critical: wallets with fewer than three approvers can cause losses.** One operator wallet can burn up to 5% of vault trUSD a day, and 2/4 wallets hold about 9% of reserves and receive all mint collateral; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
+- **Critical: wallets that are not multisigs can cause losses.** One operator wallet can burn up to 5% of vault trUSD a day, 2/4 wallets hold about 9% of reserves and receive all mint collateral, and an MPC vault controls the Pharos and Solana bridges; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
 - **Critical: backing is mostly offchain and barely above 100%.** Reported coverage is 100.08%, 89.7% of it from private custodian data, and 8.86% of reserves are loans against Tori's own tokens.
 - **Exits are slow and thin.** Unstaking takes 7 days, redemption is whitelist-only, and DEX pools absorb about 50k strUSD within 3%.
 - **The Admin Safe (3/5) acts with no delay.** It can seize a blacklisted holder's strUSD, withdraw the 25.3M strUSD bridge escrow and extend the cooldown to 90 days.
@@ -187,7 +180,7 @@ The issuer is Tori (BVI) Ltd. Documentation is good: roles, contract addresses a
 
 ### Critical Risk Gates
 
-- **Total centralization:** Fail. The Reward Operator can burn up to 5% of vault trUSD a day, and the DeFi Operator and custodian wallets (2/4) hold or receive reserves, all with no onchain delay. None qualifies as a multisig under the MPC wallet rule.
+- **Total centralization:** Fail. The Reward Operator can burn up to 5% of vault trUSD a day, the DeFi Operator and custodian wallets (2/4) hold or receive reserves, and an MPC vault owns the Pharos and Solana bridge contracts, all with no onchain delay. None qualifies as a multisig under the MPC wallet rule.
 - **Unverifiable reserves:** Pass, pending independent assurance. 89.7% of reserves are reported from private custodian data and HT Digital's letters record sight of collateral only. Reported coverage below 100%, a stale feed, or a failed ownership review would flip it.
 - **No audit:** Pass, pending a review of the post-audit code. Two firms audited the core contracts, but the deployed strUSD loss cap and the CCIP bridge contracts are not in either report.
 
@@ -201,7 +194,7 @@ A failed gate caps the Final Score at 5.00. The category scores below give the u
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 
-**Score: 4.33/5** - Governance 5.0, Programmability 4.0, Dependencies 4.0. Governance is the EOA row: the Reward Operator's `reportLoss` path and the 2/4 custody wallets have no qualifying threshold and no delay. Rewards, losses, minting and redemption all depend on Tori's keys and offchain accounting. Value depends on offchain custodians, with CCIP, Morpho and two oracle providers also critical.
+**Score: 4.33/5** - Governance 5.0, Programmability 4.0, Dependencies 4.0. Governance is the EOA row: the Reward Operator's `reportLoss` path and the 2/4 custody wallets have no qualifying threshold and no delay. Rewards, losses, minting and redemption all depend on Tori's keys and offchain accounting. Value depends on several offchain custodians, with CCIP, Morpho and two oracle providers also critical; no single protocol failure breaks it, which keeps Dependencies at row 4.
 
 #### Category 3: Funds Management (Weight: 30%)
 

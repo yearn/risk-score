@@ -988,7 +988,15 @@ def tori_strusd_data() -> dict:
         "collateral": [
             {"asset": "trUSD", "address": "0xd0580192E98eA6CEB9c7b6191Ed2E27560911697"},
         ],
-        "infrastructure": ["Chainlink CCIP", "Accountable", "Curve"],
+        "infrastructure": [
+            "Chainlink CCIP",
+            "Accountable",
+            "Curve",
+            "Fluid",
+            "Morpho",
+            "Redstone",
+            "Chainlink",
+        ],
     }
 
 
