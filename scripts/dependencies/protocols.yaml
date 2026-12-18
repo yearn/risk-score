@@ -1160,3 +1160,16 @@ protocols:
     - Chainlink
     - Redstone
     - LayerZero
+  drakewell_usddw:
+    name: Drakewell (USDdw)
+    chain: ethereum
+    type: lending
+    address: '0x2B5895b716311A1eaC8f93fB88C56aF9eC8C1A69'
+    report: reports/report/drakewell-usddw.md
+    collateral:
+    - asset: USDC
+      address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+    - asset: Quantitative arbitrage
+    - asset: Private credit
+    infrastructure:
+    - Accountable

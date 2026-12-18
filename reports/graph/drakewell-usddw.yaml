@@ -1,0 +1,139 @@
+slug: drakewell-usddw
+title: Drakewell USDdw Dependencies
+chain: ethereum
+
+categories:
+  - id: vault
+    label: Tokens
+  - id: strategy
+    label: Loan
+  - id: governance
+    label: Governance
+  - id: infra
+    label: Protocol contracts
+  - id: dependency
+    label: Reserves and dependencies
+
+nodes:
+  - id: usddw
+    label: USDdw (JUSD shares)
+    category: vault
+    address: '0x2B5895b716311A1eaC8f93fB88C56aF9eC8C1A69'
+    note: Share token and vault. Onchain symbol is still JUSD. The claim was $19.8M on December 15, 2026. Anyone can deposit.
+  - id: strategy
+    label: Open-term loan
+    category: strategy
+    address: '0x4c376DF2f5182F5373502ccAB12700c479d8A128'
+    note: Upgradeable Accountable loan contract. Lends vault USDC to one borrower at 12.5%. The share price keeps accruing until the manager calls coverDefault.
+  - id: manager
+    label: Investment manager (EOA)
+    category: governance
+    address: '0x2aa53F1b5b1aEb17b908842858725F95c190d2a3'
+    note: Can upgrade the loan alone with no timelock. Also sets the rate, pauses, and starts and recognizes defaults.
+  - id: borrower
+    label: Borrower (EOA)
+    category: governance
+    address: '0xb1D98a5578E5d9e972e5EFE618682Eb4CF161789'
+    note: Can draw all idle USDC. Forwards it to other wallets that fund the offchain book. Only this address can repay.
+  - id: safe
+    label: Accountable Safe (2/3)
+    category: governance
+    address: '0x4B07AaA370189E5603DF56C84f59c5A59181BFB1'
+    note: Owns the fee manager and global registry, and receives fees. Turning on the loan's security-admin setting would let it upgrade the loan alone; it would not become a co-signer.
+  - id: feemanager
+    label: Fee manager
+    category: infra
+    address: '0x25cf00Fce3368b7145A5CCc2989233DFdCDE9C24'
+    note: Upgradeable by the Safe with no timelock. The loan trusts its fee values without a cap, so a new version could dilute every holder.
+  - id: globals
+    label: Global registry
+    category: infra
+    address: '0xA330BEF5d7E1B5c059d24cF0251eF41556312470'
+    note: Stores the security-admin and operations-admin addresses. Both roles are switched off on this loan.
+  - id: usdc
+    label: USDC
+    category: dependency
+    address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
+    note: Deposit asset. The vault held $92.8K on December 15, 2026; the rest of the claim is the loan.
+  - id: binance
+    label: Binance
+    category: dependency
+    link: https://drakewell.accountable.capital/
+    note: Attested balance of $16.2M on December 16, 2026. Reserves back the Ethereum and Arbitrum vaults together.
+  - id: credit
+    label: Private credit
+    category: dependency
+    link: https://drakewell.accountable.capital/
+    note: $8.50M from a signed report dated August 12, 2026. Reserves back the Ethereum and Arbitrum vaults together.
+  - id: plume
+    label: Plume holdings
+    category: dependency
+    link: https://drakewell.accountable.capital/
+    note: Attested balance of $5.64M on December 16, 2026. The assets held there are not disclosed.
+  - id: othervenues
+    label: Other exchanges and wallets
+    category: dependency
+    link: https://drakewell.accountable.capital/
+    note: Attested balance of $1.22M on December 16, 2026, mostly KuCoin, Ethereum wallets and MEXC.
+
+edges:
+  - from: usddw
+    to: strategy
+    kind: allocates-to
+    label: 99.5% of claim
+  - from: strategy
+    to: borrower
+    kind: routes-through
+    label: borrow() releases USDC
+  - from: usdc
+    to: usddw
+    kind: routes-through
+    label: Open deposits; 0.5% of claim held idle
+  - from: borrower
+    to: binance
+    kind: deposits-into
+    label: 51.4% of reserves
+  - from: borrower
+    to: credit
+    kind: deposits-into
+    label: 26.9% of reserves
+  - from: borrower
+    to: plume
+    kind: deposits-into
+    label: 17.8% of reserves
+  - from: borrower
+    to: othervenues
+    kind: deposits-into
+    label: 3.9% of reserves
+  - from: strategy
+    to: usddw
+    kind: mints
+    label: mintShares (fees)
+  - from: manager
+    to: strategy
+    kind: controls
+    label: investmentManager, including upgrade
+  - from: borrower
+    to: strategy
+    kind: holds-role
+    label: borrower
+  - from: safe
+    to: feemanager
+    kind: controls
+    label: owner, including upgrade and setFeeStructure
+  - from: feemanager
+    to: strategy
+    kind: controls
+    label: fee values read on every accrual
+  - from: manager
+    to: feemanager
+    kind: holds-role
+    label: setPerformanceFee up to 50% of interest
+  - from: strategy
+    to: safe
+    kind: routes-fees-to
+    label: 3% performance fee
+  - from: safe
+    to: globals
+    kind: controls
+    label: owner, security admin, operations admin

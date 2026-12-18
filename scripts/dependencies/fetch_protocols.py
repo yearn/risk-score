@@ -858,6 +858,27 @@ def ondo_usdy_data() -> dict:
     }
 
 
+def drakewell_usddw_data() -> dict:
+    """Drakewell USDdw dependency data from the Ethereum credit-vault assessment.
+
+    The share token is an Accountable open-term loan. Depositors send USDC in.
+    The borrower EOA draws it, and the share price accrues at the contractual rate.
+    """
+    return {
+        "name": "Drakewell (USDdw)",
+        "chain": "ethereum",
+        "type": "lending",
+        "address": "0x2B5895b716311A1eaC8f93fB88C56aF9eC8C1A69",
+        "report": "reports/report/drakewell-usddw.md",
+        "collateral": [
+            {"asset": "USDC", "address": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"},
+            {"asset": "Quantitative arbitrage"},
+            {"asset": "Private credit"},
+        ],
+        "infrastructure": ["Accountable"],
+    }
+
+
 def flare_fxrp_data() -> dict:
     """Ethereum FXRP dependency data from the lending collateral assessment."""
     return {
@@ -1114,6 +1135,7 @@ def main():
     data["protocols"]["venice_vvv"] = venice_vvv_data()
     data["protocols"]["yearn_ysybold"] = yearn_ysybold_data()
     data["protocols"]["tangent_susg"] = tangent_susg_data()
+    data["protocols"]["drakewell_usddw"] = drakewell_usddw_data()
 
     # Write YAML
     with open(OUTPUT_PATH, "w") as f:
