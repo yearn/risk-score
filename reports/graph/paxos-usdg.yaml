@@ -42,7 +42,7 @@ nodes:
       EOA; 1B capacity refilling over 1h. allowAnyMintAndBurnAddress = false,
       but its only whitelisted destination is itself — the single key can
       mint 1B immediately (~25B per 24h) and transfer it anywhere (simulated
-      at block 26,481,596). Key custody model unknown. Weakest path to
+      at block 26,653,276). Key custody model unknown. Weakest path to
       unbacked supply.
   - id: oft-wrapper
     label: OFTWrapper (LayerZero V2)
@@ -74,22 +74,25 @@ nodes:
       ATTESTOR EOA signature (roles mutually exclusive). USDG routes to
       Arbitrum, Ink, X Layer, Solana, Robinhood Chain, Mantle (100M inbound
       bucket each); remote messengers are admin'd by the MPC wallet (Solana:
-      keypair 2apB) with no timelock. Live since Oct 21 2026.
+      keypair 2apB) with no timelock. Live since Oct 21 2026 (221M USDG
+      minted, 169M burned through Dec 17 2026).
   - id: facets
-    label: Token Facets (5 contracts, 118 selectors)
+    label: Token Facets (3 active contracts, 60 selectors)
     address: "0x77fe0365db15a1ec05833b7c1802d68356a363df"
     category: infra
     note: >-
-      PayoutGroup / MultiplierMgmt / TokenExtensions / TokenAdmin /
-      ClaimableRewards. Live since Feb 28 2026; routed via setFacet under
-      DEFAULT_ADMIN (24h timelock). Address shown is PayoutGroupFacet.
+      PayoutGroup / TokenExtensions / TokenAdmin. On Dec 16 2026, a 24h-
+      timelocked batchSetFacet zeroed 58 V3 rewards selectors (removing
+      ClaimableRewardsFacet and MultiplierMgmtFacet), leaving 60 routed
+      selectors. Address shown is PayoutGroupFacet.
   - id: rewards-eoas
-    label: Rewards Hot Wallets (3 EOAs)
+    label: Rewards Hot Wallets (3 EOAs, facets unrouted)
     address: "0x55f78e37adb9d1f6931c1da7314b374558ae9684"
     category: governance
     note: >-
       MULT_RATE, PAYOUT_GROUP_REGISTRAR, CLAIM_OPERATOR. Single keys, no
-      timelock. Cannot mint or seize principal. Address shown is the
+      timelock. Cannot mint or seize principal; rewards facets were unrouted
+      on Dec 16 2026 and claimSource holds 0 USDG. Address shown is the
       registrar; others are 0x4e43…eef8 and 0x5fd9…2e38.
 
   # === Governance ===
@@ -111,32 +114,53 @@ nodes:
       OpenZeppelin TimelockController deployed Sep 30 2026. DEFAULT_ADMIN,
       BRIDGE_MANAGER, RATE_LIMITER, FEE_WITHDRAWER on SC5. MPC wallet is
       sole proposer, executor and canceller.
-  - id: default-admin-multisig
-    label: DEFAULT_ADMIN Multisig (20 owners, thresh 3)
-    address: "0x137Dcd97872dE27a4d3bf36A4643c5e18FA40713"
-    category: governance
-    note: SimpleMultiSig; NO current governance roles (was proposer/executor)
-  - id: ops-multisig
-    label: Operational Multisig (20 owners, thresh 3)
-    address: "0x0644Bd0248d5F89e4F6E845a91D15c23591e5D33"
-    category: governance
-    note: SimpleMultiSig; NO current governance roles
   - id: ops-mpc
-    label: Operations MPC Wallet (Fordefi)
+    label: Operations MPC Wallet (undocumented; treated as EOA)
     address: "0x3Af3e85f4f97De7AD0f000B724Fb77fE5ffc024B"
     category: governance
     note: >-
-      MPC wallet (key sharded); PAUSE + ASSET_PROTECTION on token;
-      PROPOSER+EXECUTOR+CANCELLER on both timelocks; SUPPLY_CONTROLLER_MANAGER
-      on SupplyControl (add controllers, limits, whitelists — no timelock);
-      PAUSE on SC5.
+      Fails all three MPC wallet rule conditions (provider, >=3 threshold,
+      independent attribution undocumented), so treated as an EOA. Holds
+      PAUSE + ASSET_PROTECTION on token; PROPOSER+EXECUTOR+CANCELLER on both
+      timelocks; SUPPLY_CONTROLLER_MANAGER on SupplyControl (add controllers,
+      limits, whitelists — no timelock); PAUSE on SC5.
   - id: gas-station
     label: Issuance Treasury / MPC Gas Station
     address: "0x264bd8291fae1d75db2c5f573b07faa6715997b5"
     category: infra
     note: >-
-      SC1's and SC4's only permitted mint destination (5.9M USDG held). Also
-      the MPC gas funder — nonce 6.48M+, just-in-time ETH, services 62+ EOAs.
+      SC1's and SC4's only permitted mint destination (12.6M USDG held at
+      block 26,653,276). Also the MPC gas funder — just-in-time ETH.
+  - id: sc5-witness
+    label: SC5 Witness EOA
+    address: "0x800ac3242a6bacfca4b510be2cc6a156f9c28025"
+    category: governance
+    note: >-
+      Sole WITNESS_ROLE holder on SC5 (CrossChainBridgeMessenger); fresh EOA
+      with undisclosed operator. Co-signs mints with ATTESTOR_ROLE.
+  - id: sc5-attestor
+    label: SC5 Attestor EOA
+    address: "0x531f8a5df301199c1a307fdf0353335f0295bfea"
+    category: governance
+    note: >-
+      Sole ATTESTOR_ROLE holder on SC5 (CrossChainBridgeMessenger); fresh EOA
+      with undisclosed operator. Co-signs mints with WITNESS_ROLE.
+  - id: usdg0-lock
+    label: USDG0 Lock Adapter (HyperEVM)
+    address: "0xa755782A71Bb7ae05cE9B74646ddb52206b96A65"
+    category: infra
+    note: >-
+      Upgradeable LayerZero OFTWrapper escrowing 830K USDG (829,716.09 USDG
+      at block 26,653,276) backing HyperEVM USDG0 (0x9522…1505). Not a USDG
+      supply controller — cannot mint canonical USDG. 3-of-3 DVN quorum
+      (Deutsche Telekom, LayerZero Labs, Nethermind).
+  - id: usdg0-onesig
+    label: LayerZero OneSig (3/5, USDG0)
+    address: "0xD3f64a0018F3eEC5CFf4D2e7e0BD1626Baeb697d"
+    category: governance
+    note: >-
+      Owner, proxy-admin owner, and LayerZero delegate of the Ethereum USDG0
+      lock adapter; no timelock.
 
   # === External dependencies ===
   - id: dep-paxos-custody
@@ -201,7 +225,7 @@ edges:
   - from: facets
     to: usdg
     kind: routes-through
-    label: 118 selectors (rewards + admin + permits)
+    label: 60 active selectors (admin + permits + payout-group storage)
   - from: ops-mpc
     to: usdg
     kind: holds-role
@@ -264,3 +288,23 @@ edges:
     to: dep-layerzero
     kind: routes-through
     label: cross-chain transfer
+  - from: sc5-witness
+    to: sc5-bridge
+    kind: holds-role
+    label: WITNESS_ROLE (co-signs mints)
+  - from: sc5-attestor
+    to: sc5-bridge
+    kind: holds-role
+    label: ATTESTOR_ROLE (co-signs mints)
+  - from: usdg0-onesig
+    to: usdg0-lock
+    kind: controls
+    label: owner + proxy admin + LZ delegate (3/5, no timelock)
+  - from: usdg0-lock
+    to: usdg
+    kind: routes-through
+    label: escrows 830K USDG (lock-only, no mint role)
+  - from: usdg0-lock
+    to: dep-layerzero
+    kind: routes-through
+    label: HyperEVM USDG0 bridge (3-of-3 DVNs)
