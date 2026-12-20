@@ -98,7 +98,7 @@ nodes:
   - id: dep-preferred-shares
     label: DAT Preferred Shares (STRC)
     category: dependency
-    note: STRC ~86.7% of asset reserves; SATA $0; Accountable coverage 93.06% of circulating supply (Dec 17, 2026), below 100% since Oct 12
+    note: STRC ~80.4% of reserves; SATA $0; Apyx-reported coverage 95.2% of circulating supply (Dec 20, 2026; Accountable stopped Dec 19), below 100% since Oct 12
   - id: dep-mpc-custody
     label: U.S. Brokerage Custody
     category: dependency
@@ -141,7 +141,7 @@ nodes:
     label: Chainlink APXUSD / USD feed
     address: "0x651b101f72f82630cf59c68e6ee4305afbd3b1f5"
     category: dependency
-    note: Published NAV (0.941 at Dec 17, 2026; low 0.886 on Dec 4); tracks Accountable's collateral ratio, capped at 1.0
+    note: Published NAV (0.952 at Dec 20, 2026; low 0.886 on Dec 4); matches Apyx's own reported NAV since Accountable stopped, capped at 1.0; upstream not published
   - id: dep-ccip
     label: Chainlink CCIP (Base + BNB + Solana + Monad)
     address: "0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5"
