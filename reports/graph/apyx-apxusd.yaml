@@ -82,17 +82,17 @@ nodes:
     label: Guardian / Upgrader Safe (4-of-7)
     address: "0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"
     category: governance
-    note: requestMint (0), UPGRADER (3d), PAUSER + setFeeCurve + setUnlockReceipt (0), UNPAUSER (4h), supply cap (1d), YIELD_OPERATOR (0); CCIP pool owner (can set rebalancer and withdraw ~20.23M escrow with no delay). All six Admin Safe owners are also owners
+    note: requestMint (0), UPGRADER (3d), PAUSER + setFeeCurve + setUnlockReceipt (0), UNPAUSER (4h), supply cap (1d), YIELD_OPERATOR (0); CCIP pool owner (can set rebalancer and withdraw ~20.23M escrow with no delay). Holds ~47.0M apxUSD + ~3.39M apyUSD of unbacked inventory (Dec 20, 2026). All six Admin Safe owners are also owners
   - id: liquidity-safe
     label: Liquidity Safe (2-of-4)
     address: "0xe6f8ad24367c1038ad1ce15af72a62408ba33c46"
     category: governance
-    note: Weakest link (gate failure). No AccessManager roles; holds ~48.94M apxUSD + ~3.08M apyUSD of unbacked inventory and 99.98% of the Curve v3 LP; receives CoW and redemption-contract proceeds
+    note: Weakest link (gate failure). No AccessManager roles; holds ~4.23M apxUSD + ~3.08M apyUSD of unbacked inventory and 99.98% of the Curve v3 LP (~12.4M apxUSD-equivalent, Dec 20, 2026); moved 45M apxUSD to the Guardian Safe on Dec 18; receives CoW and redemption-contract proceeds
   - id: ops-safe
     label: Operations Safe (3-of-6)
     address: "0x37b0779a66edc491df83e59a56d485835323a555"
     category: governance
-    note: No AccessManager roles; holds 248,516 STRCx of onchain backing (Dec 17, 2026)
+    note: No AccessManager roles; holds 248,832 STRCx of onchain backing (Dec 20, 2026)
 
   # === External dependencies ===
   - id: dep-preferred-shares
@@ -187,7 +187,7 @@ nodes:
     label: STRCx Safe (3-of-6)
     address: "0x7860c40ea085a2b4c275900def5f894570b452d1"
     category: governance
-    note: Holds 436,363 STRCx and 5.20M apxUSD; with the Operations Safe it matched Wolf's Nov 30 onchain STRCx ($79.6M)
+    note: Holds 406,248 STRCx (Dec 20, 2026) and 5.20M apxUSD; with the Operations Safe it matched Wolf's Nov 30 onchain STRCx ($79.6M)
 
 edges:
   # === Governance flow ===
@@ -258,10 +258,14 @@ edges:
     to: minter-v0
     kind: holds-role
     label: requestMint / executeMint (role 2)
+  - from: guardian-safe
+    to: apxUSD
+    kind: controls
+    label: ~52.0M unbacked inventory, no timelock
   - from: liquidity-safe
     to: apxUSD
     kind: controls
-    label: ~48.94M unbacked inventory, no timelock (weakest link)
+    label: ~12.4M unbacked inventory, no timelock (weakest link)
   - from: access-manager
     to: redemption-contracts
     kind: manages
@@ -383,11 +387,11 @@ edges:
   - from: dep-strcx
     to: ops-safe
     kind: routes-through
-    label: self-custody (248,516 STRCx)
+    label: self-custody (248,832 STRCx)
   - from: dep-strcx
     to: strcx-safe
     kind: routes-through
-    label: self-custody (436,363 STRCx)
+    label: self-custody (406,248 STRCx)
   - from: dep-ccip
     to: remote-apxusd
     kind: mints

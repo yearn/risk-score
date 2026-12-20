@@ -1,11 +1,11 @@
 # Protocol Risk Assessment: Apyx
 
-- **Assessment Date:** April 19, 2026 (Updated: December 17, 2026)
+- **Assessment Date:** April 19, 2026 (Updated: December 20, 2026)
 - **Token:** apxUSD
 - **Chain:** Ethereum + Base + BNB Chain + Solana + Monad
 - **Token Address:** [`0x98a878B1CD98131b271883b390F68d2c90674665`](https://etherscan.io/address/0x98a878B1CD98131b271883b390F68d2c90674665)
 - **Final Score: 5.00/5.0**
-- **Snapshot:** December 17, 2026
+- **Snapshot:** December 20, 2026
 - **Status:** GATED
 
 ## Overview + Links
@@ -66,11 +66,11 @@ Those limits do not cover apxUSD that already exists. Apyx holds about $153M of 
 
 ### Collateralization
 
-- **Coverage is below 100%.** The [Accountable API](https://api.accountable.apyx.fi/dashboard) reports $97.9M of asset reserves against 105M circulating apxUSD: 93.1% coverage, a $7.30M shortfall, and a $0.9204 redemption value. Coverage has been below 100% since October 12.
+- **Coverage is below 100%.** On December 17 the [Accountable API](https://api.accountable.apyx.fi/dashboard) reported $97.9M of asset reserves against 105M circulating apxUSD: 93.1% coverage, a $7.30M shortfall, and a $0.9204 redemption value. The API returned errors on December 20; Accountable's [registry](https://www.accountable.capital/data-feeds) showed 95.8% on December 19. Coverage has been below 100% since October 12. Reserve, coverage and Curve figures in this report are December 17 values.
 - **The ratio depends on a classification Apyx controls.** Accountable excludes $76.6M of "inventory" and $76.7M of "protocol-owned liquidity" from circulating supply. Asset reserves equal 37.9% of total supply.
 - **Reserves are one issuer's preferred stock.** Accountable's split is 86.7% STRC and 13.3% cash and equivalents. STRC is equity, subordinate to Strategy's debt, and its price follows Bitcoin.
 - **Composition changes within the month.** Wolf's [November report](https://docs.apyx.fi/collateral-and-custody/third-party-attestation#november-2026) shows $96.5M on November 30: $79.6M onchain STRCx, $14.6M STRC at brokerages, and $2.31M of "preferred stock derivatives". On November 11 the derivatives were $49.8M of $109M. The instruments, counterparties, and venues are not disclosed.
-- **Custody.** The two Apyx Safes held 685K STRCx at the snapshot, about $64.5M at the [DefiLlama mark](https://coins.llama.fi/prices/current/ethereum:0x1aad217b8f78dba5e6693460e8470f8b1a3977f3) and two-thirds of asset reserves. STRCx is issued by Payward's xStocks line against STRC held 1:1. Wolf's reports through September name Alpaca as the brokerage; the October and November reports name none. The cash custodian has never been named.
+- **Custody.** The two Apyx Safes held 655K STRCx at the snapshot, about $61.7M at the [DefiLlama mark](https://coins.llama.fi/prices/current/ethereum:0x1aad217b8f78dba5e6693460e8470f8b1a3977f3) and nearly two-thirds of asset reserves. STRCx is issued by Payward's xStocks line against STRC held 1:1. Wolf's reports through September name Alpaca as the brokerage; the October and November reports name none. The cash custodian has never been named.
 
 ### Provability
 
@@ -99,14 +99,15 @@ A KyberSwap quote routed across Curve and Uniswap V4 returned 447K USDC for 500K
 
 ### Critical Permission Paths and Weakest Link
 
-**Weakest credible path to material loss:** any two of the four signers of the [Liquidity Safe (2/4)](https://etherscan.io/address/0xe6f8ad24367c1038ad1ce15af72a62408ba33c46) can put 48.9M pre-minted apxUSD into circulation. Reserves do not back that balance, because Accountable counts it as inventory. Releasing it without adding reserves would cut coverage from 93.1% to about 63.5%, the same effect on holders as an unbacked mint. It takes one Safe transaction, with no timelock, rate limit, or role check, and the mint path's limits do not apply to tokens already minted. The Safe moves this balance routinely: it sent out 4.88M apxUSD between November 30 and the snapshot, including 2.0M to an EOA that forwarded it onward ([example](https://etherscan.io/tx/0x8bf14cb5bfcbf875482a663fdf0d083f5e04210fce16550c8469d64ece526415)). Two signers is below the three-signer floor, so the Total centralization gate fails.
+**Weakest credible path to material loss:** any two of the four signers of the [Liquidity Safe (2/4)](https://etherscan.io/address/0xe6f8ad24367c1038ad1ce15af72a62408ba33c46) can put about 12.4M apxUSD of pre-minted inventory into circulation: 4.23M apxUSD, 3.08M apyUSD, and the apxUSD side of the Curve pool, where it owns 99.98% of the liquidity. Reserves do not back that balance, because Accountable counts it as inventory and protocol-owned liquidity. Releasing it without adding reserves would cut coverage from 93.1% to about 83%, the same effect on holders as an unbacked mint of 11% of circulating supply. It takes one Safe transaction, with no timelock, rate limit, or role check, and the mint path's limits do not apply to tokens already minted. The Safe moves this balance routinely: it sent 2.0M to an EOA that forwarded it onward ([example](https://etherscan.io/tx/0x8bf14cb5bfcbf875482a663fdf0d083f5e04210fce16550c8469d64ece526415)), and on December 18 it moved [45M apxUSD to the Guardian Safe](https://etherscan.io/tx/0x343d061037b4f37ab061831eaac7b397c259bad139d7468f00f82f45d9f13bd2). Two signers is below the three-signer floor, so the Total centralization gate fails.
 
 All roles sit in one AccessManager whose admin is the [Admin Safe (4/6)](https://etherscan.io/address/0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96). apxUSD and apyUSD upgrades need the Guardian Safe and a 3-day delay, and the Admin Safe cannot shorten that without a 3-day scheduled operation. All six Admin Safe signers also sign the Guardian Safe, so the two are not independent. Several other fund-holding contracts have no delay at all: the exit queue, the CCIP escrow, and the remote-chain tokens. The Guardian Safe can pause apxUSD, apyUSD, and the exit queue, and deny-list any address, instantly.
 
 | Power | Controlled by | Limits & delay | At risk |
 |-------|---------------|----------------|---------|
-| Release pre-minted apxUSD into circulation | [Liquidity Safe (2/4)](https://etherscan.io/address/0xe6f8ad24367c1038ad1ce15af72a62408ba33c46) | None | 48.9M apxUSD, 3.08M apyUSD and the Curve LP; coverage 93.1% → ~63.5% |
-| Move onchain STRCx reserves | [Operations Safe (3/6)](https://etherscan.io/address/0x37b0779a66edc491df83e59a56d485835323a555), [STRCx Safe (3/6)](https://etherscan.io/address/0x7860c40ea085a2b4c275900def5f894570b452d1) | None | 685K STRCx, about two-thirds of asset reserves |
+| Release pre-minted apxUSD into circulation | [Liquidity Safe (2/4)](https://etherscan.io/address/0xe6f8ad24367c1038ad1ce15af72a62408ba33c46) | None | 4.23M apxUSD, 3.08M apyUSD and the Curve LP (~12.4M apxUSD); coverage 93.1% → ~83% |
+| Release pre-minted apxUSD into circulation | [Guardian Safe (4/7)](https://etherscan.io/address/0xf9862efc1704ac05e687f66e5cd8c130e5663ce2) | None | 47.0M apxUSD and 3.39M apyUSD (~52.0M apxUSD); coverage 93.1% → ~62% |
+| Move onchain STRCx reserves | [Operations Safe (3/6)](https://etherscan.io/address/0x37b0779a66edc491df83e59a56d485835323a555), [STRCx Safe (3/6)](https://etherscan.io/address/0x7860c40ea085a2b4c275900def5f894570b452d1) | None | 655K STRCx, nearly two-thirds of asset reserves |
 | Move brokerage STRC, derivatives and cash | Preference Foundation accounts; signers and policy `TODO` (not disclosed) | Unknown | About one-third of asset reserves |
 | Upgrade the apyUSD exit queue | [Admin Safe (4/6)](https://etherscan.io/address/0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96), by remapping the upgrade role | None: [UnlockReceipt](https://etherscan.io/address/0x9bf51f33955ec70f87c4b5c49441815589043237) has a 0-second admin delay | 7.13M apxUSD of pending exits |
 | Withdraw the CCIP escrow | [Guardian Safe (4/7)](https://etherscan.io/address/0xf9862efc1704ac05e687f66e5cd8c130e5663ce2), owner of the [token pool](https://etherscan.io/address/0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5) | None | 20.2M apxUSD backing remote holders |
@@ -140,7 +141,7 @@ Six founding contributors are [named publicly](https://apyx.fi/#team); five are 
 
 | Target | Getter or event | Threshold | Frequency |
 |--------|-----------------|-----------|-----------|
-| [Liquidity Safe](https://etherscan.io/address/0xe6f8ad24367c1038ad1ce15af72a62408ba33c46) | apxUSD and apyUSD `Transfer` out; Curve LP `Transfer`; `AddedOwner`, `RemovedOwner`, `ChangedThreshold` | Outflow above 1M in a day; any LP or signer change | hourly |
+| [Liquidity Safe](https://etherscan.io/address/0xe6f8ad24367c1038ad1ce15af72a62408ba33c46) and [Guardian Safe](https://etherscan.io/address/0xf9862efc1704ac05e687f66e5cd8c130e5663ce2) | apxUSD and apyUSD `Transfer` out; Curve LP `Transfer`; `AddedOwner`, `RemovedOwner`, `ChangedThreshold` | Outflow above 1M in a day; any LP or signer change | hourly |
 | [Operations Safe](https://etherscan.io/address/0x37b0779a66edc491df83e59a56d485835323a555) and [STRCx Safe](https://etherscan.io/address/0x7860c40ea085a2b4c275900def5f894570b452d1) | [STRCx](https://etherscan.io/token/0x1aad217b8f78dba5e6693460e8470f8b1a3977f3) `balanceOf` | Combined balance down more than 5% in 24 hours | daily |
 | [Accountable API](https://api.accountable.apyx.fi/dashboard) | Recompute `(STRC + cash + other) / (total supply − inventory − POL)` | Coverage below 90%; inventory plus POL moves more than $10M in a day; stale `ts` | daily |
 | [Wolf attestations](https://docs.apyx.fi/collateral-and-custody/third-party-attestation) | New monthly report | Not published 30 days after month-end; derivatives above 10% of the total | monthly |
@@ -163,11 +164,11 @@ Six founding contributors are [named publicly](https://apyx.fi/#team); five are 
 
 ### Key Risks
 
-- **Critical: two signers control unbacked supply.** A 2-of-4 Safe holds 48.9M pre-minted apxUSD that reserves do not cover and can release it with no delay, cutting coverage from 93.1% to about 63.5%.
+- **Critical: two signers control unbacked supply.** A 2-of-4 Safe holds about 12.4M of pre-minted apxUSD that reserves do not cover and can release it with no delay, cutting coverage from 93.1% to about 83%.
 - **Critical: reserves are below liabilities.** Coverage is 93.1% of circulating supply ($7.30M short) and fell to 87.5% on December 5; it has been below 100% since October 12.
 - **Critical: the peg has broken three times in 2026.** apxUSD fell to $0.749 in June, $0.931 in November and $0.833 in December, and trades at $0.936.
 - **Exits are thin and issuer-owned.** A 500K apxUSD sale clears 18.7% below par; Apyx owns 99.98% of the pool's liquidity and withdrew it during the June break.
-- **No-delay powers over user funds.** Apyx Safes can upgrade the 7.13M exit queue, withdraw the 20.2M bridge escrow, and move the STRCx reserves without a timelock.
+- **No-delay powers over user funds.** Apyx Safes can release 52M more uncovered inventory, upgrade the 7.13M exit queue, withdraw the 20.2M bridge escrow, and move the STRCx reserves without a timelock.
 
 ### Key Strengths
 
@@ -183,7 +184,7 @@ Six founding contributors are [named publicly](https://apyx.fi/#team); five are 
 
 ### Critical Risk Gates
 
-- **Total centralization:** Fail. The [Liquidity Safe (2/4)](https://etherscan.io/address/0xe6f8ad24367c1038ad1ce15af72a62408ba33c46) can release 48.9M pre-minted apxUSD that reserves do not cover, with no delay. Moving that inventory behind three or more signers and a timelock, or burning it, would clear the gate.
+- **Total centralization:** Fail. The [Liquidity Safe (2/4)](https://etherscan.io/address/0xe6f8ad24367c1038ad1ce15af72a62408ba33c46) can release about 12.4M of pre-minted apxUSD that reserves do not cover, with no delay. Moving that inventory behind three or more signers and a timelock, or burning it, would clear the gate.
 - **Unverifiable reserves:** Pass, pending continued attestation. Reserves are mostly offchain and verified by Wolf's monthly reports and the Accountable feed; the gate would fail if either stopped or if undisclosed derivatives again made up a large share of month-end investments.
 
 The gate caps the score at 5.00. Category scores are kept to show the underlying risk: 4.05 without the gate.
@@ -196,7 +197,7 @@ The gate caps the score at 5.00. Category scores are kept to show the underlying
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 
-**Score: 4.17/5** - Governance 5.0, Programmability 3.5, Dependencies 4.0. Governance takes the rubric's "fewer than 3 signers, no timelock" row for the 2-of-4 Liquidity Safe; the 4-of-6 and 4-of-7 no-delay paths over the exit queue and bridge escrow would alone score about 4. Operations are a hybrid of onchain vault accounting and manual Safe and offchain processes. The protocol depends critically on one issuer's preferred stock and on brokerage and tokenization custodians.
+**Score: 4.17/5** - Governance 5.0, Programmability 3.5, Dependencies 4.0. Governance takes the rubric's "fewer than 3 signers, no timelock" row for the 2-of-4 Liquidity Safe; the 4-of-6 and 4-of-7 no-delay paths over the Guardian Safe's 52M of inventory, the exit queue and the bridge escrow would alone score about 4. Operations are a hybrid of onchain vault accounting and manual Safe and offchain processes. The protocol depends critically on one issuer's preferred stock and on brokerage and tokenization custodians.
 
 #### Category 3: Funds Management (Weight: 30%)
 
@@ -237,4 +238,4 @@ The gate caps the score at 5.00. Category scores are kept to show the underlying
 | [May 29, 2026](https://github.com/yearn/risk-score/pull/227) | 3.66 | Tier raised to Elevated. Issuer-owned Curve liquidity (99.96% of LP) and supply growth ahead of attestations. |
 | [August 1, 2026](https://github.com/yearn/risk-score/pull/373) | 3.72 | June depeg recorded: low ~$0.75, and the Guardian Safe withdrew its Curve liquidity as the peg broke. Supply contracted from 524M to 312M. Audits & Historical 3.5 → 4.0; Liquidity 4.0 → 4.5; Funds Management 3.875 → 3.5. |
 | [October 5, 2026](https://github.com/yearn/risk-score/pull/511) | 3.57 | apxUSD recovered to $0.988 and coverage to 100.70%; Apyx re-seeded issuer-owned liquidity. Solana lane and alqUSD/aptUSD added. Audits & Historical 4.0 → 3.75; Centralization 3.5 → 3.67; Funds Management 3.5 → 3.25; Liquidity 4.5 → 4.0. |
-| [December 17, 2026](https://github.com/yearn/risk-score/pull/625) | 5.0 (Gated) | Total centralization gate fails: a 2-of-4 Safe holds 48.9M pre-minted apxUSD outside reserve coverage (rescored under the weakest-link governance rule; the threshold is unchanged). Peg broke again in November ($0.931) and December ($0.833); coverage 93.1%. Migrated to the current template. Category-weighted 4.05: Centralization 3.67 → 4.17 (Governance 3.5 → 5.0); Funds Management 3.25 → 4.0; Liquidity 4.0 → 4.5; Operational 3.0 → 3.5; Audits held. |
+| [December 20, 2026](https://github.com/yearn/risk-score/pull/625) | 5.0 (Gated) | Total centralization gate fails: a 2-of-4 Safe can release ~12.4M of pre-minted apxUSD outside reserve coverage (rescored under the weakest-link governance rule; the threshold is unchanged). Peg broke again in November ($0.931) and December ($0.833); coverage 93.1%. Migrated to the current template. Category-weighted 4.05: Centralization 3.67 → 4.17 (Governance 3.5 → 5.0); Funds Management 3.25 → 4.0; Liquidity 4.0 → 4.5; Operational 3.0 → 3.5; Audits held. |
