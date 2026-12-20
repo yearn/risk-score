@@ -46,7 +46,7 @@ No bug bounty found (checked Immunefi, Cantina, HackerOne, Sherlock, Code4rena, 
 |---------|-----------|----------------------|---------------|
 | June 2026 | $0.749 (June 26–29) | NAV feed 0.799 (June 26) | STRC fell to $90.38. The Guardian Safe withdrew 88% of its Curve liquidity in the first week, and the public dashboard overstated NAV because of a pricing-feed bug. Apyx published a [post-mortem](https://blog.apyx.fi/post-mortem/). Recovery to $0.99 took four months. |
 | November 2026 | $0.931 (November 21) | Coverage 93.8% (November 20) | STRC closed at $93.60. No statement from Apyx. |
-| December 2026 | $0.833 (December 6) | Coverage 87.5% (December 5) | STRC [closed at $87.06](https://www.nasdaq.com/market-activity/stocks/strc/historical) on December 4 as [Bitcoin fell 28%](https://coins.llama.fi/chart/coingecko:bitcoin?start=1795996800&span=20&period=1d) in four days. No statement from Apyx. apxUSD was $0.940 at the snapshot. |
+| December 2026 | $0.833 (December 6) | Coverage 87.5% (December 5) | STRC [closed at $87.06](https://stockanalysis.com/stocks/strc/history/) on December 4 as [Bitcoin fell 28%](https://coins.llama.fi/chart/coingecko:bitcoin?start=1795996800&span=20&period=1d) in four days. No statement from Apyx. apxUSD was $0.940 at the snapshot. |
 
 apxUSD has not held $0.99 since early June. After the June episode Apyx moved to an explicit [redemption-value model](https://blog.apyx.fi/apyx-2-0-redemption-value-total-collateralization-evolution-of-the-dividend-backed-dollar/), so $1 is not a floor: the market prices apxUSD near the value of its reserves.
 
