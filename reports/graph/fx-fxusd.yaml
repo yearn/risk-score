@@ -220,12 +220,12 @@ nodes:
     label: Curve (EMA + USDC/fxUSD)
     address: "0x5018BE882DccE5E3F2f3B0913AE2096B9b3fB61f"
     category: dependency
-    note: EMA input to FxUSDPriceOracle; $6.51M DEX pool
+    note: EMA input to FxUSDPriceOracle and to fxSAVE's NAV; $6.51M DEX pool; Curve DAO or its Emergency DAO Safe (5/9) can change the EMA window and fee
   - id: morpho-fxsave-market
     label: Morpho USDC/fxSAVE Market (91.5% LLTV)
     address: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb"
     category: dependency
-    note: Holds 51.3% of fxSAVE supply as collateral; $10.8M USDC borrowed; oracle 0x16931Dcc888754Ae780B153598376a6474DE4440 reads fxSAVE.nav() through an immutable adapter
+    note: Holds 51.3% of fxSAVE supply as collateral; $10.8M USDC borrowed; oracle 0x16931Dcc888754Ae780B153598376a6474DE4440 reads fxSAVE.nav() through an immutable adapter, with no cap on the fxUSD price
   - id: dep-aave
     label: Aave (USDC + wstETH yield)
     category: dependency
