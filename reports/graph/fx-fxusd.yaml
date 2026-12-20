@@ -124,6 +124,16 @@ nodes:
     address: "0xcfEEfF214b256063110d3236ea12Db49d2dF2359"
     category: infra
     note: 58.5 sfrxETH; admin is the Operational Safe (no timelock); its fTokens wrap 1:1 into fxUSD with no cap
+  - id: fxsp-gauge
+    label: fxSP Liquidity Gauge
+    address: "0xEd92dDe3214c24Ae04F5f96927E3bE8f8DbC3289"
+    category: infra
+    note: Custodies 24.9M staked fxSP for fxSAVE; proxy admin and DEFAULT_ADMIN_ROLE under the 3-day Timelock; no liquidity manager set
+  - id: convex-staking-vault
+    label: Convex Staking Vault (fxSAVE)
+    address: "0x4bFc5292DA18e32ED2354350e07e417cE4796f9C"
+    category: infra
+    note: Immutable clone owned by fxSAVE; only the owner can deposit, withdraw or execute
   - id: fxsave-redemption-proxies
     label: fxSAVE Redemption Proxies
     category: infra
@@ -211,6 +221,11 @@ nodes:
     address: "0x5018BE882DccE5E3F2f3B0913AE2096B9b3fB61f"
     category: dependency
     note: EMA input to FxUSDPriceOracle; $6.51M DEX pool
+  - id: morpho-fxsave-market
+    label: Morpho USDC/fxSAVE Market (91.5% LLTV)
+    address: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb"
+    category: dependency
+    note: Holds 51.3% of fxSAVE supply as collateral; $10.8M USDC borrowed; oracle 0x16931Dcc888754Ae780B153598376a6474DE4440 reads fxSAVE.nav() through an immutable adapter
   - id: dep-aave
     label: Aave (USDC + wstETH yield)
     category: dependency
@@ -389,6 +404,26 @@ edges:
     to: fxSP
     kind: deposits-into
     label: auto-compounding wrapper
+  - from: fxSAVE
+    to: convex-staking-vault
+    kind: controls
+    label: owner — sole caller of deposit, withdraw and execute
+  - from: convex-staking-vault
+    to: fxsp-gauge
+    kind: deposits-into
+    label: stakes all of fxSAVE's fxSP
+  - from: timelock
+    to: fxsp-gauge
+    kind: holds-role
+    label: DEFAULT_ADMIN_ROLE + proxy admin (3-day delay)
+  - from: operational-multisig
+    to: fxsp-gauge
+    kind: holds-role
+    label: REWARD_MANAGER_ROLE (reward tokens only)
+  - from: morpho-fxsave-market
+    to: fxSAVE
+    kind: deposits-into
+    label: holds 51.3% of supply as collateral; priced at fxSAVE.nav()
   - from: fxSP
     to: fxUSD
     kind: deposits-into
