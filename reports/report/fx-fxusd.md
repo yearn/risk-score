@@ -1,15 +1,15 @@
-# Protocol Risk Assessment: f(x) Protocol — fxUSD
+# Protocol Risk Assessment: f(x) Protocol — fxUSD and fxSAVE
 
 - **Assessment Date:** May 13, 2026 (Updated: December 20, 2026)
-- **Token:** fxUSD (f(x) USD)
+- **Token:** fxUSD (f(x) USD) and fxSAVE (its Stability Pool vault)
 - **Chain:** Ethereum
-- **Token Address:** [`0x085780639CC2cACd35E474e71f4d000e2405d8f6`](https://etherscan.io/address/0x085780639CC2cACd35E474e71f4d000e2405d8f6)
+- **Token Address:** fxUSD [`0x085780639CC2cACd35E474e71f4d000e2405d8f6`](https://etherscan.io/address/0x085780639CC2cACd35E474e71f4d000e2405d8f6), fxSAVE [`0x7743e50F534a7f9F1791DdE7dCD89F7783Eefc39`](https://etherscan.io/address/0x7743e50F534a7f9F1791DdE7dCD89F7783Eefc39)
 - **Final Score: 2.45/5.0**
 - **Snapshot:** December 20, 2026
 
 ## Overview + Links
 
-fxUSD is an overcollateralized stablecoin issued by f(x) Protocol (AladdinDAO) on Ethereum. Users lock wstETH or WBTC in the V2 PoolManager and mint fxUSD with no ongoing interest, or as the debt of a leveraged long position. Keepers rebalance and liquidate those positions, and a Stability Pool of fxUSD and USDC defends the peg. fxUSD pays no yield; depositing it in the Stability Pool (fxSP) or its auto-compounding wrapper fxSAVE does. Yearn's intended uses are borrowing fxUSD against BTC in yvBTC strategies, an fxUSD vault ([issue #116](https://github.com/yearn/risk-score/issues/116)), and lending USDC against fxSAVE in a [Morpho market](https://app.morpho.org/ethereum/market/0x17f7ae1b52670010976b3fe41324cbb2b1eb7dd8f492e51764b2828371b86b84) from the Yearn OG USDC vault. At the snapshot, 9.52M fxUSD was backed by $17.5M of collateral (184%).
+f(x) Protocol (AladdinDAO) issues fxUSD, an overcollateralized stablecoin on Ethereum. Users lock wstETH or WBTC and mint fxUSD interest-free, or as the debt of a leveraged long position. A Stability Pool of fxUSD and USDC funds rebalances and defends the peg. fxSAVE is the auto-compounding vault over that pool; its yield is wstETH and FXN rewards plus Aave interest on the pool's USDC. This report scores both tokens together, each category on the weaker one. Yearn's intended uses are borrowing fxUSD against BTC in yvBTC strategies, an fxUSD vault ([issue #116](https://github.com/yearn/risk-score/issues/116)), and lending USDC against fxSAVE in a [Morpho market](https://app.morpho.org/ethereum/variable/0x17f7ae1b52670010976b3fe41324cbb2b1eb7dd8f492e51764b2828371b86b84/usdc-fxsave) from the Yearn OG USDC vault. At the snapshot 9.52M fxUSD was backed 184% and fxSAVE held $25.2M.
 
 **Links:** [Docs](https://fxprotocol.gitbook.io/fx-docs) · [App](https://fx.aladdin.club) · [Statistics](https://fx.aladdin.club/v2/statistics) · [DefiLlama](https://defillama.com/protocol/fx-protocol)
 
@@ -26,11 +26,12 @@ Code: [fx-protocol-contracts](https://github.com/AladdinDAO/fx-protocol-contract
 | [Secbit](https://github.com/AladdinDAO/aladdin-v3-contracts/blob/main/audit-reports/SECBIT_f(x)_Update_Batch_Rebalance_WBTC_Oracle_Report_v1.0_20250317.pdf) | Mar 2025 | WBTC oracle, batch rebalance |
 | [Secbit](https://github.com/AladdinDAO/aladdin-v3-contracts/blob/main/audit-reports/SECBIT_f(x)_fxSAVE_And_StabilityPoolUSDCStrategy_Report_v1.1_20250317.pdf) | Mar 2025 | fxSAVE, Stability Pool USDC strategy |
 | [Secbit](https://github.com/AladdinDAO/audit-reports/blob/main/SECBIT_f(x)_V2.1_Report_v1.0_20250722.pdf) | Jul 2025 | V2.1 short positions |
-| [OpenZeppelin](https://blog.openzeppelin.com/fx-v2-audit) | Aug 2025 | f(x) V2 |
+| [OpenZeppelin](https://www.openzeppelin.com/news/fx-v2-audit) | Aug 2025 | f(x) V2, including the Stability Pool, fxSAVE and the Aave strategy |
 | [Secbit](https://github.com/AladdinDAO/aladdin-v3-contracts/blob/main/audit-reports/SECBIT_f(x)_LimitOrder_fxMint_Report_v1.0_2025_10_30.pdf) | Oct 2025 | Limit orders, fxMINT |
 | [Secbit](https://github.com/AladdinDAO/aladdin-v3-contracts/blob/main/audit-reports/SECBIT_f(x)_FxUSD_Base_EIP3009_Report_2026_01_26.pdf) | Jan 2026 | Omnichain fxUSD (Base) |
 
 - Eleven further Secbit reports cover V1 and related products (June 2023 to July 2024) and the Katana deployment (March 2026), for 21 reports from three firms.
+- fxSAVE runs the implementation it launched with on March 17, 2025, which the Secbit fxSAVE report and the OpenZeppelin audit both cover.
 - The April 2026 upgrade that changed who can replace pool oracles postdates every report above; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
 - The surface is large: pool managers, four pools, a stability pool, a vault, three oracle contracts, a peg keeper, a router and a bridge adapter, all behind upgradeable proxies.
 
@@ -41,6 +42,7 @@ AladdinDAO runs a self-hosted [security bounty](https://docs.aladdin.club/securi
 ## Historical Track Record
 
 - **Time in production:** fxUSD launched February 23, 2024, about 34 months before the snapshot. The V2 contracts that back it today went live around the start of 2025 ([protocol history](https://fxprotocol.gitbook.io/fx-docs/overview/abstract)).
+- **fxSAVE:** live since March 17, 2025, about 21 months. It held $95.1M on October 3, 2025 and $25.2M at the snapshot. Its share rate has not fallen in 303 daily samples since February 20, 2026, and its NAV never fell more than 0.093% from one sample to the next.
 - **Scale:** [DefiLlama](https://defillama.com/protocol/fx-protocol) TVL was $29.3M on December 20, 2026. It peaked at $271M on August 24, 2025 and stayed above $100M from May 23 to November 20, 2025 and from August 18 to November 6, 2026. fxUSD supply fell from 80.9M on October 18, 2026 to 9.52M at the snapshot.
 - **Behaviour in the contraction:** between October 15 and December 20, 2026, keepers rebalanced about 14.2M fxUSD of long-position debt through the Stability Pool, including 6.40M on November 5 and 3.20M on November 8. The [PoolManager](https://etherscan.io/address/0x250893CA4Ba5d05626C785e8da758026928FCD24#events) has emitted no `Liquidate` event since July 28, 2025, and both pools ended the period above 175% collateralization.
 - **Peg:** no verified depeg. CoinGecko lists a $0.9531 low for December 5, 2024, but the Curve USDC/fxUSD EMA price that morning ([block 21,334,890](https://etherscan.io/block/21334890)) was 0.9989. The oracle price at the snapshot was $1.0002.
@@ -61,9 +63,19 @@ All V2 collateral is accounted for by the [PoolManager](https://etherscan.io/add
 - **Short positions.** Short pools post fxUSD (58,600 at the snapshot) and borrow collateral from the PoolManager, capped at 50% of each long pool's collateral. They had borrowed 2.97 wstETH and 0.478 WBTC.
 - **Reserves.** The [Reserve Pool](https://etherscan.io/address/0xE93F5DD55eC9bdAbbba5eA88E4b4f3C253ee45Ed) holds about $70K of wstETH, WBTC and fxUSD for recapitalization, too small to matter against $17.5M of collateral.
 
+**fxSAVE.** [fxSAVE](https://etherscan.io/address/0x7743e50F534a7f9F1791DdE7dCD89F7783Eefc39) is an ERC-4626 vault over Stability Pool shares. It held 24.9M of them, 95.9% of the pool, worth $25.2M at a NAV of $1.138 per fxSAVE. It charges no performance fee; the gauge pays wstETH and FXN, which are sold and deposited back into the pool. Each fxSAVE is a pro rata claim on:
+
+| fxSAVE's claim on the Stability Pool | Amount | Share |
+|---|---|---|
+| USDC held in the pool | 10.0M | 39.9% |
+| USDC lent on Aave V3 | 10.0M | 39.7% |
+| fxUSD | 5.14M | 20.4% |
+
+- **The mix moves.** Rebalances, peg-keeper swaps and deposits change it without any holder acting. In 303 daily samples since February 20, 2026 the pool was more than half fxUSD on 210 days and all fxUSD on 17. Treat fxSAVE as an fxUSD position that sometimes holds USDC.
+
 ### Accessibility
 
-Anyone can mint by depositing wstETH or WBTC through fxMINT or a long position; minting is atomic. [PoolConfiguration](https://etherscan.io/address/0x16b334f2644cc00b85DB1A1efF0C2C395e00C28d) charges long pools 0.5% to open and 0.2% to close. Debt caps are 150M fxUSD for the wstETH pool and 200M for the WBTC pool, far above current debt.
+Anyone can mint by depositing wstETH or WBTC through fxMINT or a long position; minting is atomic. [PoolConfiguration](https://etherscan.io/address/0x16b334f2644cc00b85DB1A1efF0C2C395e00C28d) charges long pools 0.5% to open and 0.2% to close. Debt caps are 150M fxUSD for the wstETH pool and 200M for the WBTC pool, far above current debt. fxSAVE is open to anyone: deposit fxUSD or USDC into the Stability Pool, then the shares into fxSAVE. The pool refuses deposits while Chainlink prices USDC below $0.995.
 
 ### Token Mint Authority
 
@@ -74,22 +86,31 @@ Only the PoolManager can mint V2 fxUSD, and only in the transaction that opens o
 - **Backing:** 184% onchain, 62.0% WBTC and 38.0% wstETH by value. The BTC behind WBTC is held by [custodians](https://docs.wbtc.network/overview/wbtc-overview).
 - **Position limits:** long positions open at up to 85.5% loan-to-value, are rebalanced from 88% and liquidated from 95%, with 2.5% and 4% bonuses. Short pools use 87.5%, 90% and 95%. Aggregate long loan-to-value is 54.4%; collateral prices would have to fall about 38% for the aggregate to reach 88%, and individual positions get there sooner.
 - **Peg defense:** the [Stability Pool](https://etherscan.io/address/0x65C9A641afCEB9C0E6034e558A319488FA0FA3be) holds 5.35M fxUSD and 20.9M USDC (79.6% USDC), which fund rebalances and peg-keeper purchases. Collateral redemption opens when the oracle price falls below $0.998.
+- **fxSAVE backing:** each share is a claim on the pool's fxUSD and USDC and has no direct claim on the wstETH and WBTC. Its backing equals fxUSD's when the pool is all fxUSD and is better when the pool holds USDC.
 - **Who sets parameters:** ratios, caps, fees and strategies change only through the 3-day timelock. The oracle each pool reads does not; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
 
 ### Provability
 
 - Collateral, debt and prices are onchain and readable by anyone. Supply reconciles exactly: 9,524,702 fxUSD equals 9,524,629 of V2 pool debt plus 73.7 of legacy supply.
-- fxSP and fxSAVE share prices are computed onchain from pool balances; no role sets a rate.
+- fxSP and fxSAVE share prices are computed onchain from pool balances; no role sets a rate. `previewRedeem` on the pool shows the fxUSD and USDC behind a share, and fxSAVE's `nav()` values it.
 - The exception is WBTC, whose BTC backing rests on the custodians' own reserve reporting.
 
 ## Liquidity Risk
 
+**fxUSD**
+
 - **Normal exit:** sell on the [Curve USDC/fxUSD pool](https://etherscan.io/address/0x5018BE882DccE5E3F2f3B0913AE2096B9b3fB61f), which held 3.93M USDC and 2.58M fxUSD. At the snapshot block `get_dy` returned par for 1M fxUSD, 0.03% below par for 2M, 0.10% for 3M and 2.76% for 4M, which is the pool's whole USDC side. Borrowers exit by repaying their debt.
-- **Under stress:** fxUSD can be redeemed for collateral only while the oracle price is below $0.998 (it was $1.0002), at a 0.5% fee and up to 20% of each price tick's debt per call. The emergency role can pause the managers and pool redemptions. Stability Pool depositors wait 60 minutes or pay 1% to leave at once, and are paid pro rata in fxUSD and USDC, half of which must first be withdrawn from Aave.
+- **Under stress:** fxUSD can be redeemed for collateral only while the oracle price is below $0.998 (it was $1.0002), at a 0.5% fee and up to 20% of each price tick's debt per call. The emergency role can pause the managers and pool redemptions.
 - **Other way out:** the other Curve pools with fxUSD hold about $1.39M in total ([Curve API](https://api.curve.finance/v1/getPools/ethereum/factory-stable-ng), December 20), paired with smaller stablecoins that need a second swap to reach USDC.
-- **fxSAVE as Morpho collateral:** the [USDC/fxSAVE market](https://app.morpho.org/ethereum/market/0x17f7ae1b52670010976b3fe41324cbb2b1eb7dd8f492e51764b2828371b86b84) (91.5% LLTV) had 11.6M USDC supplied and 10.8M borrowed against 11.4M fxSAVE worth $12.9M, which is 51.3% of all fxSAVE. Its [oracle](https://etherscan.io/address/0x16931Dcc888754Ae780B153598376a6474DE4440) reads fxSAVE's own onchain NAV ($1.138) through an immutable [adapter](https://etherscan.io/address/0x9dd65b6d956e31f4dc093372d975275986695827), with no market price and no USDC feed. fxSAVE redeems into Stability Pool shares at once and those exit as above, so a liquidator reaches USDC in one transaction. On a fork of the snapshot block, redeeming all 11.4M fxSAVE and selling the fxUSD on Curve returned 99.0% of the oracle value, inside the 2.62% liquidation incentive.
-- **What weakens that exit:** the collateral is whatever the Stability Pool holds. That was 79.6% USDC at the snapshot, but more than half fxUSD on 210 of 303 daily samples since February 20, 2026 and all fxUSD on 17 of them. In that state a mass liquidation has to sell fxUSD into the Curve pool above, and $12.9M does not fit. The 46 borrowers are looped close to the limit: health factors start at 1.006 and the top four owe 58.8% ([Morpho API](https://api.morpho.org/graphql), December 20). The NAV reverts if Chainlink's USDC/USD answer is more than 36 hours old, which stops liquidations.
-- **Record so far:** the market opened on August 20, 2026 and has had one liquidation ([$25,900](https://etherscan.io/tx/0xffbb3c3842acd9b3e14b2b4cac1af09b07bffba85b8b0fa4bf4c0c1c3f4a13c5), no bad debt) while its collateral fell from 31.3M fxSAVE in late October to 11.4M. fxSAVE's NAV never fell more than 0.093% between daily samples. Two RockawayX vaults supply 81.9% of the USDC; [Yearn OG USDC](https://etherscan.io/address/0xF9bdDd4A9b3A45f980e11fDDE96e16364dDBEc49) ($1.91M) had no cap and no position.
+
+**fxSAVE**
+
+- **Normal exit:** `redeem` on fxSAVE returns Stability Pool shares in the same call, with no fee, queue or cap. The pool then pays those shares out pro rata in its fxUSD and USDC after a 60-minute wait, or at once for a 1% fee. A holder cannot choose USDC. Through the timelock the wait can be raised to 7 days and the fee to 5%.
+- **Depth at the snapshot:** on a fork of the snapshot block, redeeming 1M, 5M and 11.4M fxSAVE at once and selling the fxUSD leg on Curve returned 99.0% of NAV each time; the missing 1% is the fee. The largest exit drew 10.2M USDC, half of it from Aave V3, whose USDC market had $478M idle.
+- **Under stress:** the exit is only as good as [what the pool holds](#funds-management). When the pool is all fxUSD, fxSAVE pays out fxUSD and the holder is left with the fxUSD exit above.
+- **As Morpho collateral:** the [USDC/fxSAVE market](https://app.morpho.org/ethereum/variable/0x17f7ae1b52670010976b3fe41324cbb2b1eb7dd8f492e51764b2828371b86b84/usdc-fxsave) (91.5% LLTV) had 11.6M USDC supplied and 10.8M borrowed against 11.4M fxSAVE worth $12.9M, which is 51.3% of all fxSAVE. Its [oracle](https://etherscan.io/address/0x16931Dcc888754Ae780B153598376a6474DE4440) reads fxSAVE's own `nav()` through an immutable [adapter](https://etherscan.io/address/0x9dd65b6d956e31f4dc093372d975275986695827), with no market price and no USDC feed. A liquidator can seize fxSAVE and reach USDC in one transaction: the 2.62% liquidation incentive covers the 1% fee.
+- **What can break a liquidation:** with the pool all fxUSD, liquidating the market means selling $12.9M of fxUSD into a Curve pool with 3.93M USDC. The NAV values fxUSD at the Curve EMA with no cap at $1, so a pushed-up EMA overstates the collateral. The NAV reverts when Chainlink's [USDC/USD](https://etherscan.io/address/0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6) answer is more than 36 hours old, which stops liquidations. The 46 borrowers are looped close to the limit: health factors start at 1.006 and the top four owe 58.8% ([Morpho API](https://api.morpho.org/graphql), December 20).
+- **Lender exit and record:** utilization was 93.3% with $777K idle, so a lender leaves only as borrowers repay. Two RockawayX vaults supply 81.9% of the USDC. Since opening on August 20, 2026 the market has had one liquidation ([$25,900](https://etherscan.io/tx/0xffbb3c3842acd9b3e14b2b4cac1af09b07bffba85b8b0fa4bf4c0c1c3f4a13c5), no bad debt) while its collateral fell from 31.3M fxSAVE in late October to 11.4M. [Yearn OG USDC](https://etherscan.io/address/0xF9bdDd4A9b3A45f980e11fDDE96e16364dDBEc49) ($1.91M) had no cap and no position.
 
 ## Centralization & Control Risks
 
@@ -101,11 +122,12 @@ Every V2 core contract is an upgradeable proxy. Its upgrades, role grants and pa
 
 | Power | Controlled by | Limits & delay | At risk |
 |-------|---------------|----------------|---------|
-| Replace a long pool's price oracle | Emergency Safe (3/4), Operational Safe (6/9) or Timelock | None for either Safe | All $17.5M of collateral |
+| Replace a long pool's price oracle | Emergency Safe (3/4), Operational Safe (6/9) or Timelock | None for either Safe | All $17.5M of collateral, and with it the fxUSD that the Stability Pool and fxSAVE hold |
 | Replace a short pool's price oracle | Same three holders | None; borrowing capped at 50% of each long pool's collateral | Up to $8.75M of the same collateral, plus 58,600 fxUSD of short collateral |
 | Mint fxUSD against V2 collateral | [PoolManager](https://etherscan.io/address/0x250893CA4Ba5d05626C785e8da758026928FCD24) contract only | Collateral at up to 85.5% loan-to-value under the pool oracle; debt caps | Unbacked supply only through the oracle rows above |
 | Mint unbacked fxUSD through a legacy treasury | Operational Safe (6/9), admin of both legacy treasuries and markets | None; treasury caps of 20,000 wstETH and 5,000 sfrxETH are set by the same Safe | fxUSD's backing; the Stability Pool's 20.9M USDC and Curve's 3.93M USDC |
 | Redirect matured fxSAVE exits to another address | [fxSAVE-admin Safe (6/9)](https://etherscan.io/address/0xa0fb1b11cca5871fb0225b64308e249b97804e99) by granting `CLAIM_FOR_ROLE`; Operational Safe (6/9) by adding a facet to the [Router](https://etherscan.io/address/0x33636d49fbefbe798e15e7f356e8dbef543cc708), which holds that role | No delay; the request's cooldown must have passed | $34,200 in 35 matured requests at the snapshot; any request left unclaimed later |
+| Lengthen the Stability Pool exit: wait up to 7 days, instant-exit fee up to 5% | Operational Safe (6/9) through the Timelock | 3-day delay | Speed and cost of every fxSAVE exit and Morpho liquidation |
 | Upgrade contracts, grant roles, set parameters and strategies | Operational Safe (6/9) through the Timelock | 3-day delay | All collateral, Stability Pool and fxSAVE assets |
 
 The Router's current facets claim only for the caller. Its owner can add facets without a delay, so integrators should not leave token approvals on it.
@@ -127,6 +149,7 @@ The Router's current facets claim only for the caller. Its owner can add facets 
 - **WBTC custody.** 62.0% of collateral depends on the WBTC custodians and their redemption process.
 - **Lido.** wstETH is 38.0% of collateral.
 - **Aave V3.** Holds 10.4M of the Stability Pool's USDC; withdrawals depend on Aave liquidity.
+- **Convex and the f(x) gauge (fxSAVE only).** fxSAVE's pool shares are staked in f(x)'s gauge through a Convex vault, and every fxSAVE redemption unstakes through both. Convex cannot move the shares; a fault in either contract would block redemptions.
 - **LayerZero V2 (optional).** The [Ethereum adapter](https://etherscan.io/address/0xA07d8cc424421cC2bce0544a65481376f010A438) locks 39,200 fxUSD (0.41% of supply), matching the [Base OFT](https://basescan.org/address/0x55380fe7A1910dFf29A47B622057ab4139DA42C5) supply exactly. It cannot mint Ethereum fxUSD, so a bridge failure is limited to that escrow. Releases need 20 confirmations and three required verifiers (LayerZero Labs, Twinstake, Google) plus one of three optional ones. The adapter is owned by the Operational Safe and the Base OFT by a [Base Safe (3/4)](https://basescan.org/address/0x44E4158d93ACCf19F7B97a28B88A26DfF3c3D6d2), neither behind a timelock.
 
 ## Operational Risk
@@ -148,10 +171,17 @@ f(x) is built by AladdinDAO, which was launched by a [group of known DeFi contri
 | fxUSD, legacy treasuries ([wstETH](https://etherscan.io/address/0xED803540037B0ae069c93420F89Cd653B6e3Df1f), [sfrxETH](https://etherscan.io/address/0xcfEEfF214b256063110d3236ea12Db49d2dF2359)) | `legacyTotalSupply()`, `Wrap`; treasury `RoleGranted`, `UpdatePriceOracle`, `UpdateBaseTokenCap` | Legacy supply above 73.7 fxUSD; any event | Every block |
 | [FxUSDPriceOracle](https://etherscan.io/address/0x3eC677Ba393f2257ED0E1d37aA8442EB7F0953Fa), [PoolConfiguration](https://etherscan.io/address/0x16b334f2644cc00b85DB1A1efF0C2C395e00C28d) | `getPrice()`, `isRedeemAllowed()`, `oracle()` | Price below $0.998 or beyond 2% of $1; oracle pointer change | Every 15 minutes |
 | [Curve USDC/fxUSD](https://etherscan.io/address/0x5018BE882DccE5E3F2f3B0913AE2096B9b3fB61f) | `balances(0)`, `get_dy(1, 0, 1e24)` | USDC side below 2M; 1M fxUSD sale more than 0.5% below par | Every 15 minutes |
-| fxSP | `totalStableToken()`, `totalYieldToken()` | USDC share below 5%; fxSP above 95% of fxUSD supply | Every 4 hours |
+| [fxSAVE](https://etherscan.io/address/0x7743e50F534a7f9F1791DdE7dCD89F7783Eefc39) | `convertToAssets(1e18)`, `nav()`; `totalAssets()` against gauge `balanceOf(vault)` | Share rate below the last read; NAV down 0.25% in a day; any mismatch | Hourly |
+| fxSP | `previewRedeem(1e18)` split, `totalStableToken()`, `totalYieldToken()` | fxUSD above 50% of the pool (warning) or 90% (critical); fxSP above 95% of fxUSD supply | Hourly |
+| fxSP | `redeemCoolDownPeriod()`, `instantRedeemFeeRatio()`, `stableDepegPrice()`; `NO_INSTANT_REDEEM_FEE_ROLE` grants | Any change from 3,600 seconds, 1% and $0.995; any grant | Daily |
+| [Gauge](https://etherscan.io/address/0xEd92dDe3214c24Ae04F5f96927E3bE8f8DbC3289), [Convex vault](https://etherscan.io/address/0x4bFc5292DA18e32ED2354350e07e417cE4796f9C) | Gauge `manager()`, `isActive()`, `RoleGranted`, `Upgraded`; vault `owner()` | Manager set; gauge disabled; any grant or upgrade; owner other than fxSAVE | Every block |
+| [USDC strategy](https://etherscan.io/address/0xd023Aac0e2D46c93d4c6e8e2A449bF2d4687804f), Aave V3 | Strategy `totalSupply()`; USDC held by Aave's aUSDC | Aave idle USDC below $50M | Hourly |
+| Chainlink [USDC/USD](https://etherscan.io/address/0x8fFfFfd4AfB6115b954Bd326cbe7B4BA576818f6) | `latestRoundData()` | Answer older than 24 hours (the NAV reverts at 36); price below $0.995 | Every 15 minutes |
 | [StETHPriceOracle](https://etherscan.io/address/0x0C5C61025f047cB7e3e85852dC8eAFd7b9a4Abfb), [WBTCPriceOracle](https://etherscan.io/address/0xb3c90e64EB6f456A5F5C17Aa99b6aecA6f4a6390) | `owner()`, `UpdateMaxPriceDeviation` | Owner other than the timelock; any change | Daily |
 | [fxSAVE](https://etherscan.io/address/0x7743e50F534a7f9F1791DdE7dCD89F7783Eefc39), [Router](https://etherscan.io/address/0x33636d49fbefbe798e15e7f356e8dbef543cc708) | `RoleGranted` for admin and `CLAIM_FOR_ROLE`; `Claim(owner, receiver)`; `DiamondCut` | Any grant or facet change; receiver that is neither the owner nor the Router | Every block |
-| [Morpho USDC/fxSAVE market](https://app.morpho.org/ethereum/market/0x17f7ae1b52670010976b3fe41324cbb2b1eb7dd8f492e51764b2828371b86b84) | `market(id)` totals and `Liquidate`; fxSAVE `nav()`; Stability Pool `previewRedeem` split; Chainlink USDC/USD `updatedAt` | Liquidation above $250K; NAV down 0.25% in a day; fxUSD above 50% of the pool; answer older than 24 hours | Hourly |
+| [Morpho USDC/fxSAVE market](https://app.morpho.org/ethereum/variable/0x17f7ae1b52670010976b3fe41324cbb2b1eb7dd8f492e51764b2828371b86b84/usdc-fxsave) | `market(id)` supply and borrow; `Liquidate`; oracle `price()` against fxSAVE `nav()` | Utilization above 95% for 24 hours; a liquidation above $250K or with bad debt; oracle and NAV differ | Hourly |
+| Morpho market, exit check | Morpho's fxSAVE balance × NAV × the pool's fxUSD share, against Curve `balances(0)` | The fxUSD leg of a full liquidation exceeds the Curve pool's USDC | Hourly |
+| Morpho borrowers | Positions and health factors ([Morpho API](https://api.morpho.org/graphql)) | More than $1M of debt within 1% of liquidation; Morpho holding above 60% of fxSAVE | Daily |
 | [Ethereum adapter](https://etherscan.io/address/0xA07d8cc424421cC2bce0544a65481376f010A438), [Base OFT](https://basescan.org/address/0x55380fe7A1910dFf29A47B622057ab4139DA42C5) | Escrow balance against Base `totalSupply()`; peer, library and verifier settings | Any mismatch or change | Daily |
 
 ---
@@ -162,7 +192,8 @@ f(x) is built by AladdinDAO, which was launched by a [group of known DeFi contri
 
 - **Critical: a 3-of-4 Safe can replace the price oracles with no delay.** A false price would allow unbacked minting or forced liquidations against all $17.5M of collateral, and holders get no exit window.
 - **Critical: the 6-of-9 Safe can mint unbacked fxUSD with no delay.** It administers the legacy V1 treasuries outside the timelock and can wrap uncollateralized legacy tokens into fxUSD.
-- **fxSAVE collateral carries the same two paths.** A Morpho lender against fxSAVE takes fxUSD's governance risk behind an 8.5% buffer, and the collateral turns into fxUSD when the peg is under pressure.
+- **fxSAVE carries the same two paths.** It is a claim on a pool of fxUSD and USDC, so both reach it, and a Morpho lender against it has an 8.5% buffer.
+- **fxSAVE turns into fxUSD under stress.** The pool was all fxUSD on 17 of 303 days; in that state the $12.9M of Morpho collateral does not fit the Curve pool.
 - **Collateral is concentrated and partly custodial.** WBTC is 62.0% of backing and depends on its custodians.
 - **One Curve pool is the exit.** It holds 3.93M USDC, selling 4M fxUSD costs 2.76%, and redemption for collateral opens only below $0.998.
 - **Critical external dependencies.** Chainlink and the Curve EMA price every position and gate redemption, and Aave holds half of the Stability Pool's USDC.
@@ -173,7 +204,8 @@ f(x) is built by AladdinDAO, which was launched by a [group of known DeFi contri
 - **V2 upgrades and parameters wait 3 days.** The timelock is the sole admin of every V2 core contract except fxSAVE, and anyone can execute after the delay.
 - **Broad audit coverage.** 21 reports from Secbit, Trail of Bits and OpenZeppelin, plus a $500,000 bounty.
 - **Held up through a sharp contraction.** About 14.2M fxUSD of debt was rebalanced in two months without a long-pool liquidation, after 34 months in production with no disclosed loss.
-- **Deep peg buffer.** The Stability Pool holds 20.9M USDC, more than twice the fxUSD supply.
+- **Deep peg buffer at the snapshot.** The Stability Pool held 20.9M USDC, more than twice the fxUSD supply.
+- **fxSAVE exits at NAV today.** All $12.9M of Morpho collateral reached USDC at 99.0% of NAV on a fork, at once and inside the liquidation incentive.
 
 ---
 
@@ -181,25 +213,25 @@ f(x) is built by AladdinDAO, which was launched by a [group of known DeFi contri
 
 ### Critical Risk Gates
 
-- **Total centralization:** Pass. Every enumerated path to fxUSD's collateral or minting, and to the gauge and Convex vault that hold fxSAVE's Stability Pool shares, is held by the timelock or a Safe with at least 3 signers.
+- **Total centralization:** Pass for both tokens. Every enumerated path to fxUSD's collateral or minting, and to the gauge and Convex vault that hold fxSAVE's Stability Pool shares, is held by the timelock or a Safe with at least 3 signers.
 
 ### Category Scores
 
 #### Category 1: Audits & Historical Track Record (Weight: 20%)
 
-**Score: 2.0/5** - Audits 1.5, Historical 2.5. Twenty-one reports from three reputable firms and a $500,000 bounty, held off 1.0 by the bounty size, a complex surface and an unaudited April 2026 access-control change. More than two years in production with no loss, but TVL of $29.3M sits in the $10M to $50M band after an 89% fall from the peak.
+**Score: 2.0/5** - Audits 1.5, Historical 2.5. Twenty-one reports from three reputable firms and a $500,000 bounty, held off 1.0 by the bounty size, a complex surface and an unaudited April 2026 access-control change. More than two years in production with no loss, but TVL of $29.3M sits in the $10M to $50M band after an 89% fall from the peak. fxSAVE alone scores the same: its launch code is covered by two firms, and 21 months with $25.2M also gives 2.5.
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 
-**Score: 3.17/5** - Governance 4.0, Programmability 1.5, Dependencies 4.0. Governance takes the rubric's row 4 for the weakest path: a 3/4 Safe with a zero-delay power to replace pool oracles, alongside a 6/9 Safe's zero-delay legacy mint, even though V2 upgrades wait 3 days. Operations are onchain with keeper dependence. Chainlink, Curve, WBTC custody and Aave are each critical to pricing, exits or backing.
+**Score: 3.17/5** - Governance 4.0, Programmability 1.5, Dependencies 4.0. Governance takes the rubric's row 4 for the weakest path: a 3/4 Safe with a zero-delay power to replace pool oracles, alongside a 6/9 Safe's zero-delay legacy mint, even though V2 upgrades wait 3 days. Operations are onchain with keeper dependence. Chainlink, Curve, WBTC custody and Aave are each critical to pricing, exits or backing. fxSAVE sits under the same Safes and adds only timelocked staking custody, so it scores the same.
 
 #### Category 3: Funds Management (Weight: 30%)
 
-**Score: 1.75/5** - Collateralization 2.0, Provability 1.5. Backing is 184% in wstETH and WBTC, fully onchain, with WBTC's custodial BTC and the option to move collateral into Aave keeping it off 1.0. Reserves and share prices are verifiable in real time; only WBTC's backing needs an offchain check.
+**Score: 1.75/5** - Collateralization 2.0, Provability 1.5. Backing is 184% in wstETH and WBTC, fully onchain, with WBTC's custodial BTC and the option to move collateral into Aave keeping it off 1.0. Reserves and share prices are verifiable in real time; only WBTC's backing needs an offchain check. fxSAVE holds only fxUSD and USDC, so it scores no worse than fxUSD.
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
-**Score: 3.0/5** - The exit is market-based. One $6.51M Curve pool absorbs 3M fxUSD within 0.10% of par, but 4M costs 2.76% and collateral redemption is closed at par.
+**Score: 3.0/5** - The exit is market-based. One $6.51M Curve pool absorbs 3M fxUSD within 0.10% of par, but 4M costs 2.76% and collateral redemption is closed at par. fxUSD sets this score. fxSAVE redeems at NAV within an hour or for 1%, but pays out fxUSD when the pool is all fxUSD, so it gets no better score.
 
 #### Category 5: Operational Risk (Weight: 5%)
 
@@ -230,4 +262,4 @@ f(x) is built by AladdinDAO, which was launched by a [group of known DeFi contri
 | May 13, 2026 | 2.2 | A 3-day timelock took ownership of the ProxyAdmin on April 20, 2026; supply rose from 18.1M to 53.9M. Governance 4.0 → 2.5; Historical 2.5 → 2.0. |
 | [August 15, 2026](https://github.com/yearn/risk-score/pull/352) | 2.15 | Both price oracles were still owned by the Operational Safe outside the timelock; active collateral corrected to wstETH and WBTC only. Historical 2.0 → 1.5; Governance 2.5 → 3.0. |
 | [December 5, 2026](https://github.com/yearn/risk-score/pull/539) | 2.50 | Immediate pool-oracle replacement by the Emergency Safe and fxSAVE redemption control identified; TVL fell 77.8% to $27.0M. Governance 3.0 → 4.5; Historical 1.5 → 2.5; Dependencies 3.0 → 4.0. |
-| [December 20, 2026](https://github.com/yearn/risk-score/pull/645) | 2.45 | Supply 9.52M, collateralization 184%; no role, proxy, Safe or oracle change. Found a zero-delay unbacked-mint path through the legacy V1 treasuries held by the Operational Safe (6/9). Governance 4.5 → 4.0: rescored under the weakest-path row rule (3/4 Safe with zero delay is row 4), no onchain change. Scope extended to fxSAVE as Morpho collateral for Yearn OG USDC; no score change. |
+| [December 20, 2026](https://github.com/yearn/risk-score/pull/645) | 2.45 | Supply 9.52M, collateralization 184%; no role, proxy, Safe or oracle change. Found a zero-delay unbacked-mint path through the legacy V1 treasuries held by the Operational Safe (6/9). Governance 4.5 → 4.0: rescored under the weakest-path row rule (3/4 Safe with zero delay is row 4), no onchain change. Report now covers fxUSD and fxSAVE (Morpho collateral for Yearn OG USDC), each category scored on the weaker token; no score change. |

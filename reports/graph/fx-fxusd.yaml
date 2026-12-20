@@ -1,5 +1,5 @@
 slug: fx-fxusd
-title: f(x) Protocol (fxUSD) — Contract Dependency Graph
+title: f(x) Protocol (fxUSD and fxSAVE) — Contract Dependency Graph
 chain: ethereum
 
 categories:
@@ -31,7 +31,7 @@ nodes:
     label: fxSAVE (Auto-Compounding Vault)
     address: "0x7743e50F534a7f9F1791DdE7dCD89F7783Eefc39"
     category: vault
-    note: 24.9M fxSP; 95.9% of fxSP shares; additional 6/9 admin can grant claim-for authority
+    note: 24.9M fxSP ($25.2M), 95.9% of fxSP shares; redeems to fxSP at once; implementation unchanged since March 17, 2025; additional 6/9 admin can grant claim-for authority
   - id: fxSP
     label: fxSP (Stability Pool)
     address: "0x65C9A641afCEB9C0E6034e558A319488FA0FA3be"
