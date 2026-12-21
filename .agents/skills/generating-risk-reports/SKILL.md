@@ -107,6 +107,11 @@ Read [source-fetching recipes](references/fetching-sources.md) only when a linke
 Google Doc, Notion page, or GitBook page cannot be retrieved normally.
 
 Create or update the [dependency graph](../generating-dependency-graphs/SKILL.md).
+Add or update the `scripts/dependencies/protocols.yaml` entry (with its `report:`
+field) and mirror it in `scripts/dependencies/fetch_protocols.py`. Then run
+`uv run scripts/dependencies/render.py json` and commit the regenerated
+`src/data/dependencies.json`; `uv run scripts/check_dependency_coverage.py` fails
+until it matches `protocols.yaml`.
 
 Before publishing, apply the template's writing rules. Check that the report
 states the material loss paths, links the evidence used to score them, and keeps

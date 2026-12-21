@@ -727,7 +727,7 @@ def fx_fxusd_data() -> dict:
                 "label": "Stability Pool deployment",
             },
         ],
-        "infrastructure": ["Chainlink", "Curve", "Uniswap"],
+        "infrastructure": ["Chainlink", "Curve", "Uniswap", "Convex"],
     }
 
 
