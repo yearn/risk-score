@@ -1,5 +1,5 @@
 slug: fx-fxusd
-title: f(x) Protocol (fxUSD) — Contract Dependency Graph
+title: f(x) Protocol (fxUSD and fxSAVE) — Contract Dependency Graph
 chain: ethereum
 
 categories:
@@ -20,30 +20,30 @@ nodes:
     label: fxUSD (Stablecoin)
     address: "0x085780639CC2cACd35E474e71f4d000e2405d8f6"
     category: vault
-    note: TransparentUpgradeableProxy; ~12.61M supply; 144.3% V2 CR
+    note: TransparentUpgradeableProxy; ~9.52M supply; 184% V2 CR
   - id: fxusd-base
     label: fxUSD OFT (Base)
     address: "0x55380fe7A1910dFf29A47B622057ab4139DA42C5"
     chain: base
     category: vault
-    note: Bridged representation; ~39,177 supply exactly matched by Ethereum adapter escrow
+    note: Bridged representation; ~39,165 supply exactly matched by Ethereum adapter escrow
   - id: fxSAVE
     label: fxSAVE (Auto-Compounding Vault)
     address: "0x7743e50F534a7f9F1791DdE7dCD89F7783Eefc39"
     category: vault
-    note: 24.25M fxSP; 95.4% of fxSP shares; additional 6/9 admin can grant claim-for authority
+    note: 24.9M fxSP ($25.2M), 95.9% of fxSP shares; redeems to fxSP at once; implementation unchanged since March 17, 2025; additional 6/9 admin can grant claim-for authority
   - id: fxSP
     label: fxSP (Stability Pool)
     address: "0x65C9A641afCEB9C0E6034e558A319488FA0FA3be"
     category: vault
-    note: 8.13M fxUSD + 17.58M USDC (68.4% USDC); holds 64.5% of fxUSD supply
+    note: 5.35M fxUSD + 20.9M USDC (79.6% USDC); holds 56.2% of fxUSD supply
 
   # === Protocol infra ===
   - id: pool-manager
     label: PoolManager (Long, Primary Custody)
     address: "0x250893CA4Ba5d05626C785e8da758026928FCD24"
     category: infra
-    note: Accounts for all V2 collateral (~$18.19M); some is borrowed by sPOSITIONs
+    note: Accounts for all V2 collateral (~$17.5M); some is borrowed by sPOSITIONs
   - id: short-pool-manager
     label: ShortPoolManager (sPOSITION)
     address: "0xaCDc0AB51178d0Ae8F70c1EAd7d3cF5421FDd66D"
@@ -77,7 +77,7 @@ nodes:
     label: Reserve Pool
     address: "0xE93F5DD55eC9bdAbbba5eA88E4b4f3C253ee45Ed"
     category: infra
-    note: 18.31 wstETH + 0.6602 WBTC + 1,310 fxUSD
+    note: 18.6 wstETH + 0.684 WBTC + 1,310 fxUSD
   - id: steth-oracle
     label: StETHPriceOracle
     address: "0x0C5C61025f047cB7e3e85852dC8eAFd7b9a4Abfb"
@@ -107,22 +107,42 @@ nodes:
     label: AaveV3CompoundStrategy (USDC)
     address: "0xd023Aac0e2D46c93d4c6e8e2A449bF2d4687804f"
     category: infra
-    note: Configured fxSP strategy, 100M USDC capacity; 10.42M USDC deployed
+    note: Configured fxSP strategy, 100M USDC capacity; 10.4M USDC deployed
   - id: fxusd-oft-adapter
     label: FxUSDOFTAdaptor (Ethereum)
     address: "0xA07d8cc424421cC2bce0544a65481376f010A438"
     category: infra
-    note: Locks ~39,177 canonical fxUSD for Base; cannot mint Ethereum fxUSD
+    note: Locks ~39,165 canonical fxUSD for Base; cannot mint Ethereum fxUSD
 
+  - id: legacy-wsteth-treasury
+    label: Legacy V1 Treasury (wstETH)
+    address: "0xED803540037B0ae069c93420F89Cd653B6e3Df1f"
+    category: infra
+    note: 3.39 wstETH; admin is the Operational Safe (no timelock); its fTokens wrap 1:1 into fxUSD with no cap
+  - id: legacy-sfrxeth-treasury
+    label: Legacy V1 Treasury (sfrxETH)
+    address: "0xcfEEfF214b256063110d3236ea12Db49d2dF2359"
+    category: infra
+    note: 58.5 sfrxETH; admin is the Operational Safe (no timelock); its fTokens wrap 1:1 into fxUSD with no cap
+  - id: fxsp-gauge
+    label: fxSP Liquidity Gauge
+    address: "0xEd92dDe3214c24Ae04F5f96927E3bE8f8DbC3289"
+    category: infra
+    note: Custodies 24.9M staked fxSP for fxSAVE; proxy admin and DEFAULT_ADMIN_ROLE under the 3-day Timelock; no liquidity manager set
+  - id: convex-staking-vault
+    label: Convex Staking Vault (fxSAVE)
+    address: "0x4bFc5292DA18e32ED2354350e07e417cE4796f9C"
+    category: infra
+    note: Immutable clone owned by fxSAVE; only the owner can deposit, withdraw or execute
   - id: fxsave-redemption-proxies
     label: fxSAVE Redemption Proxies
     category: infra
-    note: 38 matured requests with ~445,812 fxSP shares (~142,629 fxUSD + 308,325 USDC); claim-for caller can choose recipient
+    note: 35 matured requests with ~33,761 fxSP shares (~$34.2K); claim-for caller can choose recipient
   - id: claim-router
     label: Router with Claim-For Role
     address: "0x33636d49fbefbe798e15e7f356e8dbef543cc708"
     category: infra
-    note: Existing CLAIM_FOR_ROLE holder on fxSAVE; indirect facet/controller and recipient constraints remain TODO
+    note: Diamond owned by the Operational Safe (no timelock); holds CLAIM_FOR_ROLE on fxSAVE; current facets claim only for the caller
 
   # === Governance ===
   - id: operational-multisig
@@ -166,32 +186,32 @@ nodes:
     label: xstETH Pool (wstETH collateral)
     address: "0x6ecfa38fee8a5277b91efda204c235814f0122e8"
     category: strategy
-    note: ~3,606 wstETH (~$6.27M) accounted in PoolManager; 145.0% CR
+    note: ~3,385 wstETH (~$6.64M) accounted in PoolManager; 176% CR
   - id: xwbtc-pool
     label: xWBTC Pool (WBTC collateral)
     address: "0xab709e26fa6b0a30c119d8c55b887ded24952473"
     category: strategy
-    note: ~268.91 WBTC (~$11.93M) accounted in PoolManager; 143.9% CR
+    note: ~230 WBTC (~$10.9M) accounted in PoolManager; 189% CR
   - id: steth-short-pool
     label: f(x) stETH Short (sPOSITION)
     address: "0x25707b9e6690b52c60ae6744d711cf9c1dfc1876"
     category: strategy
-    note: 20,147 fxUSD collateral, ~6.77 wstETH borrowed from PoolManager
+    note: 10,822 fxUSD collateral, ~2.97 wstETH borrowed from PoolManager
   - id: wbtc-short-pool
     label: f(x) WBTC Short (sPOSITION)
     address: "0xa0cc8162c523998856d59065faa254f87d20a5b0"
     category: strategy
-    note: 59,382 fxUSD collateral, 0.6802 WBTC borrowed from PoolManager
+    note: 47,807 fxUSD collateral, 0.478 WBTC borrowed from PoolManager
 
   # === External dependencies ===
   - id: dep-wsteth
     label: wstETH (Lido)
     category: dependency
-    note: ETH collateral leg (34.4% of collateral)
+    note: ETH collateral leg (38.0% of collateral)
   - id: dep-wbtc
     label: WBTC
     category: dependency
-    note: 65.6% of long collateral; underlying BTC uses authorized custodians
+    note: 62.0% of long collateral; underlying BTC uses authorized custodians
   - id: dep-chainlink
     label: Chainlink (ETH, BTC, USDC/USD)
     category: dependency
@@ -200,11 +220,16 @@ nodes:
     label: Curve (EMA + USDC/fxUSD)
     address: "0x5018BE882DccE5E3F2f3B0913AE2096B9b3fB61f"
     category: dependency
-    note: EMA input to FxUSDPriceOracle; $7.00M DEX pool
+    note: EMA input to FxUSDPriceOracle and to fxSAVE's NAV; $6.51M DEX pool; Curve DAO or its Emergency DAO Safe (5/9) can change the EMA window and fee
+  - id: morpho-fxsave-market
+    label: Morpho USDC/fxSAVE Market (91.5% LLTV)
+    address: "0xBBBBBbbBBb9cC5e90e3b3Af64bdAF62C37EEFFCb"
+    category: dependency
+    note: Holds 51.3% of fxSAVE supply as collateral; $10.8M USDC borrowed; oracle 0x16931Dcc888754Ae780B153598376a6474DE4440 reads fxSAVE.nav() through an immutable adapter, with no cap on the fxUSD price
   - id: dep-aave
     label: Aave (USDC + wstETH yield)
     category: dependency
-    note: 10.42M USDC and zero wstETH deployed
+    note: 10.4M USDC and zero wstETH deployed
   - id: dep-uniswap
     label: Uniswap V3 (TWAP Oracle)
     category: dependency
@@ -242,7 +267,7 @@ edges:
   - from: emergency-multisig
     to: short-pool-manager
     kind: holds-role
-    label: pause (no timelock)
+    label: pause + POOL_KILLER_ROLE (no timelock)
   - from: emergency-multisig
     to: xsteth-pool
     kind: holds-role
@@ -294,7 +319,11 @@ edges:
   - from: claim-router
     to: fxSAVE
     kind: holds-role
-    label: CLAIM_FOR_ROLE (router constraints TODO)
+    label: CLAIM_FOR_ROLE (current facets claim only for the caller)
+  - from: operational-multisig
+    to: claim-router
+    kind: controls
+    label: Diamond owner — can add facets (no timelock)
   - from: timelock
     to: fxSAVE
     kind: holds-role
@@ -375,6 +404,26 @@ edges:
     to: fxSP
     kind: deposits-into
     label: auto-compounding wrapper
+  - from: fxSAVE
+    to: convex-staking-vault
+    kind: controls
+    label: owner — sole caller of deposit, withdraw and execute
+  - from: convex-staking-vault
+    to: fxsp-gauge
+    kind: deposits-into
+    label: stakes all of fxSAVE's fxSP
+  - from: timelock
+    to: fxsp-gauge
+    kind: holds-role
+    label: DEFAULT_ADMIN_ROLE + proxy admin (3-day delay)
+  - from: operational-multisig
+    to: fxsp-gauge
+    kind: holds-role
+    label: REWARD_MANAGER_ROLE (reward tokens only)
+  - from: morpho-fxsave-market
+    to: fxSAVE
+    kind: deposits-into
+    label: holds 51.3% of supply as collateral; priced at fxSAVE.nav()
   - from: fxSP
     to: fxUSD
     kind: deposits-into
@@ -393,6 +442,22 @@ edges:
     label: V2 position entry
 
   # === Mint authority on fxUSD ===
+  - from: operational-multisig
+    to: legacy-wsteth-treasury
+    kind: holds-role
+    label: DEFAULT_ADMIN_ROLE — can grant itself the market role and mint fTokens (no timelock)
+  - from: operational-multisig
+    to: legacy-sfrxeth-treasury
+    kind: holds-role
+    label: DEFAULT_ADMIN_ROLE — can grant itself the market role and mint fTokens (no timelock)
+  - from: legacy-wsteth-treasury
+    to: fxUSD
+    kind: mints
+    label: legacy fToken wrap, uncapped
+  - from: legacy-sfrxeth-treasury
+    to: fxUSD
+    kind: mints
+    label: legacy fToken wrap, uncapped
   - from: pool-manager
     to: fxUSD
     kind: mints
@@ -434,11 +499,11 @@ edges:
   - from: pool-manager
     to: xsteth-pool
     kind: allocates-to
-    label: "wstETH ~$6.27M"
+    label: "wstETH ~$6.64M"
   - from: pool-manager
     to: xwbtc-pool
     kind: allocates-to
-    label: "WBTC ~$11.93M"
+    label: "WBTC ~$10.9M"
 
   # === Strategy → external dependencies ===
   - from: xsteth-pool
@@ -516,19 +581,19 @@ edges:
   - from: short-pool-manager
     to: steth-short-pool
     kind: allocates-to
-    label: "20,147 fxUSD"
+    label: "10,822 fxUSD"
   - from: short-pool-manager
     to: wbtc-short-pool
     kind: allocates-to
-    label: "59,382 fxUSD"
+    label: "47,807 fxUSD"
   - from: steth-short-pool
     to: pool-manager
     kind: routes-through
-    label: borrows ~6.77 wstETH
+    label: borrows ~2.97 wstETH
   - from: wbtc-short-pool
     to: pool-manager
     kind: routes-through
-    label: borrows 0.6802 WBTC
+    label: borrows 0.478 WBTC
   - from: pool-manager
     to: aave-wsteth-strategy
     kind: allocates-to
@@ -536,7 +601,7 @@ edges:
   - from: fxSP
     to: aave-usdc-strategy
     kind: allocates-to
-    label: "40.5% of fxSP assets (10.42M USDC)"
+    label: "39.7% of fxSP assets (10.4M USDC)"
   - from: aave-wsteth-strategy
     to: dep-aave
     kind: deposits-into

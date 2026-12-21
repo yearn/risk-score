@@ -22,8 +22,8 @@
 
 ## Companion artifacts
 
-<!-- Dependency graph, protocols.yaml entry, bridge index, reassessment.json:
-     updated, unchanged, or not applicable. -->
+<!-- Dependency graph, protocols.yaml entry and regenerated dependencies.json,
+     bridge index, reassessment.json: updated, unchanged, or not applicable. -->
 
 ## Self-review
 

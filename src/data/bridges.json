@@ -111,6 +111,16 @@
       ],
       "dependencies": [
         {
+          "slug": "3jane-usd3",
+          "name": "3Jane USD3",
+          "kind": "direct",
+          "model": "lock",
+          "integration": "Chainlink CCIP (LockReleaseTokenPool on Ethereum; BurnMintTokenPool on Base)",
+          "detail": "TokenAdminRegistry maps USD3 to pool [`0xdeba…599A`](https://etherscan.io/address/0xdeba6Bd02fA37180113C2820beFC85Da8911599A) (LockReleaseTokenPool 2.0.0), registered on December 12, 2026 ([tx](https://etherscan.io/tx/0x80137bbc1ccc8c137edf87fcf9a7ecc099b5cd6a35eef9caa2e07c57eece2515)). Locked USD3 sits in lockbox [`0xa035…0855`](https://etherscan.io/address/0xa035105cB2fb830DA1FF77eCb24B1B9d3e650855), which held **1,506 USD3**; the pool is its only authorized caller. Base is the only supported lane: `getRemoteToken` maps it to Base USD3 [`0x03bd…2f31`](https://basescan.org/address/0x03bd1FEB4B9BE3D968D2CFf39422da310a8B2f31) (supply 1,506, matching the escrow), minted and burned by BurnMintTokenPool 2.0.0 [`0xe3DA…3CdE`](https://basescan.org/address/0xe3DA422e0752DE84925A6483E124C5BcD71c3CdE). The bridge cannot mint mainnet USD3, so a CCIP or pool compromise exposes only the escrow. Rate limits are enabled on the Base lane: 5.0M USD3 outbound (25 USD3/s refill) and 5.5M inbound (27.5 USD3/s). Verified at Ethereum block [26,653,256](https://etherscan.io/block/26653256) and Base block [71,796,589](https://basescan.org/block/71796589), December 17, 2026.",
+          "icon": "protocol:3jane",
+          "owner": "Ethereum pool, lockbox and token admin: 24h TimelockController [`0x1dCc…f8C2`](https://etherscan.io/address/0x1dCcD4628d48a50C1A7adEA3848bcC869f08f8C2), proposed by the 3/5 Safe [`0x3333…B5EF`](https://etherscan.io/address/0x33333333Bd7045F1A601A1E289D7AB21036fB5EF). Rate-limit admin: the same 3/5 Safe directly, no timelock. Base token and pool owner: a TimelockController at the same address on Base (24h delay, same Safe as proposer)."
+        },
+        {
           "slug": "apyx-apxusd",
           "name": "Apyx apxUSD",
           "kind": "direct",
@@ -375,7 +385,7 @@
           "kind": "direct",
           "model": "lock",
           "integration": "LayerZero V2 OFT Adapter (Ethereum ↔ Base)",
-          "detail": "Ethereum adapter [`0xA07d…A438`](https://etherscan.io/address/0xA07d8cc424421cC2bce0544a65481376f010A438) escrows 39,177.002204 canonical fxUSD, exactly matching the Base OFT supply at [`0x5538…42C5`](https://basescan.org/address/0x55380fe7A1910dFf29A47B622057ab4139DA42C5) (0.31% of Ethereum supply). The adapter cannot mint canonical fxUSD; compromise is bounded to the Base representation and escrow.",
+          "detail": "Ethereum adapter [`0xA07d…A438`](https://etherscan.io/address/0xA07d8cc424421cC2bce0544a65481376f010A438) escrows 39,165 canonical fxUSD, exactly matching the Base OFT supply at [`0x5538…42C5`](https://basescan.org/address/0x55380fe7A1910dFf29A47B622057ab4139DA42C5) (0.41% of Ethereum supply). The adapter cannot mint canonical fxUSD; compromise is bounded to the Base representation and escrow.",
           "security": {
             "label": "4-of-6",
             "confirmations": 20,
@@ -388,9 +398,9 @@
               "Canary"
             ],
             "route": "Base→Ethereum (escrow-release side)",
-            "note": "3 required DVNs plus 1-of-3 optional DVNs",
+            "note": "3 required DVNs plus 1-of-3 optional DVNs; Polyhedra zkBridge is deprecated in the LayerZero registry, so the live optional choice is Horizen or Canary.",
             "weak": false,
-            "verifiedAt": "2026-12-05",
+            "verifiedAt": "2026-12-20",
             "link": "https://etherscan.io/address/0xA07d8cc424421cC2bce0544a65481376f010A438"
           },
           "owner": "Ethereum adapter owner: 6-of-9 Safe [`0x26B2…7BbF`](https://safe.yaudit.dev/1/0x26B2ec4E02ebe2F54583af25b647b1D619e67BbF/). Base OFT owner: 3-of-4 Safe [`0x44E4…D6d2`](https://basescan.org/address/0x44E4158d93ACCf19F7B97a28B88A26DfF3c3D6d2)."

@@ -20,29 +20,29 @@ nodes:
     label: USD3 (Senior Tranche)
     address: "0x056B269Eb1f75477a8666ae8C7fE01b64dD55eCc"
     category: vault
-    note: ERC-4626 senior tranche; TransparentUpgradeableProxy
+    note: "ERC-4626 senior tranche; ~$111M totalAssets; availableWithdrawLimit 0 at the Dec 17, 2026 snapshot ($9.80M LCC ring fence vs $3.08M idle)"
   - id: sUSD3
     label: sUSD3 (Junior / First-Loss)
     address: "0xf689555121e529Ff0463e191F9Bd9d1E496164a7"
     category: vault
-    note: Staked USD3; absorbs losses first; 1-month lock
+    note: "Staked USD3; first-loss tranche ($7.50M, at its $7.5M backing floor); 30-day cooldown; receives 7.5% of USD3 profit"
 
   # === Protocol infra ===
   - id: morpho-credit
     label: MorphoCredit (Lending Engine)
     address: "0xDe6e08ac208088cc62812Ba30608D852c6B0EcBc"
     category: infra
-    note: Morpho Blue fork with credit-based markets
+    note: "Morpho Blue fork; single waEthUSDC market; ~$108M borrowed (97% utilization)"
   - id: credit-line
     label: CreditLine (Borrower Approval)
     address: "0x26389b03298BA5DA0664FfD6bF78cF3A7820c6A9"
     category: infra
-    note: Approves credit lines, posts minimum repayments
+    note: Sets credit lines; settle() is the only loss-recognition path (markdown inactive)
   - id: protocol-config
     label: ProtocolConfig
     address: "0x6b276A2A7dd8b629adBA8A06AD6573d01C84f34E"
     category: infra
-    note: Pause, debt cap, tranche ratios, IRM bounds
+    note: "Supply cap $130M, DEBT_CAP 101.48M waEthUSDC, tranche share 7.5%; pause flag and caps can be zeroed by the EmergencyController"
   - id: irm
     label: AdaptiveCurveIRM
     address: "0x1d434D2899f81F3C3fdf52C814A6E23318f9C7Df"
@@ -50,35 +50,36 @@ nodes:
     note: Interest rate model proxy
   - id: helper
     label: Helper (Borrower Interactions)
-    address: "0x82736F81A56935c8429ADdbDa4aEBec737444505"
+    address: "0x2A66F992bF227D2e50eF19EDD21503C3c4F3f682"
     category: infra
+    note: Live MorphoCredit.helper(); routes borrows and repayments
 
   # === Governance ===
   - id: multisig
-    label: Multisig (3-of-5 Safe)
+    label: Governance Safe (3/5)
     address: "0x33333333bd7045f1a601a1e289d7ab21036fb5ef"
     category: governance
-    note: PROPOSER + EXECUTOR + CANCELLER on both timelocks
+    note: Only proposer and canceller on both timelocks; sole owner of the Origination Safe; CCIP rate-limit admin
   - id: timelock-24h
     label: TimelockController (24h, config)
     address: "0x1dCcD4628d48a50C1A7adEA3848bcC869f08f8C2"
     category: governance
-    note: Owner of MorphoCredit, ProtocolConfig, CreditLine, MarkdownController; 24h delay
+    note: Owner of MorphoCredit, ProtocolConfig, CreditLine and the CCIP token pool; USD3/sUSD3 management; 24h delay
   - id: timelock-7d
     label: TimelockController (7d, upgrades)
     address: "0x3D3C41419Ab401cd25055E8f9421D7D96d887885"
     category: governance
-    note: Owns all 5 ProxyAdmins + LCC beacon; 7-day delay for implementation upgrades; self-administered
+    note: Owns all 5 ProxyAdmins and the LCC beacon; 7-day delay for implementation upgrades
   - id: emergency-controller
-    label: EmergencyController v2
+    label: EmergencyController
     address: "0x84b31b84917485e221305edf590b8e3660d2e051"
     category: governance
-    note: EMERGENCY_AUTHORIZED_ROLE; bypasses both timelocks for binary pause / debt-cap=0
+    note: "Governance Safe or the Hypernative EOA can pause borrowing and zero the debt and supply caps with no delay; used Dec 16, 2026; cannot move funds"
   - id: lcc-factory
     label: LCCVaultFactory
     address: "0x95431c2Fbfe3E0f17a61EF1d7601Eb34aE6cd6ba"
     category: governance
-    note: "OWNER_ROLE=24h timelock; GUARDIAN_ROLE=multisig+Hypernative; LISTER_ROLE=single EOA controlling depositor caps"
+    note: "OWNER_ROLE + BOUNCER_ROLE = 24h timelock; GUARDIAN_ROLE = Governance Safe + Hypernative; LISTER_ROLE = single EOA controlling depositor caps"
   - id: lcc-beacon
     label: LCC UpgradeableBeacon
     address: "0xa767a51810644dDc34588cB8392EFd2591350302"
@@ -89,42 +90,74 @@ nodes:
   - id: aave-strategy
     label: Aave V3 Idle Reserves
     category: strategy
-    note: Baseline yield on idle USDC (~$12.43M, ~15.5% of totalAssets)
-  - id: unsecured-loans
-    label: Unsecured Credit Lines
+    note: "Idle waEthUSDC, $3.08M; all of it inside the LCC ring fence at the snapshot"
+  - id: origination-account
+    label: Origination Safe (1-of-1, protocol-owned)
+    address: "0x3Ff3ff33D20a086834A095ed6ed562c9e189291b"
     category: strategy
-    note: ~$67.59M borrowed (~84.5% utilization); base rate + risk premium
+    note: "~$107M borrowed (99% of borrows); credit line 100.58M waEthUSDC; premium 0; owner = Governance Safe (3/5); draws with no timelock"
+  - id: unsecured-loans
+    label: Legacy Crypto Credit Lines
+    category: strategy
+    note: "~$1.03M residual third-party debt; program retired"
   - id: lcc-facilities
     label: LCC (Levered Callable Capital)
     category: strategy
-    note: "Epoch clock started Sept 1, 2026; ~$7.55M standby, $0 called; funding disabled by USD3 cap and deployed v1.1.4"
+    note: "First call delivered $9.80M (Dec 2–11, 2026), ring-fenced for loan purchases; $14.2M standby commitment remains"
 
   # === External dependencies ===
   - id: aave-v3-usdc
     label: Aave V3 USDC Market
     category: dependency
     note: Blue-chip lending venue for idle reserves
-  - id: borrowers
-    label: Approved Borrowers
+  - id: off-ramp
+    label: Off-ramp accounts (EOAs)
+    address: "0x3835350170db8e093576fab23d5b934fbbb9a42e"
     category: dependency
-    note: Offchain-underwritten credit lines (3CA algorithm)
-  - id: zk-tls
-    label: zkTLS / Reclaim Protocol
+    note: "Three EIP-7702 EOAs (0x3835…a42e shown; 0x755b…702f and 0x95ad…2c7f downstream) that carry each draw to the bank and repayments back; operator undisclosed (TODO); Total centralization gate passes pending their identification"
+  - id: erebor
+    label: Erebor Bank (USD rail)
     category: dependency
-    note: Zero-knowledge proofs of offchain bank/credit data
-  - id: eigenlayer-avs
-    label: EigenLayer AVS
+    note: "3Jane's USD account; $6.67M cash self-reported; settles wires and collections; unverifiable onchain"
+  - id: fcc-facilities
+    label: Fintech credit facilities (SPVs)
     category: dependency
-    note: Verifies zkTLS proofs; early-stage infra
+    note: "Self-reported $100M principal (purchased loans $91.6M, warehouse loans $8.32M); no reviewed third-party attestation"
+  - id: fcc-settle
+    label: Settle (purchased loans)
+    category: dependency
+    note: "Inventory-financing loans, $51.3M (46.1% of totalAssets); no originator first-loss; 100% current"
+  - id: fcc-slope
+    label: Slope (purchased loans)
+    category: dependency
+    note: "Trade-credit loans, $40.4M (36.3% of totalAssets); no originator first-loss; 4.1% more than 60 days late"
+  - id: fcc-lendswift
+    label: LendSwift + WTDS + GigFi (warehouse loans)
+    category: dependency
+    note: "LendSwift $6.56M of $10M (75% advance rate); WTDS $1.56M of $20M; GigFi $0.20M of $5M"
   - id: insurance-fund
-    label: Insurance Fund (~$1.03M USDC)
+    label: Insurance Fund (~$1.04M)
     address: "0x4507B5B23340D248457d955a211C8B0634D29935"
     category: dependency
-    note: First-loss buffer (waEthUSDC); combined with sUSD3, ~12.6% borrow-book coverage
+    note: Backstop for the retired third-party credit lines only (waEthUSDC)
+  - id: ccip-pool
+    label: CCIP LockReleaseTokenPool (Base lane)
+    address: "0xdeba6Bd02fA37180113C2820beFC85Da8911599A"
+    category: dependency
+    note: "Chainlink CCIP lock-and-release to Base since Dec 12, 2026; 1,506 USD3 escrowed; owner = 24h timelock; 5.0M outbound / 5.5M inbound rate limits"
+  - id: pendle-sy
+    label: Pendle SY-USD3
+    address: "0xeA3BC608F32847B97965C5e1648BDFCd4C2C40d0"
+    category: dependency
+    note: "Holds 23.6% of USD3 supply; December 2026 PT matured; July 2027 PT market live"
+  - id: morpho-usd3-markets
+    label: Morpho USD3 / PT-USD3 Markets
+    category: dependency
+    note: "Hold 33.8% of USD3 supply as collateral; $40.8M borrowed against USD3, PT-USD3 and USD3l across 8 markets; the USD3/USDC oracle returns USD3's share price"
   - id: margin-oracles
     label: LCC Margin Oracles
     category: dependency
-    note: "Fully trusted price feeds for waEthUSDC/waEthUSDT margin; no disclosed fallback"
+    note: "Trusted price feeds for LCC staker margin only; no read path into USD3's share price"
 
 edges:
   # === Governance flow ===
@@ -147,7 +180,11 @@ edges:
   - from: timelock-24h
     to: credit-line
     kind: controls
-    label: owner (24h delay)
+    label: owner; setCreditLines / settle() (24h delay)
+  - from: timelock-24h
+    to: USD3
+    kind: controls
+    label: management; releaseRingFence (24h delay)
   - from: timelock-7d
     to: USD3
     kind: controls
@@ -157,9 +194,13 @@ edges:
     kind: controls
     label: proxy admin (7d delay)
   - from: emergency-controller
-    to: morpho-credit
+    to: protocol-config
     kind: holds-role
-    label: EMERGENCY_AUTHORIZED_ROLE (bypass both timelocks)
+    label: emergencyAdmin (pause, zero caps; no delay)
+  - from: multisig
+    to: emergency-controller
+    kind: holds-role
+    label: OWNER_ROLE + EMERGENCY_AUTHORIZED_ROLE
   - from: timelock-24h
     to: lcc-factory
     kind: controls
@@ -176,28 +217,64 @@ edges:
     to: lcc-facilities
     kind: controls
     label: shared implementation
+  - from: multisig
+    to: origination-account
+    kind: controls
+    label: sole Safe owner (draws with no timelock)
+  - from: timelock-24h
+    to: ccip-pool
+    kind: controls
+    label: pool owner and token admin (24h delay)
 
   # === Internal vault flow ===
   - from: sUSD3
     to: USD3
     kind: deposits-into
-    label: "stake (85/15 yield split)"
+    label: "stake (7.5% of USD3 profit to sUSD3)"
   - from: USD3
     to: morpho-credit
     kind: deposits-into
-    label: USDC supply
+    label: USDC supply (as waEthUSDC)
 
-  # === Allocation: lending pool into strategies ===
+  # === Allocation: lending pool into uses of funds ===
+  - from: morpho-credit
+    to: origination-account
+    kind: allocates-to
+    label: "96.4% of totalAssets (~$107M)"
   - from: morpho-credit
     to: aave-strategy
     kind: allocates-to
-    label: "idle reserves (~15.5%)"
+    label: "2.8% idle"
   - from: morpho-credit
     to: unsecured-loans
     kind: allocates-to
-    label: "~84.5% utilization"
+    label: "0.9% residual credit lines"
+  - from: origination-account
+    to: off-ramp
+    kind: routes-through
+    label: "USDC draws (single-key accounts, operator undisclosed)"
+  - from: off-ramp
+    to: erebor
+    kind: routes-through
+    label: "off-ramp to USD (per 3Jane docs)"
+  - from: erebor
+    to: fcc-facilities
+    kind: deposits-into
+    label: "USD wires to SPVs"
+  - from: fcc-facilities
+    to: fcc-settle
+    kind: deposits-into
+    label: "Settle $51.3M"
+  - from: fcc-facilities
+    to: fcc-slope
+    kind: deposits-into
+    label: "Slope $40.4M"
+  - from: fcc-facilities
+    to: fcc-lendswift
+    kind: deposits-into
+    label: "warehouses $8.3M"
 
-  # === Credit underwriting wiring ===
+  # === Protocol wiring ===
   - from: credit-line
     to: morpho-credit
     kind: manages
@@ -205,7 +282,7 @@ edges:
   - from: protocol-config
     to: morpho-credit
     kind: manages
-    label: pause / debt cap / tranche ratios
+    label: pause / debt cap / tranche share
   - from: irm
     to: morpho-credit
     kind: manages
@@ -215,32 +292,32 @@ edges:
     kind: routes-through
     label: borrower entry point
 
-  # === Strategy → external dependencies ===
+  # === External dependencies ===
   - from: aave-strategy
     to: aave-v3-usdc
     kind: deposits-into
     label: "USDC supply"
-  - from: unsecured-loans
-    to: borrowers
-    kind: deposits-into
-    label: "uncollateralized loans"
-  - from: borrowers
-    to: zk-tls
+  - from: insurance-fund
+    to: credit-line
     kind: routes-through
-    label: bank / credit-score proofs
-  - from: zk-tls
-    to: eigenlayer-avs
-    kind: routes-through
-    label: ZK proof verification
-  - from: USD3
-    to: insurance-fund
-    kind: routes-through
-    label: first-loss buffer ($1.03M)
+    label: "covers settled third-party credit-line losses ($1.04M)"
   - from: lcc-facilities
     to: USD3
     kind: deposits-into
-    label: "capital call funding ($0; disabled at snapshot)"
+    label: "capital-call funding ($9.80M delivered, ring-fenced)"
   - from: lcc-facilities
     to: margin-oracles
     kind: routes-through
-    label: "fully-trusted margin pricing"
+    label: "trusted margin pricing"
+  - from: USD3
+    to: ccip-pool
+    kind: routes-through
+    label: "lock/release to Base (1,506 USD3 escrowed)"
+  - from: pendle-sy
+    to: USD3
+    kind: deposits-into
+    label: "holds 23.6% of supply (PT/YT)"
+  - from: morpho-usd3-markets
+    to: USD3
+    kind: deposits-into
+    label: "holds 33.8% of supply as collateral"

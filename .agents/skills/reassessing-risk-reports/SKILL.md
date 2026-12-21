@@ -46,7 +46,10 @@ If allocations, dependencies, governance, proxies, or mint authority changed,
 update the [graph](../generating-dependency-graphs/SKILL.md). Create a missing
 graph when sufficient report evidence exists. For added, removed, or changed
 cross-chain exposure, use the [bridge skill](../assessing-bridge-dependencies/SKILL.md)
-to keep the index consistent.
+to keep the index consistent. If collateral, allocations, or yield sources in
+the asset's `scripts/dependencies/protocols.yaml` entry change, update the entry,
+run `uv run scripts/dependencies/render.py json`, and commit the regenerated
+`src/data/dependencies.json`.
 
 When Yearn usage changes, maintain the external dependency list in
 [reassessment.json](../../../reports/reassessment.json) under the
@@ -90,6 +93,8 @@ re-research or re-score facts that did not change, except where
   fail or pass pending an unverified fact. No checkboxes.
 - Put Key Risks before Key Strengths, collapse the Overview links into one
   line, and rewrite Liquidity Risk as the template's exit bullets.
+- Re-cut the Monitoring table to the template's rules: one timelock-queue
+  row, event rows for each zero-delay holder (two for a Safe), and health rows.
 - Strip `[If Applicable]` / `[If Any]` tags and template comments from headings
   and text; use named links instead of raw hex; round figures as the writing
   rules require; cut repeated facts.
