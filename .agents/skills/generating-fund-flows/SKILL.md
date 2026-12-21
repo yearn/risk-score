@@ -78,8 +78,8 @@ Report any visual checks that could not run.
 
 Move the file to the new snapshot with
 `uv run scripts/verify_flow_params.py <slug> --block <chain>=<number> --write`,
-using the report's new snapshot block. The script updates `raw` values and
-`as_of` only. Then review the diff and re-judge by hand:
+using the report's new snapshot block; pass one `--block` for each chain in
+`as_of`. The script updates `raw` values and `as_of` only. Then review the diff and re-judge by hand:
 
 - each blocker's status (an `active` shortfall may have closed, a `potential`
   one may now be active), and any text that describes the old values;

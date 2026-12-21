@@ -90,6 +90,32 @@ class VerifyTests(unittest.TestCase):
         balance = next(c for c in rpc.calls if c[4] == "balanceOf(address)(uint256)")
         self.assertRegex(balance[5], r"^0x[0-9a-fA-F]{40}$")
 
+    def test_write_must_move_every_chain_and_only_known_ones(self):
+        flow = {
+            "as_of": {
+                "blocks": [
+                    {"chain": "ethereum", "number": 1},
+                    {"chain": "base", "number": 2},
+                ]
+            }
+        }
+        rpc = lambda chain, args: "100\n"  # noqa: E731
+        with self.assertRaisesRegex(vfp.FlowError, "add --block for base"):
+            vfp.resolve_blocks(flow, {"ethereum": "5"}, rpc, write=True)
+        # Reading a single chain at another block is fine without --write.
+        self.assertEqual(
+            vfp.resolve_blocks(flow, {"ethereum": "5"}, rpc),
+            {"ethereum": 5, "base": 2},
+        )
+        self.assertEqual(
+            vfp.resolve_blocks(
+                flow, {"ethereum": "5", "base": "latest"}, rpc, write=True
+            ),
+            {"ethereum": 5, "base": 100},
+        )
+        with self.assertRaisesRegex(vfp.FlowError, "as_of has no block for arbitrum"):
+            vfp.resolve_blocks(flow, {"arbitrum": "5"}, rpc)
+
     def test_write_updates_raw_values_and_as_of_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "aave-sgho.yaml"

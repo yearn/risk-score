@@ -11,7 +11,8 @@ or `todo` are listed for a manual check.
 
 `--block chain=N|latest` reads at another block. `--write` stores the values
 read at that block and moves `as_of` (block numbers and the date of the
-latest block) to it; use it on reassessment, then review the diff. Exit
+latest block) to it; it needs a `--block` for every `as_of` chain. Use it on
+reassessment, then review the diff. Exit
 status is 1 when a stored value differs from onchain and was not written.
 
 RPC URLs come from the repository .env (scripts/env.py). A missing RPC is an
@@ -141,10 +142,24 @@ def read_order(params: dict) -> list[str]:
     return order
 
 
-def resolve_blocks(flow: dict, overrides: dict[str, str], rpc) -> dict[str, int]:
+def resolve_blocks(
+    flow: dict, overrides: dict[str, str], rpc, write: bool = False
+) -> dict[str, int]:
     blocks = {
         str(b["chain"]).lower(): int(b["number"]) for b in flow["as_of"]["blocks"]
     }
+    unknown = sorted(set(overrides) - set(blocks))
+    if unknown:
+        raise FlowError(
+            f"as_of has no block for {', '.join(unknown)}; --block names only its chains"
+        )
+    # A write moves the whole snapshot, so every chain must move with it;
+    # otherwise as_of.date would claim a date some values were not read at.
+    missing = sorted(set(blocks) - set(overrides))
+    if write and missing:
+        raise FlowError(
+            f"--write moves every as_of chain; add --block for {', '.join(missing)}"
+        )
     for chain, value in overrides.items():
         blocks[chain] = (
             int(rpc(chain, ["block-number"]).strip())
@@ -180,11 +195,11 @@ def make_rpc(cache: dict[str, str]):
 
 
 def verify(
-    path: Path, overrides: dict[str, str], rpc
+    path: Path, overrides: dict[str, str], rpc, write: bool = False
 ) -> tuple[dict, list[Result], list[str], dict[str, int]]:
     flow, addresses = load_context(path)
     params = flow.get("params") or {}
-    blocks = resolve_blocks(flow, overrides, rpc)
+    blocks = resolve_blocks(flow, overrides, rpc, write)
     values: dict[str, str] = {}
     results: list[Result] = []
     for id_ in read_order(params):
@@ -311,7 +326,7 @@ def main(argv: list[str] | None = None) -> int:
     for target in targets:
         try:
             path = flow_path(target)
-            flow, results, manual, blocks = verify(path, overrides, rpc)
+            flow, results, manual, blocks = verify(path, overrides, rpc, args.write)
         except FlowError as e:
             print(f"{target}: ERROR {e}")
             failed = True
@@ -331,7 +346,12 @@ def main(argv: list[str] | None = None) -> int:
         errors = [r for r in results if r.error]
         changed = [r for r in results if r.status == "CHANGED"]
         if args.write and not errors:
-            write_back(path, results, blocks, block_date(blocks, rpc))
+            try:
+                write_back(path, results, blocks, block_date(blocks, rpc))
+            except FlowError as e:
+                print(f"  ERROR nothing written: {e}")
+                failed = True
+                continue
             shown = path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
             print(
                 f"  wrote {len(changed)} value(s) and as_of to {shown}; review the diff and re-judge"
