@@ -17,6 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
+import { marked } from "marked";
 import { KNOWN_CHAINS } from "./check_graphs.mjs";
 import { validateFlowFile } from "../src/lib/flowSchema.mjs";
 
@@ -52,17 +53,27 @@ export function flowAnchors(flow) {
   return ids;
 }
 
-const FLOW_LINK = /\]\(\.\.\/flows\/([a-z0-9][a-z0-9-]*)\.ya?ml(?:#([^)\s]+))?\)/gi;
+const FLOW_HREF = /^\.\.\/flows\/([a-z0-9][a-z0-9-]*)\.ya?ml(?:#(.+))?$/i;
 
-/** Issues for report links into flows files that don't resolve. */
+/**
+ * Issues for report links into flows files that don't resolve. Links come from
+ * the markdown parser the site uses, so titled and reference-style links are
+ * checked and examples inside code are not.
+ */
 export function checkReportFlowLinks(reportContent, flowsBySlug) {
   const issues = [];
-  for (const m of reportContent.matchAll(FLOW_LINK)) {
-    const [link, slug, anchor] = m;
+  const hrefs = [];
+  marked.walkTokens(marked.lexer(reportContent), (t) => {
+    if (t.type === "link" && typeof t.href === "string") hrefs.push(t.href);
+  });
+  for (const href of hrefs) {
+    const m = href.match(FLOW_HREF);
+    if (!m) continue;
+    const [, slug, anchor] = m;
     const flow = flowsBySlug.get(slug.toLowerCase());
-    if (!flow) issues.push({ level: "error", message: `links to a missing flows file: ${link.slice(2, -1)}` });
+    if (!flow) issues.push({ level: "error", message: `links to a missing flows file: ${href}` });
     else if (anchor && !flowAnchors(flow).has(anchor)) {
-      issues.push({ level: "error", message: `links to a missing flows anchor: ${link.slice(2, -1)}` });
+      issues.push({ level: "error", message: `links to a missing flows anchor: ${href}` });
     }
   }
   return issues;

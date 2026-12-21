@@ -106,14 +106,24 @@ def load_context(path: Path) -> tuple[dict, dict[str, tuple[str, str]]]:
 
 
 def parse_cast_output(output: str, index: int) -> str:
-    """Value at `index` from cast's decoded output, without the `[1.2e6]` hint."""
+    """Value at `index` from cast's decoded output, without the `[1.2e6]` hint.
+
+    The schema stores `raw` as an unsigned integer string, so anything else
+    (a bool, an address, a negative or hex value) is an error, never a value.
+    """
     lines = [line.strip() for line in output.strip().splitlines() if line.strip()]
-    if index >= len(lines):
+    if (
+        not isinstance(index, int)
+        or isinstance(index, bool)
+        or not 0 <= index < len(lines)
+    ):
         raise FlowError(
-            f"getter returned {len(lines)} value(s); read.index {index} is out of range"
+            f"getter returned {len(lines)} value(s); read.index {index!r} is out of range"
         )
     value = re.sub(r"\s*\[[^\]]*\]$", "", lines[index])
-    return value.lower() if value.startswith("0x") else value
+    if not re.fullmatch(r"\d+", value):
+        raise FlowError(f"getter returned '{value}', not an unsigned integer")
+    return value
 
 
 def read_order(params: dict) -> list[str]:
@@ -169,27 +179,39 @@ def resolve_blocks(
     return blocks
 
 
+def run_cast(args: list[str], url: str) -> str:
+    proc = subprocess.run(
+        ["cast", *args, "--rpc-url", url],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        # cast echoes the URL on some errors; never print it.
+        lines = proc.stderr.replace(url, "<rpc>").strip().splitlines()
+        raise FlowError(lines[-1] if lines else f"cast {args[0]} failed")
+    return proc.stdout
+
+
 def make_rpc(cache: dict[str, str]):
     def rpc(chain: str, args: list[str]) -> str:
         if chain not in CHAIN_IDS:
             raise FlowError(f"no chain id for '{chain}'; add it to CHAIN_IDS")
         if chain not in cache:
             try:
-                cache[chain] = get_rpc_url(CHAIN_IDS[chain])
+                url = get_rpc_url(CHAIN_IDS[chain])
             except ValueError as e:  # names the missing variable, never a value
                 raise FlowError(str(e)) from None
-        proc = subprocess.run(
-            ["cast", *args, "--rpc-url", cache[chain]],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if proc.returncode != 0:
-            # cast echoes the URL on some errors; never print it.
-            raise FlowError(
-                proc.stderr.replace(cache[chain], "<rpc>").strip().splitlines()[-1]
-            )
-        return proc.stdout
+            # A misconfigured endpoint can answer for a contract deployed at
+            # the same address on another chain; check before any read.
+            served = run_cast(["chain-id"], url).strip()
+            if served != str(CHAIN_IDS[chain]):
+                raise FlowError(
+                    f"RPC_{CHAIN_IDS[chain]} serves chain id {served}, "
+                    f"not {CHAIN_IDS[chain]} ({chain})"
+                )
+            cache[chain] = url
+        return run_cast(args, cache[chain])
 
     return rpc
 
@@ -229,7 +251,7 @@ def verify(
                 else:
                     args.append(addresses[arg.get("node") or arg.get("asset")][0])
             out = rpc(chain, ["call", "-b", str(block), address, read["getter"], *args])
-            res.onchain = parse_cast_output(out, int(read.get("index", 0)))
+            res.onchain = parse_cast_output(out, read.get("index", 0))
             values[id_] = res.onchain
         except (FlowError, KeyError) as e:
             res.error = str(e)
@@ -239,40 +261,81 @@ def verify(
     return flow, results, manual, blocks
 
 
+def _child(node, key: str, where: str):
+    """Value node for `key` in a YAML mapping node."""
+    if not isinstance(node, yaml.MappingNode):
+        raise FlowError(f"{where} is not a mapping")
+    for k, v in node.value:
+        if isinstance(k, yaml.ScalarNode) and k.value == key:
+            return v
+    raise FlowError(f"cannot find {where}.{key}")
+
+
+def _scalar(node, where: str):
+    if not isinstance(node, yaml.ScalarNode):
+        raise FlowError(f"{where} is not a single value")
+    return node
+
+
 def write_back(
     path: Path, results: list[Result], blocks: dict[str, int], date: str
 ) -> None:
-    """Store onchain values in `raw` and move `as_of`, editing text in place."""
+    """Store onchain values in `params.<id>.raw` and move `as_of`.
+
+    Edits are located by YAML node position, so only those exact values change
+    and comments and layout survive. The result is re-parsed and compared with
+    the intended document before anything is written.
+    """
     text = path.read_text()
+    root = yaml.compose(text, Loader=yaml.SafeLoader)
+    expected = yaml.safe_load(text)
+    edits: list[tuple[int, int, str]] = []
+
+    def replace(node, value: str) -> None:
+        edits.append((node.start_mark.index, node.end_mark.index, value))
+
+    params = _child(root, "params", "file")
     for r in results:
         if r.onchain is None or r.onchain == r.stored:
             continue
-        # The param's own `raw:` sits two spaces deeper than `<id>:`; a limit's
-        # raw sits deeper still and is left alone.
-        m = re.search(rf"^( *){re.escape(r.param)}:\s*$", text, re.M)
-        if not m:
-            raise FlowError(f"cannot find param '{r.param}' to update")
-        indent = len(m.group(1)) + 2
-        body_end = re.compile(rf"^ {{0,{indent - 1}}}\S", re.M).search(text, m.end())
-        end = body_end.start() if body_end else len(text)
-        raw = re.compile(rf'^( {{{indent}}}raw:\s*)"\d+"', re.M)
-        new_body, n = raw.subn(rf'\g<1>"{r.onchain}"', text[m.end() : end], count=1)
-        if n != 1:
-            raise FlowError(f"cannot find raw for param '{r.param}'")
-        text = text[: m.end()] + new_body + text[end:]
-    for chain, number in blocks.items():
-        text, n = re.subn(
-            rf"(\{{\s*chain:\s*{chain}\s*,\s*number:\s*)\d+",
-            rf"\g<1>{number}",
-            text,
+        if not re.fullmatch(r"\d+", r.onchain):
+            raise FlowError(f"'{r.param}' read '{r.onchain}', not an unsigned integer")
+        where = f"params.{r.param}"
+        replace(
+            _scalar(_child(_child(params, r.param, "params"), "raw", where), where),
+            f'"{r.onchain}"',
         )
-        if n != 1:
-            raise FlowError(f"cannot find the as_of block for chain '{chain}'")
-    text, n = re.subn(
-        r"^(\s+date:\s*)\d{4}-\d{2}-\d{2}", rf"\g<1>{date}", text, count=1, flags=re.M
-    )
-    if n != 1:
-        raise FlowError("cannot find as_of.date")
+        expected["params"][r.param]["raw"] = r.onchain
+
+    as_of = _child(root, "as_of", "file")
+    block_list = _child(as_of, "blocks", "as_of")
+    if not isinstance(block_list, yaml.SequenceNode):
+        raise FlowError("as_of.blocks is not a list")
+    moved = set()
+    for i, item in enumerate(block_list.value):
+        chain = _scalar(
+            _child(item, "chain", f"as_of.blocks[{i}]"), "chain"
+        ).value.lower()
+        if chain in blocks:
+            replace(
+                _scalar(_child(item, "number", f"as_of.blocks[{i}]"), "number"),
+                str(blocks[chain]),
+            )
+            expected["as_of"]["blocks"][i]["number"] = blocks[chain]
+            moved.add(chain)
+    if moved != set(blocks):
+        raise FlowError(
+            f"as_of has no block for {', '.join(sorted(set(blocks) - moved))}"
+        )
+    replace(_scalar(_child(as_of, "date", "as_of"), "as_of.date"), date)
+    expected["as_of"]["date"] = datetime.fromisoformat(date).date()
+
+    for start, end, value in sorted(edits, reverse=True):
+        text = text[:start] + value + text[end:]
+    if yaml.safe_load(text) != expected:
+        raise FlowError(
+            "the edited file differs from the intended change; nothing written"
+        )
     path.write_text(text)
 
 

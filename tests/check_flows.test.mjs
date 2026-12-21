@@ -319,6 +319,46 @@ test("report links into flows files must name an existing file and anchor", () =
   );
 });
 
+test("report flow links are read as markdown: titles, references, not code", () => {
+  const flows = new Map([["demo", base()]]);
+  const report = [
+    '[titled](../flows/demo.yaml#nope "Route card")',
+    "[ref][r]",
+    "`[in code](../flows/demo.yaml#code-example)`",
+    "",
+    "```",
+    "[in a fence](../flows/demo.yaml#fenced)",
+    "```",
+    "",
+    "| Exit |",
+    "|---|",
+    "| [cell](../flows/demo.yaml#table-cell) |",
+    "",
+    "[r]: ../flows/demo.yaml#ref-target",
+  ].join("\n");
+  assert.deepEqual(
+    checkReportFlowLinks(report, flows).map((i) => i.message).sort(),
+    [
+      "links to a missing flows anchor: ../flows/demo.yaml#nope",
+      "links to a missing flows anchor: ../flows/demo.yaml#ref-target",
+      "links to a missing flows anchor: ../flows/demo.yaml#table-cell",
+    ],
+  );
+});
+
+test("parameter read args may not form a cycle of any length", () => {
+  const read = (ref) => ({ contract: "pool", getter: "f(uint256)(uint256)", args: [{ param: ref }] });
+  const cyc = mutate((f) => {
+    for (const [id, ref] of [["a", "b"], ["b", "c"], ["c", "a"]]) {
+      f.params[id] = { label: id, format: "amount", unit: "X", raw: "1", read: read(ref) };
+    }
+    f.flows[0].summary = "{{a}} {{b}} {{c}}";
+  });
+  assert.match(errors(run(cyc)).join("\n"), /read args form a cycle: a → b → c → a/);
+  const neg = mutate((f) => (f.params.cooldown.read.index = -1));
+  assert.match(errors(run(neg)).join("\n"), /read.index must be an integer ≥ 0/);
+});
+
 test("every report anchor a flows file links to exists", () => {
   const dir = new URL("../reports/flows/", import.meta.url);
   for (const file of fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {

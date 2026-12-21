@@ -35,7 +35,7 @@ participants, contracts and assets; do not redeclare them.
 | `unit` | amount only | Token or unit symbol shown after the value. |
 | `precision` | no | Significant figures shown (default 3). |
 | `raw` | yes | The value as a quoted integer string, exactly as the getter returns it. |
-| `read` | one of three | `{ contract, getter, args?, index? }`. `getter` is a `cast` signature, e.g. `getBuyFee(uint256)(uint256)`. `args` are integer strings, addresses, `{ node: id }`, `{ asset: id }` or `{ param: id }` (another read parameter's value, so the argument follows it on re-reads). `index` picks one value from a multi-value return. |
+| `read` | one of three | `{ contract, getter, args?, index? }`. `getter` is a `cast` signature, e.g. `getBuyFee(uint256)(uint256)`. `args` are integer strings, addresses, `{ node: id }`, `{ asset: id }` or `{ param: id }` (another read parameter's value, so the argument follows it on re-reads; no cycles). `index` (from 0) picks one value from a multi-value return, which must be an unsigned integer. |
 | `evidence` | one of three | URL, or `{ url, file?, symbol?, line? }` for a source-code line. |
 | `todo` | one of three | What is missing and where to find it. Fails `check-flows --strict`. |
 | `estimate` | no | `true` for a stated or typical value nothing onchain enforces (a protocol's "most withdrawals within 24 hours"). Shown as `~1 day (estimate, not guaranteed)`. Cannot have `read`. |
@@ -134,10 +134,14 @@ are rejected: use flow-level defaults instead.
 `npm run check-flows` (part of `npm run build`) reports:
 
 - **Errors:** schema violations; ids that don't resolve against the graph or
-  the file; a route header that contradicts its steps; YAML anchors; report
-  links to a missing flows file or anchor (`../flows/<slug>.yaml#<anchor>`).
+  the file; `{ param: id }` arguments that form a cycle; a route header that
+  contradicts its steps; YAML anchors; report links to a missing flows file or
+  anchor (`../flows/<slug>.yaml#<anchor>`).
 - **Warnings** (errors with `--strict`): `as_of` older than the report's latest
   assessment date; unused actors, nodes, assets or parameters; `todo`s.
 
 `uv run scripts/verify_flow_params.py <slug>` re-reads every `read` parameter
-at `as_of` and fails on a changed value.
+at `as_of` and fails on a changed value. It first checks that each configured
+RPC serves the expected chain id, and rejects any result that is not an
+unsigned integer. `--write` edits only `params.<id>.raw` and `as_of`, and
+writes nothing unless the re-parsed file matches the intended change.

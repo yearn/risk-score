@@ -399,7 +399,9 @@ export function validateFlowFile(flow, ctx) {
         if (typeof p.read.getter !== "string" || !/^\w+\([^)]*\)\([^)]*\)$/.test(p.read.getter)) {
           err(`${where}: read.getter must be a cast signature like 'name(uint256)(uint256)'`);
         }
-        if (p.read.index !== undefined && !Number.isInteger(p.read.index)) err(`${where}: read.index must be an integer`);
+        if (p.read.index !== undefined && !(Number.isInteger(p.read.index) && p.read.index >= 0)) {
+          err(`${where}: read.index must be an integer ≥ 0`);
+        }
         if (p.read.args !== undefined) {
           if (!Array.isArray(p.read.args)) err(`${where}: read.args must be a list`);
           for (const a of p.read.args ?? []) {
@@ -410,12 +412,7 @@ export function validateFlowFile(flow, ctx) {
               const ref = params[a.param];
               if (!isObj(ref) || a.param === id) err(`${where}: read arg param '${a.param}' is not another parameter`);
               else if (ref.read === undefined) err(`${where}: read arg param '${a.param}' must itself be read onchain`);
-              else {
-                used.params.add(a.param);
-                if (typeof ref.raw === "string" && ref.read.args?.some((x) => isObj(x) && x.param === id)) {
-                  err(`${where}: read args of '${id}' and '${a.param}' refer to each other`);
-                }
-              }
+              else used.params.add(a.param);
             } else if (isObj(a) && (a.node !== undefined || a.asset !== undefined) && Object.keys(a).length === 1) {
               const ref = a.node ?? a.asset;
               if (!addressOf(ref)) err(`${where}: read arg '${ref}' does not resolve to an address`);
@@ -442,6 +439,25 @@ export function validateFlowFile(flow, ctx) {
       }
     }
   }
+
+  // `{ param: id }` getter arguments must form no cycle of any length, or the
+  // values can never be re-read (verify_flow_params.py would refuse the file).
+  const argParams = (id) =>
+    (isObj(params[id]?.read) && Array.isArray(params[id].read.args) ? params[id].read.args : [])
+      .filter((a) => isObj(a) && typeof a.param === "string" && params[a.param])
+      .map((a) => a.param);
+  const done = new Set();
+  const visit = (id, path) => {
+    if (done.has(id)) return;
+    const at = path.indexOf(id);
+    if (at !== -1) {
+      err(`read args form a cycle: ${[...path.slice(at), id].join(" → ")}`);
+      return;
+    }
+    for (const next of argParams(id)) visit(next, [...path, id]);
+    done.add(id);
+  };
+  for (const id of Object.keys(params)) visit(id, []);
 
   // Flows
   if (!Array.isArray(flow.flows) || flow.flows.length === 0) err("'flows' needs at least one flow");

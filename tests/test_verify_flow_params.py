@@ -2,6 +2,7 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import yaml
 
@@ -51,9 +52,14 @@ class ParseTests(unittest.TestCase):
         out = "9949883 [9.949e6]\n11751030291000000000 [1.175e19]\n"
         self.assertEqual(vfp.parse_cast_output(out, 0), "9949883")
         self.assertEqual(vfp.parse_cast_output(out, 1), "11751030291000000000")
-        self.assertEqual(vfp.parse_cast_output("0xAbC\n", 0), "0xabc")
-        with self.assertRaises(vfp.FlowError):
-            vfp.parse_cast_output(out, 2)
+        for index in (2, -1, True, "1"):
+            with self.assertRaises(vfp.FlowError, msg=repr(index)):
+                vfp.parse_cast_output(out, index)
+
+    def test_cast_output_must_be_an_unsigned_integer(self):
+        for out in ("false\n", "0xAbC\n", "-5\n", "1.5\n"):
+            with self.assertRaisesRegex(vfp.FlowError, "not an unsigned integer"):
+                vfp.parse_cast_output(out, 0)
 
     def test_block_overrides(self):
         self.assertEqual(
@@ -73,6 +79,32 @@ class ParseTests(unittest.TestCase):
         params["liquidity"]["read"]["args"] = [{"param": "cost"}]
         with self.assertRaises(vfp.FlowError):
             vfp.read_order(params)
+
+
+class RpcTests(unittest.TestCase):
+    def _proc(self, stdout, code=0):
+        return mock.Mock(returncode=code, stdout=stdout, stderr="")
+
+    def test_chain_id_is_checked_once_before_reads(self):
+        with (
+            mock.patch.object(vfp, "get_rpc_url", return_value="https://rpc.example"),
+            mock.patch.object(vfp.subprocess, "run") as run,
+        ):
+            run.side_effect = [self._proc("1\n"), self._proc("7\n"), self._proc("8\n")]
+            rpc = vfp.make_rpc({})
+            self.assertEqual(rpc("ethereum", ["block-number"]), "7\n")
+            self.assertEqual(rpc("ethereum", ["block-number"]), "8\n")
+        self.assertEqual(run.call_args_list[0].args[0][:2], ["cast", "chain-id"])
+        self.assertEqual(run.call_count, 3)
+
+    def test_wrong_chain_is_rejected(self):
+        with (
+            mock.patch.object(vfp, "get_rpc_url", return_value="https://rpc.example"),
+            mock.patch.object(vfp.subprocess, "run", return_value=self._proc("8453\n")),
+        ):
+            rpc = vfp.make_rpc({})
+            with self.assertRaisesRegex(vfp.FlowError, "serves chain id 8453, not 1"):
+                rpc("ethereum", ["block-number"])
 
 
 class VerifyTests(unittest.TestCase):
@@ -144,6 +176,39 @@ class VerifyTests(unittest.TestCase):
             after.pop(key)
             before.pop(key)
         self.assertEqual(after, before)
+
+    def test_write_targets_the_param_even_when_named_like_a_field(self):
+        # A param called `limit` must not match another param's nested `limit:`.
+        text = (
+            "as_of:\n  date: 2026-01-01\n  blocks:\n    - { chain: ethereum, number: 1 }\n"
+            'params:\n  fee:\n    raw: "1"\n    limit:\n      raw: "5"\n'
+            '  limit:\n    raw: "3600"\nflows: []\n'
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "x.yaml"
+            path.write_text(text)
+            vfp.write_back(
+                path,
+                [vfp.Result("limit", "ethereum", 1, "3600", onchain="7200")],
+                {"ethereum": 2},
+                "2026-02-01",
+            )
+            data = yaml.safe_load(path.read_text())
+        self.assertEqual(data["params"]["fee"], {"raw": "1", "limit": {"raw": "5"}})
+        self.assertEqual(data["params"]["limit"], {"raw": "7200"})
+
+    def test_write_refuses_a_non_integer_and_leaves_the_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "aave-sgho.yaml"
+            path.write_text(SGHO.read_text())
+            with self.assertRaises(vfp.FlowError):
+                vfp.write_back(
+                    path,
+                    [vfp.Result("gsm-buy-fee", "ethereum", 1, "1000", onchain="false")],
+                    {"ethereum": 2},
+                    "2027-01-01",
+                )
+            self.assertEqual(path.read_text(), SGHO.read_text())
 
     def test_write_leaves_a_limit_raw_alone(self):
         text = 'params:\n  fee:\n    raw: "1"\n    limit:\n      raw: "5"\nflows: []\n'
