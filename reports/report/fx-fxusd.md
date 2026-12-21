@@ -210,6 +210,7 @@ f(x) is built by AladdinDAO, which was launched by a [group of known DeFi contri
 
 - **Overcollateralized and verifiable onchain.** Collateral is 184% of supply and reconciles to the unit.
 - **V2 upgrades and parameters wait 3 days.** The timelock is the sole admin of every V2 core contract except fxSAVE, and anyone can execute after the delay.
+- **No admin can change the Morpho fxSAVE price quickly.** The oracle and its adapter are immutable, and every admin setting that feeds fxSAVE's NAV (the peg oracle's Curve pool, the pool's USDC strategy, and the code of all three contracts) waits 3 days. The price can still be wrong when fxUSD loses its backing; see Key Risks.
 - **Broad audit coverage.** 21 reports from Secbit, Trail of Bits and OpenZeppelin, plus a $500,000 bounty.
 - **Held up through a sharp contraction.** About 14.2M fxUSD of debt was rebalanced in two months without a long-pool liquidation, after 34 months in production with no disclosed loss.
 - **Deep peg buffer at the snapshot.** The Stability Pool held 20.9M USDC, more than twice the fxUSD supply.
