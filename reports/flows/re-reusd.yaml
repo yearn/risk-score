@@ -30,6 +30,10 @@ nodes:
     label: Deposit token registry
     address: "0x73d37A98C0fCBd049BfFFfe67Bf9af36d603c0F6"
     note: accepted deposit tokens, minimums and fees
+  usde-oracle:
+    label: USDe price check
+    address: "0x936D745d360362DC949c1a1ad60f5Ab9c04c9182"
+    note: values USDe at $1 while its market price is in range, and fails otherwise
 
 assets:
   USDC: { label: USDC, address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" }
@@ -111,6 +115,13 @@ params:
     decimals: 18
     raw: "164512427107995915165981594"
     read: { contract: instant-redeem, getter: "highWatermark()(uint256)" }
+  usde-floor:
+    label: Lowest USDe market price at which redemptions work
+    format: amount
+    decimals: 18
+    unit: USD
+    raw: "990000000000000000"
+    read: { contract: usde-oracle, getter: "threshold()(uint256)" }
 
 flows:
   - id: deposit
@@ -210,6 +221,8 @@ flows:
                 consequence: redemption reverts until the next UTC day
               - condition: the wallet loses its KYC approval
                 consequence: redemption reverts, leaving DEX sales as the only exit
+              - condition: "USDe trades below {{usde-floor}}"
+                consequence: redemption reverts until the price recovers
               - condition: redemptions are paused, or Re opens a redemption window
                 consequence: instant redemption reverts
           - { type: call, from: instant-redeem-interaction, to: instant-redeem, function: redeemFor, signature: "redeemFor(user, shares, minPayout)" }

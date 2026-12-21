@@ -148,7 +148,7 @@ nodes:
   - id: section114
     label: §114 Reinsurance Trust
     category: dependency
-    note: Offchain U.S. trusts; cash + T-Bills; also secures insurance claims; withdrawal approvers not public
+    note: Offchain U.S. trusts; cash + T-Bills; trustees Truist Bank and Computershare per Cover Re; the insurers are sole beneficiaries and can draw claims money without Cover Re's approval
   - id: cayman-reinsurer
     label: Cover Reinsurance SPC (Cayman reinsurer)
     category: dependency
