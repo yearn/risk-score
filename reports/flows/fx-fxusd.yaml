@@ -1,8 +1,6 @@
 # Fund flows for the f(x) Protocol fxUSD report (reports/report/fx-fxusd.md).
 # Schema: https://github.com/yearn/risk-score/issues/648 (version 1).
-# Node ids resolve against reports/graph/fx-fxusd.yaml. fxsp-gauge and
-# convex-staking-vault are declared below until PR #645 adds them to the graph;
-# check-flows then flags the duplicates for removal.
+# Node ids resolve against reports/graph/fx-fxusd.yaml.
 
 version: 1
 slug: fx-fxusd
@@ -30,14 +28,6 @@ nodes:
     label: RewardHarvester
     address: "0x0559a1b22409Eef7559a5c88cbaA4e285e7b9C30"
     note: fxSAVE.harvester(); sells reward tokens for USDC
-  fxsp-gauge:
-    label: fxSP Liquidity Gauge
-    address: "0xEd92dDe3214c24Ae04F5f96927E3bE8f8DbC3289"
-    note: fxSAVE.gauge()
-  convex-staking-vault:
-    label: Convex Staking Vault (fxSAVE)
-    address: "0x4bFc5292DA18e32ED2354350e07e417cE4796f9C"
-    note: fxSAVE.vault()
 
 # Tokens that are not graph nodes. Graph ids (fxUSD, fxSP, fxSAVE, fxn-token,
 # dep-wsteth) are used as assets directly.
