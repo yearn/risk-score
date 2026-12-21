@@ -10,7 +10,7 @@
 
 syrupUSDC is Maple Finance's yield-bearing stablecoin (ERC-4626 vault token). Users deposit USDC into the Syrup pool and receive syrupUSDC LP tokens that appreciate over time as yield accrues. Yield is primarily generated from fixed-rate, overcollateralized loans to institutional borrowers who post liquid digital assets (BTC, ETH, LBTC, SOL, tETH) as collateral. Additional yield comes from DeFi strategies deployed via Aave and Sky (MakerDAO) strategy contracts.
 
-Deposits are gated by a permission system for regulatory compliance (first-time authorization required, subsequent deposits permissionless). Withdrawals are queue-based (FIFO) and typically processed within minutes to 2 days, with a maximum of 30 days in low-liquidity scenarios.
+Deposits are gated by a permission system for regulatory compliance (first-time authorization required, subsequent deposits permissionless). Withdrawals are queue-based (FIFO). Maple says most are processed within 24 hours and many in minutes, but processing times are not guaranteed and there is no fixed maximum ([Maple transparency page](https://maple.finance/transparency/products/syrupusdc), [risk disclosure](https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks)).
 
 - **Current Price:** ~$1.16 (CoinGecko/Ethplorer)
 - **Total Supply (Ethereum):** ~1,185M syrupUSDC (onchain, block 25124052)
@@ -105,7 +105,7 @@ Maple delegates deposited USDC to institutional borrowers via overcollateralized
 
 - **Deposits:** Gated by `PoolPermissionManager` — first-time depositors require a one-time onchain authorization, subsequent deposits are permissionless. Atomic, single-transaction. See [Appendix B — Deposit Flow](#appendix-b--deposit-flow) for details.
 - **Withdrawals:** Queue-based (FIFO). Call `pool.requestRedeem(shares, receiver)` to enter queue. Assets sent directly to wallet when processed. No penalties. Yield stops accruing once withdrawal requested.
-- **Withdrawal Timing:** Typically minutes to 2 days. Maximum 30 days in low-liquidity scenarios.
+- **Withdrawal Timing:** Most within 24 hours, many in minutes. Very large withdrawals, or those made during low-liquidity periods, can take longer; processing times are not guaranteed and there is no fixed maximum ([Maple transparency page](https://maple.finance/transparency/products/syrupusdc)). Maple's [legal risk disclosure](https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks) likewise states there is no guaranteed maximum withdrawal period. Its [lender docs](https://docs.maple.finance/syrupusdc-usdt-usdg-for-lenders/risk) still say withdrawals "could take up to 30 days", which conflicts with both statements above.
 - **Fees:** Total management fee of 8.33% on gross borrower interest (Delegate fee: 3.33% + Platform fee: 5.00%, verified onchain). DeFi strategy performance fees charged on yield generated.
 - **Alternative Exit:** syrupUSDC can be swapped on Uniswap (~$20M liquidity in syrupUSDC/USDC pool).
 
@@ -191,13 +191,13 @@ Source: Maple GraphQL `openTermLoans(where: {state: Active})`, **unscoped across
 
 ## Liquidity Risk
 
-- **Primary Exit:** Queue-based redemption at smart contract exchange rate (no slippage). Typical processing: minutes to 2 days. Maximum: 30 days.
-- **Current Queue State (onchain, block 25124052):** `queue() = (14649, 14649)` — head equals tail, no active redemption requests in the FIFO queue. `totalShares` (locked across user escrow): ~128,793 syrupUSDC (≈ $150K). Queue is essentially empty, indicating no withdrawal pressure.
+- **Primary Exit:** Queue-based redemption at smart contract exchange rate (no slippage). Most withdrawals process within 24 hours, many in minutes; no guaranteed maximum ([Maple](https://maple.finance/transparency/products/syrupusdc)).
+- **Current Queue State (onchain, block 25124052):** `queue() = (14649, 14648)` (`nextRequestId`, `lastRequestId`) and `totalShares() = 0` — `lastRequestId` is below `nextRequestId`, so no redemption request was pending and no syrupUSDC was escrowed at the snapshot. The next request ([request #14649](https://etherscan.io/tx/0xb0469b8f09bed337c88913e7a5b668014c87de6650d74e2e4f4bbd5dfc6b92dd), 128,793 syrupUSDC ≈ $150K) was queued 20 blocks later and [processed](https://etherscan.io/tx/0x7b9c0ce7ba14164ce312d3572087472f8a40157f597095a504c5a35b9b244577) about 5 minutes after that.
 - **Idle Liquidity:** $37.9M USDC sitting idle in the Pool contract (onchain `USDC.balanceOf(pool)`), available for immediate redemption without recalling loans.
 - **Secondary Exit:** Uniswap V4 syrupUSDC/USDC pool with ~$15.2M TVL and ~$799K daily volume (DefiLlama yields, May 2026).
 - **DEX Liquidity:** $15.2M TVL in Uniswap V4 (Ethereum); $1.0M in Fluid DEX. DEX liquidity is only **~1.2% of market cap** — vast majority of exits must use Maple's native withdrawal queue.
 - **Withdrawal Queue Behavior:** FIFO ordering via `WithdrawalManagerQueue` proxy (impl `0xf95e5722226a1018d058cd757b75f1d10289e967`). Yield stops accruing once requested. No penalties. Assets sent directly to wallet when liquidity available.
-- **Stress Scenario:** In a scenario where many lenders request redemption simultaneously (e.g., credit concern), withdrawals could take up to 30 days. The pool would need to recall loans or wait for loan maturities to generate liquidity.
+- **Stress Scenario:** In a scenario where many lenders request redemption simultaneously (e.g., credit concern), withdrawals could take substantially longer, with no guaranteed maximum. The pool would need to recall loans or wait for loan maturities to generate liquidity.
 - **Historical Stress:** The V1 credit event (FTX collapse, 2022) caused significant withdrawal pressure, but V2 has not experienced a comparable stress test. The recent ~50% decline in pool TVL (from $3.7B to $1.8B since Feb 2026) has been absorbed without delays, suggesting orderly redemption.
 
 ## Centralization & Control Risks
@@ -363,7 +363,7 @@ Callable by Governor (Timelock) or Security Admin.
 2. **Impairment mechanism** — Maple can unilaterally impair loans, temporarily reducing pool value. Lenders who withdraw during impairment take permanent losses.
 3. **Collateral concentration (Maple V2 protocol-wide):** BTC (+cbBTC) dominates at ~59%, PYUSD newly at ~14% (stablecoin/issuer dependency), XRP at ~13% (volatility/regulatory risk), USTB at ~9% (Superstate dependency). Pool-scoped shares for syrupUSDC alone are TODO — see Collateralization section.
 4. **Permissioned deposits** — First-time deposits require authorization from Maple, creating a gating mechanism.
-5. **Withdrawal delays** — Up to 30 days in low-liquidity scenarios. In a credit stress event, many lenders could be queued simultaneously.
+5. **Withdrawal delays** — No guaranteed maximum wait ([Maple](https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks)); large withdrawals or those in low-liquidity periods can take longer than the usual 24 hours. In a credit stress event, many lenders could be queued simultaneously.
 6. **Material TVL decline** — Pool `totalAssets` has fallen from ~$1.68B to ~$1.38B (and total Maple V2 TVL from ~$3.7B to ~$1.8B) since Feb 2026. The decline appears to have been absorbed without queue backlog, but a continued contraction may compress yields or signal deteriorating depositor confidence.
 
 ### Critical Risks
@@ -458,15 +458,15 @@ Exceptional audit coverage and large TVL. V1 credit event was counterparty risk,
 #### Category 4: Liquidity Risk (Weight: 15%) — **2.5**
 
 - Queue-based redemption at smart contract exchange rate (no slippage on redemption value)
-- Typical processing: minutes to 2 days
-- Maximum 30 days in extreme scenarios
+- Typical processing: most within 24 hours, many in minutes ([Maple](https://maple.finance/transparency/products/syrupusdc))
+- No guaranteed maximum wait in low-liquidity or stress scenarios ([Maple risk disclosure](https://docs.maple.finance/legal/syrupusdc-and-syrupusdt-risks))
 - ~$15.2M Uniswap V4 + ~$1.0M Fluid DEX liquidity as alternative exits (DefiLlama yields, May 2026)
 - DEX liquidity is only ~1.2% of market cap — not a viable exit for large holders
-- Onchain pool state at block 25124052: withdrawal queue empty (`queue() = (14649, 14649)`); $37.9M idle USDC in pool available for immediate redemption without recalling loans
+- Onchain pool state at block 25124052: withdrawal queue empty (`queue() = (14649, 14648)`, `totalShares() = 0`); $37.9M idle USDC in pool available for immediate redemption without recalling loans
 - Top holders are protocol infrastructure contracts (Maple ALMProxy, Chainlink CCIP pool, Morpho, Fluid) — not external whale withdrawal risk
 - Same-value asset (USDC-denominated), which mitigates some waiting risk
 - Historical: No V2 stress-test of withdrawal queue during market turmoil
-- Throttle mechanism (30-day max) for large exits: +0.5
+- Queue throttles large exits, with no guaranteed maximum wait: +0.5
 - Same-value assets mitigate waiting risk: -0.5 (net neutral adjustment)
 
 **Score: 2.5/5**
