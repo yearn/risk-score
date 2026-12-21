@@ -20,7 +20,7 @@ nodes:
     label: reUSD (Deposit Token)
     address: "0x5086bf358635B81D8C47C66d1C8b9E567Db70c72"
     category: vault
-    note: ERC-20 price-appreciation token; UUPS upgradeable; ~141M on Ethereum (Dec 21, 2026); minter contracts can also burn balances
+    note: ERC-20 price-appreciation token; UUPS upgradeable; ~138M on Ethereum (Dec 21, 2026); minter contracts can also burn balances
 
   # === Internal infra ===
   - id: icl
@@ -69,10 +69,10 @@ nodes:
     category: infra
     note: User-facing entrypoint; KYC-gated
   - id: redeem-vault
-    label: RedemptionVault (empty)
+    label: RedemptionVault (~$4.6M)
     address: "0x5C454f5526e41fBE917b63475CD8CA7E4631B147"
     category: infra
-    note: Only source of instant-redemption payouts (empty since Dec 14); Safe can emergencyWithdraw to any address with no delay
+    note: Only source of instant-redemption payouts (empty Dec 14–21; $7.0M refill Dec 21, 2026); Safe can emergencyWithdraw to any address with no delay
   - id: ccip-pool
     label: CCIP BurnWithFromMintTokenPool
     address: "0xF00B3b06690bC7E2bC6A9ccae55d17b7CD818465"
@@ -123,7 +123,7 @@ nodes:
 
   # === Custody wallets (Fireblocks MPC per Re docs and the 2025 AUP; EOAs onchain) ===
   - id: icl-custodial
-    label: ICL Custodial Wallet (MPC 3/5, ~$36.0M)
+    label: ICL Custodial Wallet (MPC 3/5, ~$29.0M)
     address: "0x295F67Fdb21255A3Db82964445628a706FBe689E"
     category: strategy
     note: Fireblocks MPC, 3-of-5 per Re docs, not verifiable onchain; no onchain delay or allowlist; ~98% sUSDe; also holds ~65% of the Curve reUSD/sUSDe pool
@@ -176,7 +176,7 @@ nodes:
     address: "0xc79a363a3f849d8b3F6A1932f748eA9d4fB2f607"
     chain: avalanche
     category: dependency
-    note: ~$220M (Dec 20, 2026), apparently including ~$20.4M of sUSDe in an EOA; non-value-securing; not consumed by Ethereum reUSD logic
+    note: ~$220M (Dec 20, 2026), including ~$20.4M of sUSDe in an EOA (matched to five feed moves, not confirmed by Re); non-value-securing; not consumed by Ethereum reUSD logic
   - id: fireblocks
     label: Fireblocks Custody (MPC, offchain)
     category: dependency
@@ -329,11 +329,11 @@ edges:
   - from: icl
     to: icl-custodial
     kind: allocates-to
-    label: daily custody sweep (~$36.0M balance)
+    label: daily custody sweep (~$29.0M balance)
   - from: icl-custodial
     to: ethena-susde
     kind: deposits-into
-    label: sUSDe (~$35.4M)
+    label: sUSDe (~$28.4M)
   - from: icl-custodial
     to: undisclosed-wallet
     kind: allocates-to
