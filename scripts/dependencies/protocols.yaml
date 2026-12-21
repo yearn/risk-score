@@ -953,7 +953,7 @@ protocols:
     - asset: T-Bills
     infrastructure:
     - Chainlink
-    - LayerZero
+    - Chainlink CCIP
     - Fireblocks
   royco_srroyusdc:
     name: Royco Dawn (srRoyUSDC)

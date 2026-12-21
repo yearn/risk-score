@@ -1,0 +1,301 @@
+# Fund flows for the Re Protocol reUSD report (reports/report/re-reusd.md).
+# Schema (version 1): .agents/skills/generating-fund-flows/references/schema.md
+# Values are the report's own balance snapshot. Steps are from the verified
+# InsuranceCapitalLayer, RedemptionGateway, InstantRedemption and
+# RedemptionVault source.
+
+version: 1
+slug: re-reusd
+title: Re Protocol reUSD — Fund Flows
+as_of:
+  date: 2026-12-21
+  blocks:
+    - { chain: ethereum, number: 26679874 }
+summary: >-
+  Approved wallets can mint reUSD and redeem it instantly, but redemptions are
+  paid only from a small vault that Re refills by hand. The report judges the
+  risks: see [Liquidity Risk](../report/re-reusd.md#liquidity-risk).
+
+actors:
+  user: { label: Holder }
+  re-operator: { label: Re operators }
+
+nodes:
+  dex:
+    label: DEX (mainly Fluid reUSD/USDT)
+  redemption-fee-vault:
+    label: Redemption fee vault
+    address: "0x2DF87810fCF9b8e6a42adC5923Bc2EE0ca0467CA"
+  deposit-token-registry:
+    label: Deposit token registry
+    address: "0x73d37A98C0fCBd049BfFFfe67Bf9af36d603c0F6"
+    note: accepted deposit tokens, minimums and fees
+  usde-oracle:
+    label: USDe price check
+    address: "0x936D745d360362DC949c1a1ad60f5Ab9c04c9182"
+    note: values USDe at $1 while its market price is in range, and fails otherwise
+
+assets:
+  USDC: { label: USDC, address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" }
+  USDT: { label: USDT, address: "0xdAC17F958D2ee523a2206206994597C13D831ec7" }
+  USDe: { label: USDe, address: "0x4c9EDD5852cd905f086C759E8383e09bff1E68B3" }
+
+params:
+  reusd-price:
+    label: reUSD price used for deposits and redemptions
+    format: amount
+    decimals: 18
+    unit: USD
+    precision: 5
+    raw: "1121405549240329800"
+    read: { contract: share-price-calc, getter: "getSharePrice()(uint256)" }
+  susde-price:
+    label: sUSDe price used for redemptions
+    format: amount
+    decimals: 18
+    unit: USD
+    precision: 5
+    raw: "1264714621103104601"
+    read: { contract: price-router, getter: "getPrice(address)(uint256)", args: [{ node: ethena-susde }] }
+  deposit-fee:
+    label: Deposit fee (USDC)
+    format: percent
+    decimals: 6
+    raw: "0"
+    read: { contract: deposit-token-registry, getter: "previewDepositFees(address,uint256)(uint256)", args: [{ asset: USDC }, "1000000"] }
+  redeem-fee:
+    label: Instant redemption fee
+    format: percent
+    decimals: 4
+    raw: "25"
+    read: { contract: instant-redeem, getter: "feeBps()(uint16)" }
+    limit:
+      raw: "1000"
+      note: Redemptions Config can raise the fee up to this cap without delay
+      evidence:
+        url: https://etherscan.io/address/0xa31DeeBB3680A3007120e74bcBdf4dF36F042a40#code
+        file: InstantRedemption.sol
+        symbol: MAX_FEE_BPS
+        line: 76
+  vault-balance:
+    label: sUSDe in the redemption vault
+    format: amount
+    decimals: 18
+    unit: sUSDe
+    raw: "3616395849058141322817147"
+    read: { contract: ethena-susde, getter: "balanceOf(address)(uint256)", args: [{ node: redeem-vault }] }
+  custody-balance:
+    label: sUSDe in the ICL Custodial Wallet
+    format: amount
+    decimals: 18
+    unit: sUSDe
+    raw: "22457398715810510413393009"
+    read: { contract: ethena-susde, getter: "balanceOf(address)(uint256)", args: [{ node: icl-custodial }] }
+  max-redemption:
+    label: Largest single redemption
+    format: usd
+    decimals: 18
+    raw: "1000000000000000000000000"
+    read: { contract: instant-redeem, getter: "maxRedemption()(uint256)" }
+  wallet-limit:
+    label: Daily limit per wallet, as a share of peak reserves
+    format: percent
+    decimals: 4
+    raw: "1000"
+    read: { contract: instant-redeem, getter: "userLimitBps()(uint256)" }
+  daily-limit:
+    label: Daily limit for all wallets, as a share of peak reserves
+    format: percent
+    decimals: 4
+    raw: "2000"
+    read: { contract: instant-redeem, getter: "dailyLimitBps()(uint256)" }
+  peak-reserves:
+    label: Peak redemption reserves the limits are based on
+    format: usd
+    decimals: 18
+    raw: "164512427107995915165981594"
+    read: { contract: instant-redeem, getter: "highWatermark()(uint256)" }
+  usde-floor:
+    label: Lowest USDe market price at which redemptions work
+    format: amount
+    decimals: 18
+    unit: USD
+    raw: "990000000000000000"
+    read: { contract: usde-oracle, getter: "threshold()(uint256)" }
+
+flows:
+  - id: deposit
+    title: Deposit
+    summary: >-
+      Wallets that Re has approved mint reUSD at its published price
+      ({{reusd-price}}). Anyone can instead buy existing reUSD on a DEX.
+    actor: user
+    receives: reusd
+    delay: none
+    routes:
+      - id: mint
+        label: Mint with stablecoins
+        gives: { one_of: [USDC, USDT, USDe, ethena-susde] }
+        fee: deposit-fee
+        risks:
+          - type: counterparty
+            description: Re's KYC process decides who may mint, and U.S. persons are excluded.
+            link: ../report/re-reusd.md#accessibility
+          - type: oracle
+            description: Re calculates the reUSD price offchain, so the mint price is Re's own number.
+            link: ../report/re-reusd.md#programmability
+        steps:
+          - type: call
+            from: user
+            to: icl
+            function: deposit
+            signature: deposit(token, amount, minShares)
+            action: Deposit a stablecoin, setting the least reUSD to accept
+            blocked_when:
+              - condition: the wallet has not passed Re's KYC check
+                consequence: the deposit reverts
+              - condition: deposits are paused, or closed for that token
+                consequence: the deposit reverts
+          - { type: transfer, from: user, to: icl, asset: { one_of: [USDC, USDT, USDe, ethena-susde] } }
+          - { type: mint, to: user, asset: reusd, note: "at {{reusd-price}} per reUSD" }
+
+      - id: secondary
+        label: Buy on a DEX (no KYC)
+        gives: USDT
+        fee: unknown
+        risks:
+          - type: liquidity
+            description: Large trades move the price; get a quote first.
+            link: ../report/re-reusd.md#liquidity-risk
+        steps:
+          - { type: transfer, from: user, to: dex, asset: USDT }
+          - { type: transfer, from: dex, to: user, asset: reusd, note: swap fee plus slippage }
+
+  - id: redeem
+    title: Redeem
+    summary: >-
+      Approved wallets can redeem for sUSDe in one transaction while the vault
+      has money. Everyone else has to sell on a DEX.
+    actor: user
+    gives: reusd
+    delay: none
+    routes:
+      - id: instant
+        label: Redeem instantly through Re
+        receives: ethena-susde
+        fee: redeem-fee
+        when: the redemption vault holds enough sUSDe
+        note: >-
+          The daily limits ({{wallet-limit}} per wallet and {{daily-limit}} for
+          everyone) are based on peak reserves of {{peak-reserves}}, so they do
+          not ration a vault this small.
+        risks:
+          - type: capacity
+            description: >-
+              The vault holds {{vault-balance}}, about 3% of supply, and pays
+              whoever redeems first.
+            link: ../report/re-reusd.md#liquidity-risk
+          - type: payout
+            description: Payment is in sUSDe, not dollars. Turning it into USDe takes Ethena's cooldown or a market sale.
+            link: ../report/re-reusd.md#external-dependencies
+          - type: permission
+            description: >-
+              Redemptions Config can raise the fee to {{redeem-fee.limit}} or
+              change the limits without delay. The minimum payout the holder
+              sets protects against a sudden fee rise.
+            link: ../report/re-reusd.md#critical-permission-paths-and-weakest-link
+        steps:
+          - { type: call, from: user, to: reusd, function: approve, signature: "approve(spender, amount)", action: Allow the InstantRedemption contract to take the reUSD }
+          - type: call
+            from: user
+            to: instant-redeem-interaction
+            function: redeemInstant
+            signature: redeemInstant(shares, minPayout)
+            action: Ask to redeem, setting the least sUSDe to accept
+            blocked_when:
+              - condition: the vault holds less sUSDe than the redemption needs ({{vault-balance}} at the snapshot)
+                consequence: redemption reverts until Re refills the vault, with no deadline
+              - condition: one redemption is worth more than {{max-redemption}}
+                consequence: it reverts; split it into smaller redemptions
+              - condition: a daily limit is reached
+                consequence: redemption reverts until the next UTC day
+              - condition: the wallet loses its KYC approval
+                consequence: redemption reverts, leaving DEX sales as the only exit
+              - condition: "USDe trades below {{usde-floor}}"
+                consequence: redemption reverts until the price recovers
+              - condition: redemptions are paused, or Re opens a redemption window
+                consequence: instant redemption reverts
+          - { type: call, from: instant-redeem-interaction, to: instant-redeem, function: redeemFor, signature: "redeemFor(user, shares, minPayout)" }
+          - { type: transfer, from: user, to: instant-redeem, asset: reusd }
+          - { type: burn, holder: instant-redeem, asset: reusd }
+          - { type: transfer, from: redeem-vault, to: user, asset: ethena-susde, note: "{{reusd-price}} per reUSD, paid in sUSDe valued at {{susde-price}}, less the {{redeem-fee}} fee" }
+          - { type: transfer, from: redeem-vault, to: redemption-fee-vault, asset: ethena-susde, note: the fee }
+
+      - id: secondary
+        label: Sell on a DEX (no KYC)
+        receives: USDT
+        fee: unknown
+        risks:
+          - type: liquidity
+            description: >-
+              Quotes on December 21 paid out about $8.2M at most, however much
+              reUSD was sold.
+            link: ../report/re-reusd.md#liquidity-risk
+        steps:
+          - { type: transfer, from: user, to: dex, asset: reusd }
+          - { type: transfer, from: dex, to: user, asset: USDT, note: swap fee plus slippage; quote first }
+
+  - id: reserves
+    title: Reserves
+    summary: >-
+      Deposits leave the contract for Re's custody, and only Re's operators can
+      send money back to pay redemptions. Holders cannot trigger either step.
+    actor: re-operator
+    fee: none
+    risks:
+      - type: permission
+        description: The custody wallets can send funds to any address, with no onchain limit or delay.
+        link: ../report/re-reusd.md#critical-permission-paths-and-weakest-link
+    routes:
+      - id: sweep
+        label: Deposits move to custody
+        delay: none
+        steps:
+          - type: call
+            from: re-operator
+            to: icl
+            function: withdrawToCustodian
+            signature: withdrawToCustodian(custodian, token, amount)
+            action: Sweep deposits to an approved custody wallet
+            by: OPERATOR_ROLE
+          - { type: transfer, from: icl, to: icl-custodial, asset: { one_of: [USDC, USDT, USDe, ethena-susde] } }
+          - { type: transfer, from: icl-custodial, to: undisclosed-wallet, asset: { one_of: [USDC, ethena-susde] }, optional: true, note: "seen in April and October 2026, through a relay wallet" }
+
+      - id: refill
+        label: Re refills the redemption vault
+        delay: unknown
+        when: Re decides to; there is no schedule or onchain trigger
+        note: >-
+          The [latest refill](https://etherscan.io/tx/0x1db0e8bc6065b450d8e0859ae7cea008eb627640a64517d9e2eb3c4b772130aa)
+          took about 20 minutes from custody to vault on December 21, after a
+          week with nothing to pay.
+        risks:
+          - type: counterparty
+            description: Re chooses when to refill and how much. Most backing is offchain and takes longer to release.
+            link: ../report/re-reusd.md#collateralization
+        steps:
+          - type: transfer
+            from: icl-custodial
+            to: redeem-custodian
+            asset: ethena-susde
+            note: "the ICL Custodial Wallet holds {{custody-balance}}"
+            blocked_when:
+              - condition: Re does not send a refill
+                consequence: instant redemptions stop once the vault is empty, as they did from December 14 to 21
+          - type: call
+            from: redeem-custodian
+            to: redeem-vault
+            function: deposit
+            signature: deposit(asset, amount)
+            action: Deposit the sUSDe into the redemption vault
+          - { type: transfer, from: redeem-custodian, to: redeem-vault, asset: ethena-susde }
