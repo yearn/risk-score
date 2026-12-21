@@ -11,6 +11,12 @@ test("sibling report links point at report pages", () => {
   );
 });
 
+test("links between flow files and reports point at site pages", () => {
+  assert.equal(rewriteReportLink("../report/fx-fxusd.md#liquidity-risk"), "/report/fx-fxusd/#liquidity-risk");
+  assert.equal(rewriteReportLink("../flows/fx-fxusd.yaml#redeem"), "/flows/fx-fxusd/#redeem");
+  assert.equal(rewriteReportLink("../flows/fx-fxusd.yaml"), "/flows/fx-fxusd/");
+});
+
 test("other links are left alone", () => {
   for (const href of [
     "https://github.com/yearn/risk-score/blob/master/reports/report/flex.md",

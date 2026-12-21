@@ -5,6 +5,7 @@ import ScoreTable from "../../components/ScoreTable.astro";
 import ScoreDetails from "../../components/ScoreDetails.astro";
 import { getAllSlugs, getReportBySlug } from "../../lib/reports";
 import { hasGraph } from "../../lib/graph";
+import { hasFlows } from "../../lib/flows";
 import { formatScore, scoreTier } from "../../lib/colors";
 
 export function getStaticPaths() {
@@ -19,6 +20,7 @@ const ogDescription =
     ? `${report.name} — Score: ${formatScore(report.finalScore)}/5.0 (${scoreTier(report.finalScore)}). ${report.token} on ${report.chain}.`
     : `${report.name} — ${report.status ?? "Not Rated"} (Not Rated). ${report.token} on ${report.chain}.`;
 const graphAvailable = hasGraph(slug!);
+const flowsAvailable = hasFlows(slug!);
 
 const reportIssueUrl = (() => {
   const title = `Report Inaccuracy: ${report.name}`;
@@ -185,6 +187,18 @@ const jsonLd = reviewSchema ? [articleSchema, reviewSchema] : [articleSchema];
             <line x1="7.5" y1="6" x2="16.5" y2="6"/>
           </svg>
           <span>View dependency graph</span>
+          <span class="arrow" aria-hidden="true">&rarr;</span>
+        </a>
+      )}
+      {flowsAvailable && (
+        <a href={`/flows/${report.slug}/`} class="graph-link">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7h13"/>
+            <path d="M13 4l3 3-3 3"/>
+            <path d="M21 17H8"/>
+            <path d="M11 14l-3 3 3 3"/>
+          </svg>
+          <span>View fund flows</span>
           <span class="arrow" aria-hidden="true">&rarr;</span>
         </a>
       )}
