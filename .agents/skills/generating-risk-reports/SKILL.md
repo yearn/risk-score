@@ -69,7 +69,9 @@ Run detailed swap or liquidation simulations only when explicitly requested.
    never as this report's own audits, track record or governance.
    Link sibling reports as `./<slug>.md#anchor`; the site rewrites them to
    report pages. Include monitoring addresses, getters, thresholds
-   and frequency. Cross-check relevant independent
+   and frequency, built by the template's Monitoring rules: a timelock-queue
+   row, event rows for each zero-delay holder (two for a Safe), and a few
+   health rows. Cross-check relevant independent
    research: [L2BEAT](https://l2beat.com/scaling/risk),
    [LlamaRisk](https://www.llamarisk.com/research),
    [Steakhouse](https://kitchen.steakhouse.financial/archive), and
@@ -106,6 +108,15 @@ Read [source-fetching recipes](references/fetching-sources.md) only when a linke
 Google Doc, Notion page, or GitBook page cannot be retrieved normally.
 
 Create or update the [dependency graph](../generating-dependency-graphs/SKILL.md).
+When a holder's exit has more than one step or a delay (queue, cooldown, swap
+module, wrapper), create the [fund flows](../generating-fund-flows/SKILL.md)
+after the graph, and link the Liquidity Risk exit bullets to its route cards
+instead of describing the steps in the report.
+Add or update the `scripts/dependencies/protocols.yaml` entry (with its `report:`
+field) and mirror it in `scripts/dependencies/fetch_protocols.py`. Then run
+`uv run scripts/dependencies/render.py json` and commit the regenerated
+`src/data/dependencies.json`; `uv run scripts/check_dependency_coverage.py` fails
+until it matches `protocols.yaml`.
 
 Before publishing, apply the template's writing rules. Check that the report
 states the material loss paths, links the evidence used to score them, and keeps

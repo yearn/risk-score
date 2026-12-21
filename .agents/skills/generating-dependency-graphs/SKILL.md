@@ -37,11 +37,15 @@ requests additional research; identify missing report evidence explicitly.
    the remainder. Label snapshot balances as balances and real allocation
    shares as allocations, and draw each edge from the contract or wallet that
    actually sends the funds.
-5. Check each address and chain against the report. A dependency matching an
+5. Keep existing node ids stable: [fund-flow files](../generating-fund-flows/SKILL.md)
+   reference them, and `check-flows` fails on an id that no longer exists.
+   When the graph adds a contract a flows file declared itself, remove the
+   flows copy (`check-flows` warns about the duplicate).
+6. Check each address and chain against the report. A dependency matching an
    addressed `vault` node in another graph links and expands automatically;
    don't copy its downstream nodes. Reserve `vault` for user-facing tokens so
    shared infrastructure doesn't become an ambiguous graph anchor.
-6. For actual Morpho vault nodes, read [Morpho expansion](references/morpho.md)
+7. For actual Morpho vault nodes, read [Morpho expansion](references/morpho.md)
    before setting `morphoVault` or updating generated market sections.
 
 ## Verification

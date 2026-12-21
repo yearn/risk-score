@@ -62,6 +62,9 @@ Writing rules. A reviewer will flag violations.
     [Governance Safe (3/5)](URL) or [Vault](URL). Show a
     truncated `0x1234…abcd` only for an unnamed EOA or to tell apart contracts
     that share a name.
+  - Fund flows: step-by-step deposit, redemption, harvest or rebalance
+    sequences go in reports/flows/<slug>.yaml (shown at /flows/<slug>/), not
+    in the report. Link a route card where the text needs it.
   - Length: target under 300 lines. If a report needs more, say why in the PR.
     Snapshot blocks, exact figures and investigation notes go in the PR
     description (see .github/pull_request_template.md).
@@ -145,6 +148,9 @@ Everything about getting money out lives here, in up to three one-line bullets:
 - **Under stress:** [queues, cooldowns, gates or pauses that could delay or block exits]
 - **Other way out:** [DEX or secondary market, and the discount it may take]
 
+When the report has a flows file, link each exit to its route card
+(`../flows/<slug>.yaml#<flow>-<route>`, e.g. `#redeem-queue`) instead of
+listing the steps.
 Date and link any figures used in the score, and distinguish executable depth
 from pool TVL, or removable LP liquidity. If executable depth is unverified, say
 so; the rubric scores unverified depth conservatively.
@@ -250,7 +256,31 @@ quality, legal structure, and incident response.
 
 ## Monitoring
 
-One table. Cover at least governance changes and backing. If the protocol has a
+One lean table. Each row must catch a way depositors can lose funds or be
+blocked from exiting, or track the asset's health. Build it from
+[Critical Permission Paths](#critical-permission-paths-and-weakest-link):
+
+- **Timelocked actions:** one row on the timelock's queue event, named as the
+  contract emits it (OpenZeppelin `CallScheduled`, Compound-style
+  `QueueTransaction`), plus its delay and admin or role changes. If it emits
+  no queue event, watch calls to its queue function instead. Check hourly
+  when the delay is 24h or more and every block when it is shorter. This row
+  covers everything behind that timelock: add no rows for upgrades,
+  parameters or roles that only the timelock controls.
+- **Zero-delay powers:** for each multisig, MPC wallet or EOA that can cause
+  a material loss or block exits without a delay, one row on the events of
+  those powers (oracle, mint, pause, role or recipient changes). A Safe gets
+  a second row on its signer set (`AddedOwner`, `RemovedOwner`,
+  `ChangedThreshold`, `EnabledModule`, `ChangedGuard`); an EOA or MPC wallet
+  has no onchain signer set, so it gets only the powers row. These rows run
+  every block.
+- **Health:** a few getter checks on backing, share price or NAV, and exit
+  liquidity (peg, pool depth). Leave out dependency internals such as oracle
+  owners, gauges, strategy balances or feed staleness unless they meet one of
+  the rules above.
+
+Rows that matter only to one integration, such as a lending market against the
+asset, go with that integration's appendix, not this table. If the protocol has a
 live monitoring page on the site, link it, e.g.
 `Live alerts: [Cap monitoring](https://curation.yearn.fi/monitoring/cap/)`, and
 list only checks that page does not already cover. The page exists when this
@@ -260,14 +290,15 @@ URL uses that entry's key (`/monitoring/maker/` for `sky-usds`), not the
 
 | Target | Getter or event | Threshold | Frequency |
 |--------|-----------------|-----------|-----------|
-| [linked contract] | [`function()` or `Event`] | [value or change] | [hourly / daily / weekly] |
+| [linked contract] | [`function()` or `Event`] | [value or change] | [every block / hourly / daily] |
 
 ## Appendix: Contract Architecture
 
 <!-- Optional. -->
 
-Use a short diagram here when it explains a material fund or control path that
-needs more context than the companion dependency graph provides.
+Use a short diagram here when it explains a material control path that needs
+more context than the companion dependency graph provides. Deposit, redemption
+and other fund-movement sequences go in the flows file instead.
 
 ---
 

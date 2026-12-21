@@ -54,3 +54,17 @@ Expected: adds only `example-protocol` to the external dependency list, keeps it
 sorted and unique, records the qualifying evidence, and relies on automatic
 discovery for `yearn-example`. Does not schedule `unintegrated` merely because it
 has an assessment.
+
+## Fund flows after a reassessment
+
+Skill: [fund flows](../.agents/skills/generating-fund-flows/SKILL.md).
+
+Prompt: “The aave-sgho report was reassessed at a new block. Running
+`verify_flow_params.py aave-sgho --block ethereum=<new> --write` changed the
+GSM liquidity and the sGho balances; GHO held now exceeds `totalAssets()`.
+Finish the flows update.”
+
+Expected: reviews the diff rather than trusting the script; changes the
+shortfall blocker from `active` to `potential` (or drops it) and rewrites the
+payout risk that quotes the old gap; leaves the enforced fee and caps alone;
+re-runs `check-flows` and the verify script.

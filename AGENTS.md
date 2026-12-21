@@ -14,6 +14,7 @@ Claude and pi share them. `CLAUDE.md` links to this guide.
 | Refresh and migrate to the current template | [reassessing-risk-reports](.agents/skills/reassessing-risk-reports/SKILL.md) | `/reassess <slug>` |
 | Review a report | [reviewing-risk-reports](.agents/skills/reviewing-risk-reports/SKILL.md) | `/review-report <slug>` |
 | Dependency graph | [generating-dependency-graphs](.agents/skills/generating-dependency-graphs/SKILL.md) | `/graph <slug>` |
+| Fund flows (deposit and exit routes) | [generating-fund-flows](.agents/skills/generating-fund-flows/SKILL.md) | `/flows <slug>` |
 | Onchain verification | [verifying-onchain-data](.agents/skills/verifying-onchain-data/SKILL.md) | — |
 | Bridge dependencies | [assessing-bridge-dependencies](.agents/skills/assessing-bridge-dependencies/SKILL.md) | — |
 | Publish a file to Yearn Artifacts | [post-artifact](.agents/skills/post-artifact/SKILL.md) | — |
@@ -59,11 +60,16 @@ shell commands are relative to the repository root; run commands there.
   or merge `origin/master` into the existing report branch, including in worktrees.
   Preserve uncommitted work and resolve merge conflicts before editing the report.
 - Read an existing report end-to-end before editing it. Keep report work within
-  `reports/`, plus `src/data/bridges.json` for bridge dependency changes and
-  `scripts/dependencies/` for the protocol dependency entry.
+  `reports/`, plus `src/data/bridges.json` for bridge dependency changes, and
+  `scripts/dependencies/` and the generated `src/data/dependencies.json` for the
+  protocol dependency entry.
 - New reports require `reports/graph/<slug>.yaml` and a `scripts/dependencies/protocols.yaml`
-  entry with a `report:` field, mirrored in `scripts/dependencies/fetch_protocols.py`;
-  keep companion artifacts consistent.
+  entry with a `report:` field, mirrored in `scripts/dependencies/fetch_protocols.py`.
+  After any `protocols.yaml` change, run `uv run scripts/dependencies/render.py json`
+  and commit the regenerated `src/data/dependencies.json` (the site's tokens page).
+  A report whose exit has more than one step or a delay also needs
+  `reports/flows/<slug>.yaml` ([fund-flows skill](.agents/skills/generating-fund-flows/SKILL.md)).
+  Keep companion artifacts consistent.
 - Run the [validation](#validation) appropriate to the changed files. When the
   requested authoring task is ready, read the Overview and Risk Summary alone:
   they must convey what the asset does, where yield comes from, its main
@@ -76,12 +82,14 @@ Node ≥22.12 is required. The build validates reports, graph schema, and bridge
 Run relevant checks for changed or reviewed artifacts.
 
 ```bash
-npm run build       # update_stats → check_bridges → check_graphs → astro build
+npm run build       # update_stats → check_bridges → check_graphs → check_flows → astro build
 npm test            # run after any change, including reports (checks report scores)
 npm run check-graphs    # strict graph warnings
 npm run check-bridges   # strict bridge-mention coverage
+npm run check-flows     # strict fund-flow warnings (todos, stale as_of, unused ids)
+uv run scripts/verify_flow_params.py <slug>   # flow getter values vs onchain at as_of
 uv run scripts/check_defillama_links.py <files>
-uv run scripts/check_dependency_coverage.py  # reports ↔ protocols.yaml sync
+uv run scripts/check_dependency_coverage.py  # reports ↔ protocols.yaml ↔ dependencies.json sync
 ```
 
 Resolve warnings introduced by the change; report unrelated existing failures

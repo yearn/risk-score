@@ -1,0 +1,611 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getFlowSlugs, getFlowBySlug } from "../../lib/flows";
+import { getReportBySlug } from "../../lib/reports";
+import { hasGraph } from "../../lib/graph";
+
+export function getStaticPaths() {
+  return getFlowSlugs().map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+const doc = getFlowBySlug(slug!);
+if (!doc) return Astro.redirect("/reports/");
+const report = getReportBySlug(slug!);
+const reportName = report?.name ?? slug;
+const graphAvailable = hasGraph(slug!);
+
+const STATUS_LABEL = { active: "Active at snapshot", potential: "Can block", unknown: "Unverified" } as const;
+const STEP_ICON: Record<string, string> = {
+  transfer: "→",
+  mint: "+",
+  burn: "×",
+  swap: "⇄",
+  wait: "◷",
+  call: "ƒ",
+};
+---
+
+<BaseLayout
+  title={`${doc.title} — Yearn Curation`}
+  description={`How funds move through ${reportName}: routes, costs, delays and what can block them.`}
+  ogImage={report ? `/og/${slug}.png` : undefined}
+  ogUrl={`/flows/${slug}/`}
+  bare
+>
+  <a href={`/report/${slug}/`} class="back-link">&larr; {reportName} risk report</a>
+
+  <div class="flow-page">
+  <header class="flow-header">
+    <h1>{doc.title}</h1>
+    <p class="meta">
+      As of {doc.asOfDate} ·{" "}
+      {doc.blocks.map((b, i) => (
+        <>
+          {i > 0 && ", "}
+          <a href={b.url} target="_blank" rel="noopener noreferrer">{b.chain} block {b.number.toLocaleString("en-US")}</a>
+        </>
+      ))}
+    </p>
+    <div class="prose summary" set:html={`<p>${doc.summary}</p>`} />
+    <div class="header-links">
+      {graphAvailable && <a href={`/graph/${slug}/`}>Dependency graph &rarr;</a>}
+      <a href={`https://github.com/yearn/risk-score/blob/master/reports/flows/${slug}.yaml`} target="_blank" rel="noopener noreferrer">
+        YAML source &rarr;
+      </a>
+      <label class="calls-switch" for="show-calls">Show contract calls</label>
+    </div>
+    <nav class="flow-nav" aria-label="Flows">
+      {doc.flows.map((f) => <a href={`#${f.id}`}>{f.title}</a>)}
+      <a href="#parameters">Parameters</a>
+    </nav>
+  </header>
+
+  <input type="checkbox" id="show-calls" class="calls-toggle" />
+  <div class="flows">
+    {doc.flows.map((f) => (
+      <section class="flow" id={f.id}>
+        <h2>{f.title}</h2>
+        <p class="flow-summary" set:html={f.summary} />
+
+        {f.routes.map((r) => (
+          <details class="route" id={r.anchor}>
+            <summary>
+              <div class="route-title">
+                <span class="route-label">{r.label}</span>
+                <span class="actor">{r.actor}</span>
+              </div>
+              {(r.gives || r.receives) && (
+                <p class="route-econ">
+                  {r.gives && <span><span class="k">Gives</span> <span set:html={r.gives} /></span>}
+                  {r.gives && r.receives && <span class="arrow" aria-hidden="true">→</span>}
+                  {r.receives && <span><span class="k">Receives</span> <span set:html={r.receives} /></span>}
+                </p>
+              )}
+              <dl class="facts">
+                <div><dt>Fee</dt><dd>{r.fee}{r.feeQualifier && <span class="cap"> ({r.feeQualifier})</span>}</dd></div>
+                <div><dt>Delay</dt><dd>{r.delay}{r.delayQualifier && <span class="cap"> ({r.delayQualifier})</span>}</dd></div>
+                {r.terms.map((t) => (
+                  <div><dt>{t.label}</dt><dd>{t.value}{t.note && <span class="cap" set:html={` ${t.note}`} />}</dd></div>
+                ))}
+              </dl>
+              {r.when && <p class="when"><span class="k">When</span> <span set:html={r.when} /></p>}
+              {r.blocked.length > 0 && (
+                <ul class="blockers">
+                  {r.blocked.map((b) => (
+                    <li class={`blocker ${b.status}`}>
+                      <span class="status">{b.status === "active" ? `${STATUS_LABEL.active} (${doc.asOfDate})` : STATUS_LABEL[b.status]}</span>
+                      <span set:html={`${b.condition}: ${b.consequence}`} />
+                      {b.evidenceUrl && <> (<a href={b.evidenceUrl} target="_blank" rel="noopener noreferrer">evidence</a>)</>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {r.risks.length > 0 && (
+                <ul class="risks">
+                  {r.risks.map((k) => (
+                    <li><span class={`chip chip-${k.type}`}>{k.type}</span> <span set:html={k.html} /></li>
+                  ))}
+                </ul>
+              )}
+              <span class="expand">Steps</span>
+            </summary>
+
+            <div class="route-body">
+              {r.risks.some((k) => k.href) && (
+                <p class="risk-links">
+                  {r.risks.filter((k) => k.href).map((k) => (
+                    <a href={k.href}>More on the {k.type} risk &rarr;</a>
+                  ))}
+                </p>
+              )}
+              {r.note && <p class="route-note" set:html={r.note} />}
+              <ol class="steps">
+                {r.steps.map((s) => (
+                  <li class:list={["step", `step-${s.type}`, { "technical-only": s.technicalOnly, optional: s.optional }]}>
+                    <span class="icon" aria-hidden="true">{STEP_ICON[s.type]}</span>
+                    <div class="step-body">
+                      <div class="step-text" set:html={s.text} />
+                      {s.technical && <div class="tech" set:html={s.technical} />}
+                      {s.optional && <div class="detail">Optional side path</div>}
+                      {s.details.map((d) => <div class="detail" set:html={d} />)}
+                      {s.blocked.map((b) => (
+                        <div class={`detail blocker ${b.status}`}>
+                          <span class="status">{STATUS_LABEL[b.status]}</span>{" "}
+                          <span set:html={`${b.condition}: ${b.consequence}`} />
+                          {b.evidenceUrl && <> (<a href={b.evidenceUrl} target="_blank" rel="noopener noreferrer">evidence</a>)</>}
+                        </div>
+                      ))}
+                      {s.todo && <div class="detail todo"><span class="status">TODO</span> {s.todo}</div>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </details>
+        ))}
+
+        {f.outcome && <p class="outcome"><span class="k">Outcome</span> <span set:html={f.outcome} /></p>}
+        {f.observed && <p class="observed"><span class="k">Observed</span> <span set:html={f.observed} /></p>}
+      </section>
+    ))}
+
+    <section class="flow" id="parameters">
+      <h2>Parameters</h2>
+      <p class="flow-summary">Live values at the snapshot above, with the getter or source behind each.</p>
+      <div class="param-table">
+        <table>
+          <thead><tr><th>Parameter</th><th>Value</th><th>Source</th></tr></thead>
+          <tbody>
+            {doc.params.map((p) => (
+              <tr>
+                <td>{p.label}</td>
+                <td class="num">
+                  {p.value}
+                  {p.estimate && <div class="cap">estimate, not enforced onchain</div>}
+                  {p.limit && (
+                    <div class="cap">
+                      max {p.limit}
+                      {p.limitEvidence && <> · <a href={p.limitEvidence.url} target="_blank" rel="noopener noreferrer">{p.limitEvidence.label}</a></>}
+                    </div>
+                  )}
+                </td>
+                <td>
+                  {p.source?.kind === "read" && (
+                    <>
+                      {p.source.contract.url ? (
+                        <a href={p.source.contract.url} target="_blank" rel="noopener noreferrer">{p.source.contract.label}</a>
+                      ) : (
+                        p.source.contract.label
+                      )}
+                      <code class="getter">{p.source.getter}{p.source.args.length > 0 && ` ← ${p.source.args.join(", ")}`}</code>
+                    </>
+                  )}
+                  {p.source?.kind === "evidence" && <a href={p.source.url} target="_blank" rel="noopener noreferrer">{p.source.label}</a>}
+                  {p.todo && <div class="todo"><span class="status">TODO</span> {p.todo}</div>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .back-link {
+    display: inline-block;
+    margin-bottom: 1.25rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+  .flow-header {
+    margin-bottom: 1.5rem;
+  }
+  .flow-header h1 {
+    font-size: 1.6rem;
+    line-height: 1.25;
+    margin-bottom: 0.4rem;
+  }
+  .meta {
+    color: var(--text-secondary);
+    font-size: 0.88rem;
+    margin-bottom: 0.75rem;
+  }
+  .summary :global(p) {
+    margin-bottom: 0.75rem;
+  }
+  .header-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    font-size: 0.9rem;
+  }
+  .header-links a {
+    color: var(--brand-blue);
+  }
+  .calls-switch {
+    margin-left: auto;
+    cursor: pointer;
+    padding: 0.3rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    user-select: none;
+    transition:
+      background-color 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+  }
+  .calls-switch:hover {
+    border-color: var(--brand-blue);
+    color: var(--text-primary);
+  }
+  .calls-switch::before {
+    content: "";
+  }
+  /* The checkbox follows the header, so the label reads its state through :has(). */
+  .flow-page:has(.calls-toggle:checked) .calls-switch {
+    background: var(--brand-blue);
+    border-color: var(--brand-blue);
+    color: #fff;
+  }
+  .flow-page:has(.calls-toggle:checked) .calls-switch::before {
+    content: "✓ ";
+  }
+  .flow-page:has(.calls-toggle:focus-visible) .calls-switch {
+    outline: 2px solid var(--brand-blue);
+    outline-offset: 2px;
+  }
+  .flow-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .flow-nav a {
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    font-size: 0.85rem;
+  }
+
+  /* CSS-only toggle: the checkbox sits right before .flows. */
+  .calls-toggle {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .calls-toggle:focus-visible + .flows {
+    outline: none;
+  }
+  .step.technical-only,
+  .tech {
+    display: none;
+  }
+  .calls-toggle:checked + .flows .step.technical-only {
+    display: flex;
+  }
+  .calls-toggle:checked + .flows .tech {
+    display: block;
+  }
+
+  .flow {
+    margin-bottom: 2.25rem;
+    scroll-margin-top: 1rem;
+  }
+  .flow h2 {
+    font-size: 1.2rem;
+    margin-bottom: 0.4rem;
+  }
+  .flow-summary {
+    color: var(--text-secondary);
+    margin-bottom: 0.9rem;
+  }
+  .k {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 0.25rem;
+  }
+
+  .route {
+    min-width: 0;
+    /* Error names like INSUFFICIENT_AVAILABLE_EXOGENOUS_ASSET_LIQUIDITY must
+       wrap instead of widening the card past a phone screen. */
+    overflow-wrap: anywhere;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg-secondary);
+    margin-bottom: 0.75rem;
+    scroll-margin-top: 1rem;
+  }
+  .route > summary {
+    display: block;
+    list-style: none;
+    cursor: pointer;
+    padding: 0.9rem 1rem 0.75rem;
+  }
+  .route > summary::-webkit-details-marker {
+    display: none;
+  }
+  .route-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 0.75rem;
+  }
+  .route-label {
+    font-weight: 600;
+    font-size: 1.02rem;
+  }
+  .actor {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+  }
+  .route-econ {
+    margin: 0.45rem 0 0.35rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.6rem;
+  }
+  .route-econ .arrow {
+    color: var(--text-secondary);
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 1.25rem;
+    margin: 0.35rem 0;
+    font-size: 0.9rem;
+  }
+  .facts div {
+    display: flex;
+    gap: 0.35rem;
+    align-items: baseline;
+  }
+  .facts dt {
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .facts dd {
+    margin: 0;
+    font-weight: 600;
+  }
+  .cap {
+    font-weight: 400;
+    color: var(--text-secondary);
+    font-size: 0.85em;
+  }
+  .when {
+    font-size: 0.9rem;
+    margin: 0.3rem 0;
+  }
+  .blockers,
+  .risks {
+    list-style: none;
+    padding: 0;
+    margin: 0.5rem 0 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+    font-size: 0.88rem;
+  }
+  .blocker {
+    padding: 0.35rem 0.6rem;
+    border-radius: 6px;
+    border-left: 3px solid #d97706;
+    background: color-mix(in srgb, #d97706 10%, transparent);
+  }
+  .blocker.active {
+    border-left-color: #dc2626;
+    background: color-mix(in srgb, #dc2626 12%, transparent);
+  }
+  .blocker.unknown {
+    border-left-color: var(--text-secondary);
+    background: color-mix(in srgb, var(--text-secondary) 10%, transparent);
+  }
+  .status {
+    font-weight: 700;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-right: 0.35rem;
+  }
+  .blocker.active .status {
+    color: #dc2626;
+  }
+  .blocker.potential .status {
+    color: #b45309;
+  }
+  .chip {
+    display: inline-block;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+  }
+  .chip-liquidity,
+  .chip-capacity {
+    color: #b45309;
+    border-color: color-mix(in srgb, #d97706 45%, transparent);
+  }
+  .chip-permission,
+  .chip-counterparty {
+    color: #7c3aed;
+    border-color: color-mix(in srgb, #7c3aed 45%, transparent);
+  }
+  .chip-payout,
+  .chip-oracle,
+  .chip-pause {
+    color: var(--brand-blue);
+    border-color: color-mix(in srgb, var(--brand-blue) 45%, transparent);
+  }
+  .expand {
+    display: inline-block;
+    margin-top: 0.6rem;
+    font-size: 0.82rem;
+    color: var(--brand-blue);
+  }
+  .expand::after {
+    content: " ▾";
+  }
+  .route[open] .expand::after {
+    content: " ▴";
+  }
+
+  .route-body {
+    padding: 0 1rem 0.9rem;
+    border-top: 1px solid var(--border);
+  }
+  .risk-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    font-size: 0.85rem;
+    margin: 0.7rem 0 0;
+  }
+  .route-note {
+    font-size: 0.9rem;
+    margin: 0.7rem 0 0;
+  }
+  .steps {
+    list-style: none;
+    padding: 0;
+    margin: 0.75rem 0 0;
+    counter-reset: step;
+  }
+  .step {
+    display: flex;
+    gap: 0.65rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px dashed var(--border);
+    font-size: 0.92rem;
+  }
+  .step:last-child {
+    border-bottom: none;
+  }
+  .step .icon {
+    flex: 0 0 1.6rem;
+    height: 1.6rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--bg-primary, transparent);
+    border: 1px solid var(--border);
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+  .step-mint .icon {
+    color: #16a34a;
+    border-color: color-mix(in srgb, #16a34a 50%, transparent);
+  }
+  .step-burn .icon {
+    color: #dc2626;
+    border-color: color-mix(in srgb, #dc2626 50%, transparent);
+  }
+  .step-wait .icon {
+    color: #b45309;
+  }
+  .step-call .icon {
+    border-style: dotted;
+  }
+  .step.optional .step-text {
+    font-style: italic;
+  }
+  .step-body {
+    min-width: 0;
+    flex: 1;
+  }
+  .step-text :global(code),
+  .tech :global(code) {
+    font-size: 0.82em;
+    overflow-wrap: anywhere;
+  }
+  .tech {
+    color: var(--text-secondary);
+    font-size: 0.82rem;
+    margin-top: 0.15rem;
+  }
+  .detail {
+    color: var(--text-secondary);
+    font-size: 0.84rem;
+    margin-top: 0.2rem;
+  }
+  .detail.blocker {
+    color: var(--text-primary);
+  }
+  .todo .status {
+    color: #b45309;
+  }
+  .outcome,
+  .observed {
+    font-size: 0.92rem;
+    margin: 0.75rem 0 0;
+  }
+
+  .param-table {
+    overflow-x: auto;
+  }
+  .param-table table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+  .param-table th,
+  .param-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.45rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .param-table th {
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .num {
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .getter {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 600px) {
+    .flow-header h1 {
+      font-size: 1.3rem;
+    }
+    .calls-switch {
+      margin-left: 0;
+    }
+    .route > summary {
+      padding: 0.8rem 0.8rem 0.65rem;
+    }
+    .route-body {
+      padding: 0 0.8rem 0.8rem;
+    }
+  }
+</style>

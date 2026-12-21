@@ -15,6 +15,11 @@ directions:
 5. STALE-ALLOW   — an allowlist entry no longer applies (its slug gained a real
                    link, or names a report/protocol that no longer exists), so
                    the allowlist itself can be pruned.
+6. STALE-JSON    — the committed src/data/dependencies.json (read by the site's
+                   tokens page) differs from what scripts/dependencies/render.py
+                   builds from protocols.yaml. Fix with
+                   `uv run scripts/dependencies/render.py json`. The check is
+                   offline: it compares parsed JSON, so formatting is ignored.
 
 Exit code is non-zero when any of the above is found, so it can gate CI.
 
@@ -27,6 +32,8 @@ Two lists encode the non-drift state; everything else fails:
   other protocols), not dependencies of it, so they belong here.
 """
 
+import importlib.util
+import json
 import logging
 import sys
 from pathlib import Path
@@ -35,6 +42,9 @@ import yaml
 
 REPORTS_DIR = Path("reports/report")
 PROTOCOLS_YAML = Path("scripts/dependencies/protocols.yaml")
+DEPENDENCIES_JSON = Path("src/data/dependencies.json")
+RENDER_PY = Path(__file__).resolve().parent / "dependencies" / "render.py"
+RENDER_CMD = "uv run scripts/dependencies/render.py json"
 
 # protocols.yaml entries that are upstream dependencies / yield sources, not
 # assessed subjects — they are allowed to have no `report:` field.
@@ -136,6 +146,40 @@ def find_coverage_issues(
     }
 
 
+def _load_render_module():
+    """Import scripts/dependencies/render.py by path (it is not a package)."""
+    spec = importlib.util.spec_from_file_location("dependencies_render", RENDER_PY)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def expected_dependencies_json(protocols_yaml: Path = PROTOCOLS_YAML) -> dict:
+    """What render.py would write to src/data/dependencies.json."""
+    render = _load_render_module()
+    return render.build_json(render.load_data(protocols_yaml))
+
+
+def find_json_drift(expected: dict, committed: dict) -> list[str]:
+    """Pure freshness diff between render.py output and the committed JSON.
+
+    Returns one message per differing top-level section; empty when in sync.
+    """
+    drift = []
+    expected_ids = [p.get("id") for p in expected.get("protocols", [])]
+    committed_ids = [p.get("id") for p in committed.get("protocols", [])]
+    missing = [pid for pid in expected_ids if pid not in committed_ids]
+    extra = [pid for pid in committed_ids if pid not in expected_ids]
+    if missing:
+        drift.append(f"protocols missing from the JSON: {', '.join(missing)}")
+    if extra:
+        drift.append(f"protocols no longer in protocols.yaml: {', '.join(extra)}")
+    for key in sorted(set(expected) | set(committed)):
+        if expected.get(key) != committed.get(key):
+            drift.append(f"section '{key}' differs from render.py output")
+    return drift
+
+
 def main() -> int:
     if not REPORTS_DIR.is_dir():
         log.error("reports directory not found: %s", REPORTS_DIR)
@@ -182,19 +226,29 @@ def main() -> int:
     for note in issues["stale_allowlist"]:
         log.error("STALE-ALLOW %s", note)
 
+    if DEPENDENCIES_JSON.is_file():
+        committed = json.loads(DEPENDENCIES_JSON.read_text())
+        json_drift = find_json_drift(expected_dependencies_json(), committed)
+    else:
+        json_drift = [f"{DEPENDENCIES_JSON} not found"]
+    for note in json_drift:
+        log.error("STALE-JSON %s — run `%s`", note, RENDER_CMD)
+
     total = (
         len(issues["missing"])
         + len(issues["dangling"])
         + len(issues["undeclared"])
         + len(issues["duplicate"])
         + len(issues["stale_allowlist"])
+        + len(json_drift)
     )
     if total:
         log.error("dependency coverage check FAILED: %d issue(s)", total)
         return 1
 
     log.info(
-        "dependency coverage check passed — reports and protocols.yaml are in sync"
+        "dependency coverage check passed — reports, protocols.yaml and %s are in sync",
+        DEPENDENCIES_JSON,
     )
     return 0
 
