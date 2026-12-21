@@ -20,7 +20,7 @@ nodes:
     label: reUSD (Deposit Token)
     address: "0x5086bf358635B81D8C47C66d1C8b9E567Db70c72"
     category: vault
-    note: ERC-20 price-appreciation token; UUPS upgradeable; ~139M on Ethereum (Dec 16, 2026); minter contracts can also burn balances
+    note: ERC-20 price-appreciation token; UUPS upgradeable; ~141M on Ethereum (Dec 21, 2026); minter contracts can also burn balances
 
   # === Internal infra ===
   - id: icl
@@ -72,12 +72,17 @@ nodes:
     label: RedemptionVault (empty)
     address: "0x5C454f5526e41fBE917b63475CD8CA7E4631B147"
     category: infra
-    note: Only source of instant-redemption payouts (~$18.4M on Dec 7, empty since Dec 14); Safe can emergencyWithdraw to any address with no delay
+    note: Only source of instant-redemption payouts (empty since Dec 14); Safe can emergencyWithdraw to any address with no delay
   - id: ccip-pool
     label: CCIP BurnWithFromMintTokenPool
     address: "0xF00B3b06690bC7E2bC6A9ccae55d17b7CD818465"
     category: infra
     note: 13 lanes; inbound 1.1M bucket + ~1.1M/hour per lane; owner Timelock; rateLimitAdmin Safe
+  - id: ccip-pool-xlayer
+    label: X Layer CCIP pool (EOA-owned)
+    link: https://www.oklink.com/x-layer/evm/address/0x64189b9bb623f16df64a73fd4d0cc36e8fc60f80
+    category: infra
+    note: MINTER_ROLE on X Layer reUSD; owner is still the deployer EOA (Timelock handover proposed Nov 27, 2026, not accepted)
   - id: price-router
     label: PriceRouter
     address: "0xFe76cF5eD606593fB7764f33627B8D7E0f9Fab66"
@@ -105,29 +110,41 @@ nodes:
     category: governance
     note: DEFAULT_ADMIN on reUSD/ICL/SPC/NAVConsumer/KYC/registry; UPGRADER on reUSD + ICL; CUSTODIAN_MANAGER on ICL; CCIP pool owner
   - id: redemptions-admin
-    label: Redemptions Admin (EOA; unattributed MPC)
+    label: Redemptions Config (EOA; unattributed MPC)
     address: "0xEE16bE0374f2eFb34218affC1a8EbEe9310c47f8"
     category: governance
     note: Fireblocks 3-of-5 per Re docs, not in 2025 AUP so treated as EOA; zero-delay InstantRedemption fee (≤10%), feeVault, limits, and PayoutTokenRegistry switch
 
+  - id: xlayer-deployer
+    label: X Layer deployer (EOA)
+    link: https://www.oklink.com/x-layer/evm/address/0x000000661BACe948bB5835EeC8f5307C2969fD0C
+    category: governance
+    note: Owns the X Layer pool with no delay; can change its router and limits and so mint unbacked reUSD there
+
   # === Custody wallets (Fireblocks MPC per Re docs and the 2025 AUP; EOAs onchain) ===
   - id: icl-custodial
-    label: ICL Custodial Wallet (MPC 3/5, ~$1.0M)
+    label: ICL Custodial Wallet (MPC 3/5, ~$36.0M)
     address: "0x295F67Fdb21255A3Db82964445628a706FBe689E"
     category: strategy
-    note: Fireblocks MPC, 3-of-5 per Re docs, not verifiable onchain; no onchain delay or allowlist; ~$61.6M on Dec 7; also holds ~65% of the Curve reUSD/sUSDe pool
+    note: Fireblocks MPC, 3-of-5 per Re docs, not verifiable onchain; no onchain delay or allowlist; ~98% sUSDe; also holds ~65% of the Curve reUSD/sUSDe pool
   - id: redeem-custodian
     label: Redemption Reserves Custodian (MPC, threshold undocumented; empty)
     address: "0x9eA38e09F41A9DE53972a68268BA0Dcc6d2fAdf8"
     category: strategy
-    note: Fireblocks custody per Re docs, no signing threshold published, so treated as an EOA; can send any balance to any address; refills the RedemptionVault; ~$68.7M on Dec 7
+    note: Fireblocks custody per Re docs, no signing threshold published, so treated as an EOA; can send any balance to any address; refills the RedemptionVault
+
+  - id: undisclosed-wallet
+    label: Undisclosed reserve wallet (EOA, ~$20.4M)
+    address: "0x8979e976d211fd9ab99a1f769b7e0e0645fb80a8"
+    category: strategy
+    note: Holds ~16.2M sUSDe funded from the ICL Custodial Wallet on Oct 14, 2026; balance changes match the offchain reserve feed; no provider, threshold or owner published
 
   # === External dependencies ===
   - id: ethena-susde
     label: Ethena sUSDe
     address: "0x9D39A5DE30e57443BfF2A8307A4256c8797A3497"
     category: dependency
-    note: ~94% of remaining onchain reserves, mostly backing reUSDe; 7-day cooldown
+    note: ~98% of disclosed onchain reUSD reserves, plus the undisclosed wallet; 7-day cooldown
   - id: section114
     label: §114 Reinsurance Trust
     category: dependency
@@ -159,7 +176,7 @@ nodes:
     address: "0xc79a363a3f849d8b3F6A1932f748eA9d4fB2f607"
     chain: avalanche
     category: dependency
-    note: ~$255M (updated Dec 15, 2026); non-value-securing; not consumed by Ethereum reUSD logic
+    note: ~$220M (Dec 20, 2026), apparently including ~$20.4M of sUSDe in an EOA; non-value-securing; not consumed by Ethereum reUSD logic
   - id: fireblocks
     label: Fireblocks Custody (MPC, offchain)
     category: dependency
@@ -262,6 +279,15 @@ edges:
     kind: routes-through
     label: verified cross-chain messages
 
+  - from: xlayer-deployer
+    to: ccip-pool-xlayer
+    kind: controls
+    label: owner + token administrator (no delay)
+  - from: ccip-pool-xlayer
+    to: ccip-pool
+    kind: routes-through
+    label: X Layer lane into Ethereum (1.1M bucket, ~1.1M/hour)
+
   # === Price path ===
   - from: chainlink-cre
     to: cre-provider
@@ -303,11 +329,19 @@ edges:
   - from: icl
     to: icl-custodial
     kind: allocates-to
-    label: daily custody sweep (~$1.0M balance)
+    label: daily custody sweep (~$36.0M balance)
   - from: icl-custodial
     to: ethena-susde
     kind: deposits-into
-    label: sUSDe (~$0.40M)
+    label: sUSDe (~$35.4M)
+  - from: icl-custodial
+    to: undisclosed-wallet
+    kind: allocates-to
+    label: 43.8M sUSDe out Oct 14, 27.7M back Dec 18 (via a relay EOA)
+  - from: undisclosed-wallet
+    to: ethena-susde
+    kind: deposits-into
+    label: sUSDe (~$20.4M)
   - from: redeem-vault
     to: ethena-susde
     kind: deposits-into
