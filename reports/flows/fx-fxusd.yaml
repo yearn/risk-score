@@ -1,5 +1,5 @@
 # Fund flows for the f(x) Protocol fxUSD report (reports/report/fx-fxusd.md).
-# Format proposal: see the linked GitHub issue. Node ids resolve against
+# Format proposal: https://github.com/yearn/risk-score/issues/648. Node ids resolve against
 # reports/graph/fx-fxusd.yaml as updated in PR #645 (fxsp-gauge and
 # convex-staking-vault are added there).
 
