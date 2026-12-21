@@ -1,3 +1,4 @@
+import json
 import unittest
 
 import scripts.check_dependency_coverage as coverage
@@ -96,6 +97,55 @@ class FindCoverageIssuesTests(unittest.TestCase):
         )
         self.assertEqual(len(issues["stale_allowlist"]), 1)
         self.assertIn("yearn-yvusdc", issues["stale_allowlist"][0])
+
+
+class FindJsonDriftTests(unittest.TestCase):
+    EXPECTED = {
+        "protocols": [{"id": "maple"}, {"id": "ondo_usdy"}],
+        "shared": [],
+        "dependencies": [{"protocol": "Maple", "asset": "USDC"}],
+        "mermaid": "graph LR",
+    }
+
+    def test_identical_json_has_no_drift(self):
+        self.assertEqual(
+            coverage.find_json_drift(self.EXPECTED, json_copy(self.EXPECTED)), []
+        )
+
+    def test_protocol_missing_from_committed_json_is_reported(self):
+        committed = json_copy(self.EXPECTED)
+        committed["protocols"] = [{"id": "maple"}]
+        drift = coverage.find_json_drift(self.EXPECTED, committed)
+        self.assertIn("protocols missing from the JSON: ondo_usdy", drift)
+        self.assertIn("section 'protocols' differs from render.py output", drift)
+
+    def test_removed_protocol_still_in_committed_json_is_reported(self):
+        committed = json_copy(self.EXPECTED)
+        committed["protocols"].append({"id": "gone"})
+        drift = coverage.find_json_drift(self.EXPECTED, committed)
+        self.assertIn("protocols no longer in protocols.yaml: gone", drift)
+
+    def test_changed_derived_section_is_reported(self):
+        committed = json_copy(self.EXPECTED)
+        committed["mermaid"] = "graph TD"
+        self.assertEqual(
+            coverage.find_json_drift(self.EXPECTED, committed),
+            ["section 'mermaid' differs from render.py output"],
+        )
+
+
+class CommittedDependenciesJsonTests(unittest.TestCase):
+    def test_committed_json_matches_render_output(self):
+        committed = json.loads(coverage.DEPENDENCIES_JSON.read_text())
+        self.assertEqual(
+            coverage.find_json_drift(coverage.expected_dependencies_json(), committed),
+            [],
+            f"src/data/dependencies.json is stale: run `{coverage.RENDER_CMD}`",
+        )
+
+
+def json_copy(value):
+    return json.loads(json.dumps(value))
 
 
 if __name__ == "__main__":
