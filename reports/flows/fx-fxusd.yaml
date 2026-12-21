@@ -1,0 +1,208 @@
+# Fund flows for the f(x) Protocol fxUSD report (reports/report/fx-fxusd.md).
+# Format proposal: see the linked GitHub issue. Node ids resolve against
+# reports/graph/fx-fxusd.yaml as updated in PR #645 (fxsp-gauge and
+# convex-staking-vault are added there).
+
+slug: fx-fxusd
+title: f(x) Protocol fxSAVE — Fund Flows
+graph: fx-fxusd
+as_of:
+  date: 2026-12-21
+  blocks:
+    - { chain: ethereum, number: 26678250 }
+summary: >-
+  How funds move through fxSAVE and the Stability Pool. The report judges the
+  risks: [Liquidity Risk](../report/fx-fxusd.md#liquidity-risk) covers
+  withdrawal limits and [Collateralization](../report/fx-fxusd.md#collateralization)
+  covers what backs the pool.
+
+# Participants that are not contracts in the graph.
+actors:
+  - { id: user, label: fxSAVE holder }
+  - { id: keeper, label: Rebalance keeper }
+  - { id: harvest-caller, label: Harvest caller (anyone) }
+
+# Contracts a flow needs that the graph deliberately leaves out.
+nodes:
+  - id: reward-harvester
+    label: RewardHarvester
+    address: "0x0559a1b22409Eef7559a5c88cbaA4e285e7b9C30"
+    note: fxSAVE.harvester(); sells reward tokens for USDC
+
+# Tokens that move. Graph node ids (fxUSD, fxSP, fxSAVE, fxn-token, dep-wsteth)
+# can be used directly; list only tokens the graph does not have.
+assets:
+  - id: USDC
+    label: USDC
+    address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+  - id: collateral
+    label: Position collateral (wstETH or WBTC)
+
+# Live parameters, each with the getter that proves it. `{{id}}` in any label
+# or note renders the value, so a number has one home in this file.
+params:
+  - id: depeg-price
+    label: USDC depeg floor
+    value: "$0.995"
+    read: { contract: fxSP, getter: "stableDepegPrice()(uint256)", raw: "995000000000000000", scale: 1e18 }
+  - id: instant-fee
+    label: Instant redeem fee
+    value: "1%"
+    bound: "5% maximum; the timelock can raise it"
+    read: { contract: fxSP, getter: "instantRedeemFeeRatio()(uint256)", raw: "10000000000000000", scale: 1e18 }
+  - id: cooldown
+    label: Redeem cooldown
+    value: 60 min
+    bound: "7 days maximum; the timelock can raise it"
+    read: { contract: fxSP, getter: "redeemCoolDownPeriod()(uint256)", raw: "3600", unit: seconds }
+  - id: batch-threshold
+    label: fxSAVE staking batch threshold
+    value: 100 fxSP
+    read: { contract: fxSAVE, getter: "getThreshold()(uint256)", raw: "100000000000000000000", scale: 1e18 }
+  - id: harvest-bounty
+    label: Harvest caller bounty
+    value: "0.01%"
+    read: { contract: fxSAVE, getter: "getHarvesterRatio()(uint256)", raw: "100000", scale: 1e9 }
+  - id: harvest-fee
+    label: fxSAVE protocol fee on harvest
+    value: "0%"
+    read: { contract: fxSAVE, getter: "getExpenseRatio()(uint256)", raw: "0", scale: 1e9 }
+  - id: rebalance-ratio
+    label: Rebalance debt ratio
+    value: "88%"
+    read: { contract: xsteth-pool, getter: "getRebalanceRatios()(uint256,uint256)", index: 0, raw: "880000000000000000", scale: 1e18 }
+  - id: rebalance-bonus
+    label: Rebalance bonus
+    value: "2.5%"
+    read: { contract: xsteth-pool, getter: "getRebalanceRatios()(uint256,uint256)", index: 1, raw: "25000000", scale: 1e9 }
+  - id: liquidate-ratio
+    label: Liquidation debt ratio
+    value: "95%"
+    read: { contract: xsteth-pool, getter: "getLiquidateRatios()(uint256,uint256)", index: 0, raw: "950000000000000000", scale: 1e18 }
+  - id: liquidate-bonus
+    label: Liquidation bonus
+    value: "4%"
+    read: { contract: xsteth-pool, getter: "getLiquidateRatios()(uint256,uint256)", index: 1, raw: "40000000", scale: 1e9 }
+  - id: bonus-cut
+    label: Protocol share of the bonus
+    value: "10%"
+    read: { contract: pool-manager, getter: "getLiquidationExpenseRatio()(uint256)", raw: "100000000", scale: 1e9 }
+  - id: pool-only-threshold
+    label: Stability Pool exclusivity threshold
+    value: 10,000 shares
+    read: { contract: pool-manager, getter: "permissionedLiquidationThreshold()(uint256)", raw: "10000000000000000000000", scale: 1e18 }
+
+flows:
+  - id: deposit
+    title: Deposit
+    summary: >-
+      Deposits enter the Stability Pool first; fxSAVE stakes the pool shares
+      and compounds rewards back into them.
+    steps:
+      - from: user
+        to: fxSP
+        call: "deposit(receiver, tokenIn, amountTokenToDeposit, minSharesOut)"
+        asset: [USDC, fxUSD]
+        note: USDC is valued at Chainlink USDC/USD and reverts below {{depeg-price}}; fxUSD counts as exactly $1.
+      - { from: fxSP, to: user, asset: fxSP, effect: mint, note: at the pool's USD value per share }
+      - { from: user, to: fxSAVE, call: "deposit(assets, receiver)", asset: fxSP }
+      - { from: fxSAVE, to: user, asset: fxSAVE, effect: mint, note: "at convertToAssets()" }
+      - from: fxSAVE
+        to: convex-staking-vault
+        asset: fxSP
+        when: pending fxSP reaches {{batch-threshold}}
+      - { from: convex-staking-vault, to: fxsp-gauge, asset: fxSP, note: earns FXN and wstETH rewards }
+      - from: fxSP
+        to: aave-usdc-strategy
+        asset: USDC
+        by: ASSET_MANAGER_ROLE
+        optional: true
+        note: The asset manager can move pool USDC into Aave at any time, with no delay.
+
+  - id: harvest
+    title: Harvest
+    summary: >-
+      Rewards are sold for USDC and deposited back into the pool, so the fxSP
+      per fxSAVE share rate rises.
+    steps:
+      - { from: harvest-caller, to: fxSAVE, call: harvest(), note: "the caller earns a {{harvest-bounty}} bounty; protocol fee {{harvest-fee}}" }
+      - from: fxsp-gauge
+        to: reward-harvester
+        asset: [fxn-token, dep-wsteth]
+        note: rewards claimed through the Convex vault, less the bounty
+        todo: confirm whether rewards pass through fxSAVE on the way (trace a harvest() transaction)
+      - { from: reward-harvester, to: fxSP, call: "deposit(receiver, tokenIn, amountTokenToDeposit, minSharesOut)", asset: USDC, note: rewards sold for USDC }
+      - { from: fxSP, to: fxSAVE, asset: fxSP, effect: mint, note: share rate (fxSP per fxSAVE) rises }
+
+  - id: redeem
+    title: Redeem
+    summary: >-
+      Every route ends in a pro-rata mix of fxUSD and USDC priced at payout
+      time; the holder cannot choose USDC. USDC comes from the pool's balance
+      first, then from the Aave strategy.
+    routes:
+      - id: instant
+        label: Redeem now, pay the instant fee
+        steps:
+          - { from: user, to: fxSAVE, call: "redeem(shares, receiver, owner)", asset: fxSAVE, effect: burn }
+          - { from: fxsp-gauge, to: fxSAVE, asset: fxSP, note: unstaked through the Convex vault }
+          - { from: fxSAVE, to: user, asset: fxSP }
+          - { from: user, to: fxSP, call: "instantRedeem(receiver, amountSharesToRedeem)", asset: fxSP, effect: burn, fee: "{{instant-fee}}, kept by the pool ({{instant-fee.bound}})" }
+          - { from: fxSP, to: user, asset: [fxUSD, USDC], note: "shares × pool balances / total shares" }
+      - id: direct-cooldown
+        label: Redeem fxSAVE, then wait out the pool cooldown
+        steps:
+          - { from: user, to: fxSAVE, call: "redeem(shares, receiver, owner)", asset: fxSAVE, effect: burn }
+          - { from: fxsp-gauge, to: fxSAVE, asset: fxSP, note: unstaked through the Convex vault }
+          - { from: fxSAVE, to: user, asset: fxSP }
+          - { from: user, to: fxSP, call: requestRedeem(shares) }
+          - { wait: "{{cooldown}} ({{cooldown.bound}})" }
+          - { from: user, to: fxSP, call: "redeem(receiver, amountSharesToRedeem)", asset: fxSP, effect: burn, fee: none }
+          - { from: fxSP, to: user, asset: [fxUSD, USDC] }
+      - id: request
+        label: Request through fxSAVE, claim after the cooldown
+        steps:
+          - { from: user, to: fxSAVE, call: requestRedeem(shares), asset: fxSAVE, effect: burn }
+          - { from: fxsp-gauge, to: fxSAVE, asset: fxSP, note: unstaked through the Convex vault }
+          - { from: fxSAVE, to: fxsave-redemption-proxies, asset: fxSP, note: the holder's LockedFxSaveProxy }
+          - { from: fxsave-redemption-proxies, to: fxSP, call: requestRedeem(shares) }
+          - { wait: "{{cooldown}} ({{cooldown.bound}})" }
+          - from: user
+            to: fxSAVE
+            call: claim(receiver)
+            note: "A CLAIM_FOR_ROLE holder can instead call claimFor(owner, receiver): any owner's request, to any receiver."
+          - { from: fxsave-redemption-proxies, to: fxSP, call: "redeem(receiver, amountSharesToRedeem)", asset: fxSP, effect: burn, fee: none }
+          - { from: fxSP, to: user, asset: [fxUSD, USDC], note: paid to the receiver }
+
+  - id: rebalance
+    title: Rebalance and liquidate
+    summary: >-
+      A long position is rebalanced when its debt reaches {{rebalance-ratio}} of
+      its collateral ({{rebalance-bonus}} bonus, partial) and liquidated at
+      {{liquidate-ratio}} ({{liquidate-bonus}} bonus, whole position).
+    steps:
+      - { from: keeper, to: fxSP, call: "rebalance(pool, tokenIn, maxAmount, minCollOut) or liquidate(…)" }
+      - from: fxSP
+        to: pool-manager
+        call: rebalance() or liquidate()
+        note: Only the pool may call while it holds at least {{pool-only-threshold}}.
+      - { from: fxSP, to: fxUSD, asset: fxUSD, effect: burn, note: repays the position's debt; the pool's fxUSD is used first }
+      - from: fxSP
+        to: fxUSD
+        asset: USDC
+        when: the pool's fxUSD runs out
+        note: goes to the fxUSD contract's reserve, which the peg keeper later spends to buy back and burn fxUSD
+      - { from: pool-manager, to: keeper, asset: collateral, note: "debt value plus the bonus, less {{bonus-cut}} of the bonus to the protocol" }
+      - from: keeper
+        to: fxSP
+        asset: [fxUSD, USDC]
+        note: The same USD value, in tokenIn. fxUSD counts as exactly $1; USDC at Chainlink USDC/USD, reverting below {{depeg-price}}.
+    outcome: >-
+      The pool keeps its USD value but not the bonus, and its mix becomes
+      whatever keepers pay in: with fxUSD at or above $1 USDC is cheaper to
+      pay, so the pool shifts to USDC; below $1 it fills with fxUSD.
+    observed: >-
+      From November 21 to December 21, 2026, 177 of 182 rebalances burned
+      3.23M of the pool's fxUSD and keepers paid back 3.23M USDC; none used
+      the pool's USDC and there were no liquidations (event scan in
+      [PR #645](https://github.com/yearn/risk-score/pull/645)).
