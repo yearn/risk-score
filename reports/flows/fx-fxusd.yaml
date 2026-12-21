@@ -178,11 +178,12 @@ flows:
   - id: harvest
     title: Harvest
     summary: >-
-      Compounding takes two transactions. Anyone can call harvest(), which
-      claims rewards, pays the caller's bounty and parks the rest in the
-      RewardHarvester. Only a permissioned trader then sells them for USDC;
-      that call deposits the USDC back into the pool, so the fxSP per fxSAVE
-      share rate rises.
+      Compounding happens in two stages. First, anyone can call harvest(),
+      which claims rewards, pays the caller's bounty and parks the rest in the
+      RewardHarvester. Then a permissioned trader calls swapAndDistribute()
+      once per reward token, on its own schedule: each call sells one token
+      for USDC and deposits the USDC back into the pool, so the fxSP per
+      fxSAVE share rate rises.
     routes:
       - id: harvest
         label: Harvest, then swap and reinvest
@@ -212,11 +213,12 @@ flows:
             function: swapAndDistribute
             signature: swapAndDistribute(amountIn, baseToken, targetToken, params)
             by: PERMISSIONED_TRADER_ROLE
-            action: The permissioned trader sells the rewards for USDC, in a separate transaction on its own schedule
+            action: The permissioned trader sells one reward token for USDC; a separate transaction per token, on its own schedule
+            note: The steps from here repeat for each reward token; the trader also chooses how much of it to sell (amountIn).
             blocked_when:
-              - condition: the trader does not call swapAndDistribute()
-                consequence: rewards wait unsold in the RewardHarvester and the share rate does not rise; deposits are unaffected
-          - { type: swap, at: reward-harvester, from_asset: { all_of: [fxn-token, dep-wsteth] }, to_asset: USDC, note: through a router holding PERMISSIONED_ROUTER_ROLE }
+              - condition: the trader does not call swapAndDistribute() for a reward token
+                consequence: that token waits unsold in the RewardHarvester and the share rate does not rise from it; deposits are unaffected
+          - { type: swap, at: reward-harvester, from_asset: { one_of: [fxn-token, dep-wsteth] }, to_asset: USDC, note: "one reward token per call (baseToken), through a router holding PERMISSIONED_ROUTER_ROLE" }
           - { type: transfer, from: reward-harvester, to: fxSAVE, asset: USDC }
           - { type: call, from: reward-harvester, to: fxSAVE, function: onHarvest, signature: "onHarvest(token, amount)", action: The RewardHarvester's callback makes fxSAVE reinvest the USDC }
           - { type: transfer, from: fxSAVE, to: fxSP, asset: USDC }

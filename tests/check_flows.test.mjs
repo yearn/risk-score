@@ -253,3 +253,17 @@ test("flow- and route-level blockers are validated and add up on every route", (
   const noEvidence = mutate((x) => (x.flows[0].blocked_when = [{ condition: "c", consequence: "d", status: "active" }]));
   assert.match(errors(run(noEvidence)).join("\n"), /flow 'redeem' blocked_when 1: an active constraint needs evidence/);
 });
+
+test("list fields of the wrong type are reported, not thrown", () => {
+  for (const key of ["blocked_when", "risks", "terms"]) {
+    for (const level of ["flow", "route"]) {
+      const f = mutate((x) => {
+        const target = level === "flow" ? x.flows[0] : route(x);
+        target[key] = { condition: "c", consequence: "d" };
+      });
+      let issues;
+      assert.doesNotThrow(() => (issues = run(f)), `${level} ${key} as a mapping`);
+      assert.match(errors(issues).join("\n"), new RegExp(`${key} must be a list`), `${level} ${key}`);
+    }
+  }
+});

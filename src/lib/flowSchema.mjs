@@ -85,13 +85,16 @@ function assetExprProblem(expr) {
   return null;
 }
 
-/** Route with flow defaults applied: scalars inherit; risks, terms and blockers add up. */
+/**
+ * Route with flow defaults applied: scalars inherit; risks, terms and blockers
+ * add up. A list field of the wrong type is skipped here (the validator
+ * reports it), so a malformed file yields errors rather than a crash.
+ */
 export function resolveRoute(flow, route) {
   const out = { ...route };
   for (const k of INHERITED) if (out[k] === undefined && flow[k] !== undefined) out[k] = flow[k];
-  out.risks = [...(flow.risks ?? []), ...(route.risks ?? [])];
-  out.terms = [...(flow.terms ?? []), ...(route.terms ?? [])];
-  out.blocked_when = [...(flow.blocked_when ?? []), ...(route.blocked_when ?? [])];
+  const list = (v) => (Array.isArray(v) ? v : []);
+  for (const k of ["risks", "terms", "blocked_when"]) out[k] = [...list(flow[k]), ...list(route[k])];
   return out;
 }
 

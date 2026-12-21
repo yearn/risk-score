@@ -153,6 +153,8 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
   const params = raw.params ?? {};
   const md = (s?: string) => (s ? renderInline(interpolate(s, params)) : "");
   const plain = (s?: string) => (s ? esc(interpolate(s, params)) : "");
+  // Titles and labels are rendered as text by Astro, which escapes them.
+  const text = (s: string) => interpolate(s, params) as string;
 
   // Participants and assets, resolved to labels and explorer links.
   const graphChain = graph?.chain ?? "ethereum";
@@ -282,7 +284,7 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
   const order = { active: 0, unknown: 1, potential: 2 } as const;
   const flows: FlowView[] = raw.flows.map((f: any) => ({
     id: f.id,
-    title: f.title,
+    title: text(f.title),
     summary: md(f.summary),
     outcome: f.outcome ? md(f.outcome) : undefined,
     observed: f.observed ? md(f.observed) : undefined,
@@ -299,7 +301,7 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
       return {
         id: r.id,
         anchor: `${f.id}-${r.id}`,
-        label: r.label,
+        label: text(r.label),
         actor: party(r.actor).label,
         when: r.when ? plain(r.when) : undefined,
         gives: r.gives ? assetText(r.gives) : undefined,
@@ -325,7 +327,7 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
   const asOf = raw.as_of.date instanceof Date ? raw.as_of.date : new Date(raw.as_of.date);
   return {
     slug,
-    title: raw.title,
+    title: text(raw.title),
     asOfDate: asOf.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }),
     blocks: raw.as_of.blocks.map((b: any) => ({ chain: b.chain, number: b.number, url: blockUrl(b.chain, b.number) })),
     summary: md(raw.summary),

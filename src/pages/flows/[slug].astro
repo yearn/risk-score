@@ -95,6 +95,7 @@ const STEP_ICON: Record<string, string> = {
                     <li class={`blocker ${b.status}`}>
                       <span class="status">{b.status === "active" ? `${STATUS_LABEL.active} (${doc.asOfDate})` : STATUS_LABEL[b.status]}</span>
                       <span set:html={`${b.condition}: ${b.consequence}`} />
+                      {b.evidenceUrl && <> (<a href={b.evidenceUrl} target="_blank" rel="noopener noreferrer">evidence</a>)</>}
                     </li>
                   ))}
                 </ul>
