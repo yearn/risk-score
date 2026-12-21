@@ -387,7 +387,7 @@
               "Canary"
             ],
             "route": "Base→Ethereum (escrow-release side)",
-            "note": "3 required DVNs plus 1-of-3 optional DVNs",
+            "note": "3 required DVNs plus 1-of-3 optional DVNs; Polyhedra zkBridge is deprecated in the LayerZero registry, so the live optional choice is Horizen or Canary.",
             "weak": false,
             "verifiedAt": "2026-12-20",
             "link": "https://etherscan.io/address/0xA07d8cc424421cC2bce0544a65481376f010A438"
