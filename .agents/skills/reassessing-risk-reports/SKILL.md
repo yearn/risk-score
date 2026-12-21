@@ -94,7 +94,7 @@ re-research or re-score facts that did not change, except where
 - Put Key Risks before Key Strengths, collapse the Overview links into one
   line, and rewrite Liquidity Risk as the template's exit bullets.
 - Re-cut the Monitoring table to the template's rules: one timelock-queue
-  row, two event rows per zero-delay multisig or EOA, and health rows.
+  row, event rows for each zero-delay holder (two for a Safe), and health rows.
 - Strip `[If Applicable]` / `[If Any]` tags and template comments from headings
   and text; use named links instead of raw hex; round figures as the writing
   rules require; cut repeated facts.

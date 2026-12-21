@@ -70,7 +70,8 @@ Run detailed swap or liquidation simulations only when explicitly requested.
    Link sibling reports as `./<slug>.md#anchor`; the site rewrites them to
    report pages. Include monitoring addresses, getters, thresholds
    and frequency, built by the template's Monitoring rules: a timelock-queue
-   row, two event rows per zero-delay multisig or EOA, and a few health rows. Cross-check relevant independent
+   row, event rows for each zero-delay holder (two for a Safe), and a few
+   health rows. Cross-check relevant independent
    research: [L2BEAT](https://l2beat.com/scaling/risk),
    [LlamaRisk](https://www.llamarisk.com/research),
    [Steakhouse](https://kitchen.steakhouse.financial/archive), and

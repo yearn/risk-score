@@ -254,15 +254,19 @@ One lean table. Each row must catch a way depositors can lose funds or be
 blocked from exiting, or track the asset's health. Build it from
 [Critical Permission Paths](#critical-permission-paths-and-weakest-link):
 
-- **Timelocked actions:** one row on the timelock's queue (`CallScheduled`,
-  delay and role changes), hourly when the delay is 24h or more. It covers
-  everything behind that timelock: add no rows for upgrades, parameters or
-  roles that only the timelock controls.
-- **Zero-delay powers:** for each multisig or EOA that can cause a material
-  loss or block exits without a delay, two rows. One watches its signer set
-  (for a Safe: `AddedOwner`, `RemovedOwner`, `ChangedThreshold`,
-  `EnabledModule`, `ChangedGuard`). The other watches the events of those
-  powers (oracle, mint, pause, role or recipient changes). Both run every
+- **Timelocked actions:** one row on the timelock's queue event, named as the
+  contract emits it (OpenZeppelin `CallScheduled`, Compound-style
+  `QueueTransaction`), plus its delay and admin or role changes. If it emits
+  no queue event, watch calls to its queue function instead. Check hourly
+  when the delay is 24h or more and every block when it is shorter. This row
+  covers everything behind that timelock: add no rows for upgrades,
+  parameters or roles that only the timelock controls.
+- **Zero-delay powers:** for each multisig, MPC wallet or EOA that can cause
+  a material loss or block exits without a delay, one row on the events of
+  those powers (oracle, mint, pause, role or recipient changes). A Safe gets
+  a second row on its signer set (`AddedOwner`, `RemovedOwner`,
+  `ChangedThreshold`, `EnabledModule`, `ChangedGuard`); an EOA or MPC wallet
+  has no onchain signer set, so it gets only the powers row. Both run every
   block.
 - **Health:** a few getter checks on backing, share price or NAV, and exit
   liquidity (peg, pool depth). Leave out dependency internals such as oracle
@@ -280,7 +284,7 @@ URL uses that entry's key (`/monitoring/maker/` for `sky-usds`), not the
 
 | Target | Getter or event | Threshold | Frequency |
 |--------|-----------------|-----------|-----------|
-| [linked contract] | [`function()` or `Event`] | [value or change] | [hourly / daily / weekly] |
+| [linked contract] | [`function()` or `Event`] | [value or change] | [every block / hourly / daily] |
 
 ## Appendix: Contract Architecture
 

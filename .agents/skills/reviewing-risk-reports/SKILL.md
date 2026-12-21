@@ -67,9 +67,10 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   the report carries its validation notice.
 - One lean monitoring table with concrete addresses, getters, thresholds and
   frequency, following the template's Monitoring rules. Flag rows that watch
-  settings only a timelock can change (the queue row covers them), missing
-  event rows for zero-delay powers, and dependency internals that are not a
-  loss or exit path.
+  settings only a timelock can change (the queue row covers them), a queue
+  row on an event that timelock never emits or checked less often than its
+  delay allows, missing event rows for zero-delay powers, and dependency
+  internals that are not a loss or exit path.
 - Oracle dependencies: for Chainlink feeds, the published market-risk tier for
   the exact feed and chain.
 - Companion graph consistency with contracts, allocations, and mint authority.
