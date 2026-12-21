@@ -266,8 +266,8 @@ blocked from exiting, or track the asset's health. Build it from
   those powers (oracle, mint, pause, role or recipient changes). A Safe gets
   a second row on its signer set (`AddedOwner`, `RemovedOwner`,
   `ChangedThreshold`, `EnabledModule`, `ChangedGuard`); an EOA or MPC wallet
-  has no onchain signer set, so it gets only the powers row. Both run every
-  block.
+  has no onchain signer set, so it gets only the powers row. These rows run
+  every block.
 - **Health:** a few getter checks on backing, share price or NAV, and exit
   liquidity (peg, pool depth). Leave out dependency internals such as oracle
   owners, gauges, strategy balances or feed staleness unless they meet one of
