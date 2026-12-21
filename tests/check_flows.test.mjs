@@ -9,7 +9,7 @@ import {
   resolveRoute,
   scaleRaw,
 } from "../src/lib/flowSchema.mjs";
-import { checkFlowCorpus } from "../scripts/check_flows.mjs";
+import { checkFlowCorpus, reportLatestTime } from "../scripts/check_flows.mjs";
 import { KNOWN_CHAINS } from "../scripts/check_graphs.mjs";
 
 const GRAPH = {
@@ -265,5 +265,20 @@ test("list fields of the wrong type are reported, not thrown", () => {
       assert.doesNotThrow(() => (issues = run(f)), `${level} ${key} as a mapping`);
       assert.match(errors(issues).join("\n"), new RegExp(`${key} must be a list`), `${level} ${key}`);
     }
+  }
+});
+
+test("report dates compare as calendar days in any timezone", () => {
+  const saved = process.env.TZ;
+  try {
+    for (const tz of ["America/Los_Angeles", "UTC", "Pacific/Auckland"]) {
+      process.env.TZ = tz;
+      assert.equal(reportLatestTime("**Assessment Date:** July 27, 2026"), Date.UTC(2026, 6, 27), tz);
+      const same = mutate((f) => (f.as_of.date = "2026-07-27"));
+      assert.deepEqual(warns(run(same, { reportLatest: reportLatestTime("**Assessment Date:** July 27, 2026") })), [], tz);
+    }
+  } finally {
+    if (saved === undefined) delete process.env.TZ;
+    else process.env.TZ = saved;
   }
 });

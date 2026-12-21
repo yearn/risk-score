@@ -29,7 +29,13 @@ const HUMAN_DATE = /[A-Z][a-z]+\.?\s+\d{1,2},?\s+\d{4}/g;
 /** Latest date in a report's "Assessment Date" line, as epoch ms (NaN if none). */
 export function reportLatestTime(reportContent) {
   const raw = reportContent.match(/\*\*Assessment Date:\*\*\s*(.+)/)?.[1] ?? "";
-  const times = (raw.match(HUMAN_DATE) ?? []).map((s) => Date.parse(s)).filter((t) => !Number.isNaN(t));
+  // Date.parse reads "July 27, 2026" as local midnight, while as_of dates
+  // (ISO) are UTC midnight; compare calendar days, both at UTC midnight.
+  const utcDay = (s) => {
+    const d = new Date(Date.parse(s));
+    return Number.isNaN(d.getTime()) ? NaN : Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  };
+  const times = (raw.match(HUMAN_DATE) ?? []).map(utcDay).filter((t) => !Number.isNaN(t));
   return times.length ? Math.max(...times) : NaN;
 }
 
