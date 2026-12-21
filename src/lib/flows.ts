@@ -152,7 +152,6 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
 
   const params = raw.params ?? {};
   const md = (s?: string) => (s ? renderInline(interpolate(s, params)) : "");
-  const plain = (s?: string) => (s ? esc(interpolate(s, params)) : "");
   // Titles and labels are rendered as text by Astro, which escapes them.
   const text = (s: string) => interpolate(s, params) as string;
 
@@ -232,8 +231,8 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
 
   let todoCount = 0;
   const blockView = (b: any): BlockView => ({
-    condition: plain(b.condition),
-    consequence: plain(b.consequence),
+    condition: md(b.condition),
+    consequence: md(b.consequence),
     status: b.status ?? "potential",
     evidenceUrl: b.evidence ? evidenceOf(b.evidence).url : undefined,
   });
@@ -266,7 +265,7 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
         break;
     }
     const details: string[] = [];
-    if (s.when) details.push(`When ${plain(s.when)}`);
+    if (s.when) details.push(`When ${md(s.when)}`);
     if (s.by) details.push(`By ${/^[A-Z][A-Z0-9_]*$/.test(s.by) ? `<code>${esc(s.by)}</code>` : name(s.by)}`);
     if (s.note) details.push(md(s.note));
     if (s.todo) todoCount++;
@@ -305,14 +304,14 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
         anchor: `${f.id}-${r.id}`,
         label: text(r.label),
         actor: party(r.actor).label,
-        when: r.when ? plain(r.when) : undefined,
+        when: r.when ? md(r.when) : undefined,
         gives: r.gives ? assetText(r.gives) : undefined,
         receives: r.receives ? assetText(r.receives) : undefined,
         fee: valueOf(r.fee),
         feeQualifier: qualifierOf(r.fee),
         delay: valueOf(r.delay),
         delayQualifier: qualifierOf(r.delay),
-        terms: r.terms.map((t: any) => ({ label: t.label, value: displayParam(params[t.param]), note: t.note ? plain(t.note) : undefined })),
+        terms: r.terms.map((t: any) => ({ label: t.label, value: displayParam(params[t.param]), note: t.note ? md(t.note) : undefined })),
         risks: r.risks.map((k: any) => ({
           type: k.type,
           html: md(k.description),
