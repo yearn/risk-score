@@ -108,6 +108,10 @@ Read [source-fetching recipes](references/fetching-sources.md) only when a linke
 Google Doc, Notion page, or GitBook page cannot be retrieved normally.
 
 Create or update the [dependency graph](../generating-dependency-graphs/SKILL.md).
+When a holder's exit has more than one step or a delay (queue, cooldown, swap
+module, wrapper), create the [fund flows](../generating-fund-flows/SKILL.md)
+after the graph, and link the Liquidity Risk exit bullets to its route cards
+instead of describing the steps in the report.
 Add or update the `scripts/dependencies/protocols.yaml` entry (with its `report:`
 field) and mirror it in `scripts/dependencies/fetch_protocols.py`. Then run
 `uv run scripts/dependencies/render.py json` and commit the regenerated

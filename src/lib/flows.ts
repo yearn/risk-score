@@ -209,7 +209,9 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
           kind: "read",
           getter: p.read.getter + (p.read.index !== undefined ? ` [${p.read.index}]` : ""),
           contract: party(p.read.contract),
-          args: (p.read.args ?? []).map((a: any) => (typeof a === "string" ? a : party(a.node ?? a.asset).label)),
+          args: (p.read.args ?? []).map((a: any) =>
+            typeof a === "string" ? a : a.param ? `${params[a.param].raw} (${params[a.param].label})` : party(a.node ?? a.asset).label,
+          ),
         }
       : p.evidence
         ? { kind: "evidence", ...evidenceOf(p.evidence) }

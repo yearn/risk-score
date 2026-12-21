@@ -5,6 +5,8 @@
  *
  * Errors break the build: schema violations, ids that don't resolve against
  * the graph or the file, inconsistent route headers, YAML anchors.
+ * Reports that link into a flows file (`../flows/<slug>.yaml#<anchor>`) must
+ * name a file and an anchor that exist; those are errors too.
  * Warnings (errors with --strict): a flows file older than its report's latest
  * assessment date, unused entries, leftover `todo`s.
  *
@@ -39,6 +41,33 @@ export function reportLatestTime(reportContent) {
   return times.length ? Math.max(...times) : NaN;
 }
 
+/** Anchors a flows page renders: each flow, each `<flow>-<route>`, the parameter table. */
+export function flowAnchors(flow) {
+  const ids = new Set(["parameters"]);
+  for (const f of Array.isArray(flow?.flows) ? flow.flows : []) {
+    if (!f?.id) continue;
+    ids.add(f.id);
+    for (const r of Array.isArray(f.routes) ? f.routes : []) if (r?.id) ids.add(`${f.id}-${r.id}`);
+  }
+  return ids;
+}
+
+const FLOW_LINK = /\]\(\.\.\/flows\/([a-z0-9][a-z0-9-]*)\.ya?ml(?:#([^)\s]+))?\)/gi;
+
+/** Issues for report links into flows files that don't resolve. */
+export function checkReportFlowLinks(reportContent, flowsBySlug) {
+  const issues = [];
+  for (const m of reportContent.matchAll(FLOW_LINK)) {
+    const [link, slug, anchor] = m;
+    const flow = flowsBySlug.get(slug.toLowerCase());
+    if (!flow) issues.push({ level: "error", message: `links to a missing flows file: ${link.slice(2, -1)}` });
+    else if (anchor && !flowAnchors(flow).has(anchor)) {
+      issues.push({ level: "error", message: `links to a missing flows anchor: ${link.slice(2, -1)}` });
+    }
+  }
+  return issues;
+}
+
 /** Validate every flow file under `root`; returns per-file issues. */
 export function checkFlowCorpus(root = ROOT) {
   const flowsDir = path.join(root, "reports", "flows");
@@ -46,6 +75,7 @@ export function checkFlowCorpus(root = ROOT) {
     ? fs.readdirSync(flowsDir).filter((f) => f.endsWith(".yaml") || f.endsWith(".yml")).sort()
     : [];
   const results = [];
+  const flowsBySlug = new Map();
   for (const f of files) {
     const slug = f.replace(/\.ya?ml$/, "");
     const source = fs.readFileSync(path.join(flowsDir, f), "utf-8");
@@ -69,6 +99,12 @@ export function checkFlowCorpus(root = ROOT) {
       knownChains: KNOWN_CHAINS,
     });
     results.push({ slug, issues });
+    flowsBySlug.set(slug, parsed);
+  }
+  const reportDir = path.join(root, "reports", "report");
+  for (const f of fs.existsSync(reportDir) ? fs.readdirSync(reportDir).filter((n) => n.endsWith(".md")).sort() : []) {
+    const issues = checkReportFlowLinks(fs.readFileSync(path.join(reportDir, f), "utf-8"), flowsBySlug);
+    if (issues.length) results.push({ slug: `report/${f}`, issues });
   }
   return results;
 }
@@ -85,7 +121,8 @@ function main() {
       else warns++;
     }
   }
-  console.log(`[check-flows] ${results.length} flow file(s) checked — ${errors} error(s), ${warns} warning(s)`);
+  const fileCount = results.filter((r) => !r.slug.startsWith("report/")).length;
+  console.log(`[check-flows] ${fileCount} flow file(s) checked — ${errors} error(s), ${warns} warning(s)`);
   if (errors > 0) process.exit(1);
   if (strict && warns > 0) process.exit(1);
 }

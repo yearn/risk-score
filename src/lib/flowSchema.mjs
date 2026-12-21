@@ -405,12 +405,23 @@ export function validateFlowFile(flow, ctx) {
           for (const a of p.read.args ?? []) {
             if (typeof a === "string") {
               if (!INTEGER.test(a) && !ADDRESS.test(a)) err(`${where}: read arg '${a}' must be an integer string or address`);
+            } else if (isObj(a) && a.param !== undefined && Object.keys(a).length === 1) {
+              // Another parameter's value, so the argument follows it on re-reads.
+              const ref = params[a.param];
+              if (!isObj(ref) || a.param === id) err(`${where}: read arg param '${a.param}' is not another parameter`);
+              else if (ref.read === undefined) err(`${where}: read arg param '${a.param}' must itself be read onchain`);
+              else {
+                used.params.add(a.param);
+                if (typeof ref.raw === "string" && ref.read.args?.some((x) => isObj(x) && x.param === id)) {
+                  err(`${where}: read args of '${id}' and '${a.param}' refer to each other`);
+                }
+              }
             } else if (isObj(a) && (a.node !== undefined || a.asset !== undefined) && Object.keys(a).length === 1) {
               const ref = a.node ?? a.asset;
               if (!addressOf(ref)) err(`${where}: read arg '${ref}' does not resolve to an address`);
               else if (a.asset) useAsset(ref);
               else useParty(ref);
-            } else err(`${where}: read args are integer strings, addresses, { node: id } or { asset: id }`);
+            } else err(`${where}: read args are integer strings, addresses, { node: id }, { asset: id } or { param: id }`);
           }
         }
       }

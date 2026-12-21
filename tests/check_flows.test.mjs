@@ -9,7 +9,10 @@ import {
   resolveRoute,
   scaleRaw,
 } from "../src/lib/flowSchema.mjs";
-import { checkFlowCorpus, reportLatestTime } from "../scripts/check_flows.mjs";
+import { checkFlowCorpus, reportLatestTime, checkReportFlowLinks, flowAnchors } from "../scripts/check_flows.mjs";
+import { assignHeadingIds } from "../src/lib/markdownAnchors.ts";
+import fs from "node:fs";
+import yaml from "js-yaml";
 import { KNOWN_CHAINS } from "../scripts/check_graphs.mjs";
 
 const GRAPH = {
@@ -281,4 +284,51 @@ test("report dates compare as calendar days in any timezone", () => {
     if (saved === undefined) delete process.env.TZ;
     else process.env.TZ = saved;
   }
+});
+
+test("a getter argument can be another read parameter's value", () => {
+  const ok = mutate((f) => {
+    f.params.cost = { label: "Cost", format: "amount", unit: "USDC", raw: "5", read: { contract: "pool", getter: "quote(uint256)(uint256)", args: [{ param: "cooldown" }] } };
+    f.flows[0].summary = "Cost {{cost}}.";
+  });
+  assert.deepEqual(errors(run(ok)), []);
+  const self = mutate((f) => (f.params.cooldown.read.args = [{ param: "cooldown" }]));
+  assert.match(errors(run(self)).join("\n"), /read arg param 'cooldown' is not another parameter/);
+  const offchain = mutate((f) => {
+    f.params.est = { label: "Est", format: "duration", raw: "1", estimate: true, evidence: "https://example.com" };
+    f.params.cooldown.read.args = [{ param: "est" }];
+  });
+  assert.match(errors(run(offchain)).join("\n"), /read arg param 'est' must itself be read onchain/);
+});
+
+test("report links into flows files must name an existing file and anchor", () => {
+  const flows = new Map([["demo", base()]]);
+  assert.deepEqual([...flowAnchors(base())].sort(), ["parameters", "redeem", "redeem-queue"]);
+  const report = [
+    "[ok](../flows/demo.yaml#redeem-queue)",
+    "[ok](../flows/demo.yaml)",
+    "[bad](../flows/demo.yaml#redeem-instant)",
+    "[gone](../flows/other.yaml#redeem)",
+  ].join("\n");
+  assert.deepEqual(
+    checkReportFlowLinks(report, flows).map((i) => i.message),
+    [
+      "links to a missing flows anchor: ../flows/demo.yaml#redeem-instant",
+      "links to a missing flows file: ../flows/other.yaml#redeem",
+    ],
+  );
+});
+
+test("every report anchor a flows file links to exists", () => {
+  const dir = new URL("../reports/flows/", import.meta.url);
+  for (const file of fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
+    const text = fs.readFileSync(new URL(file, dir), "utf8");
+    for (const [, slug, anchor] of text.matchAll(/reports?\/(?:report\/)?([a-z0-9-]+)\.md#([a-z0-9-]+)/g)) {
+      const report = fs.readFileSync(new URL(`../reports/report/${slug}.md`, import.meta.url), "utf8");
+      const ids = [...assignHeadingIds(report).values()].flat();
+      assert.ok(ids.includes(anchor), `${file}: ${slug}.md#${anchor} is not a heading`);
+    }
+  }
+  // Sanity: the parser sees YAML the same way the site does.
+  assert.ok(yaml.load(fs.readFileSync(new URL("aave-sgho.yaml", dir), "utf8")).params);
 });
