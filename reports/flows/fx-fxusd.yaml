@@ -1,5 +1,5 @@
 # Fund flows for the f(x) Protocol fxUSD report (reports/report/fx-fxusd.md).
-# Schema: https://github.com/yearn/risk-score/issues/648 (version 1).
+# Schema (version 1): .agents/skills/generating-fund-flows/references/schema.md
 # Node ids resolve against reports/graph/fx-fxusd.yaml.
 
 version: 1

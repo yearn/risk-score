@@ -21,6 +21,7 @@ reports/
 │   ├── infinifi.md             # Example: InfiniFi protocol
 │   └── ...
 ├── graph/                # Dependency graph YAML, one per report slug
+├── flows/                # Fund-flow YAML (deposit/exit routes), where a report needs one
 └── scripts/              # Report-specific data-fetching scripts
 ```
 

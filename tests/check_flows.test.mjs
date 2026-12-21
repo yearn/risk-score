@@ -9,7 +9,10 @@ import {
   resolveRoute,
   scaleRaw,
 } from "../src/lib/flowSchema.mjs";
-import { checkFlowCorpus, reportLatestTime } from "../scripts/check_flows.mjs";
+import { checkFlowCorpus, reportLatestTime, checkReportFlowLinks, flowAnchors } from "../scripts/check_flows.mjs";
+import { assignHeadingIds } from "../src/lib/markdownAnchors.ts";
+import fs from "node:fs";
+import yaml from "js-yaml";
 import { KNOWN_CHAINS } from "../scripts/check_graphs.mjs";
 
 const GRAPH = {
@@ -281,4 +284,91 @@ test("report dates compare as calendar days in any timezone", () => {
     if (saved === undefined) delete process.env.TZ;
     else process.env.TZ = saved;
   }
+});
+
+test("a getter argument can be another read parameter's value", () => {
+  const ok = mutate((f) => {
+    f.params.cost = { label: "Cost", format: "amount", unit: "USDC", raw: "5", read: { contract: "pool", getter: "quote(uint256)(uint256)", args: [{ param: "cooldown" }] } };
+    f.flows[0].summary = "Cost {{cost}}.";
+  });
+  assert.deepEqual(errors(run(ok)), []);
+  const self = mutate((f) => (f.params.cooldown.read.args = [{ param: "cooldown" }]));
+  assert.match(errors(run(self)).join("\n"), /read arg param 'cooldown' is not another parameter/);
+  const offchain = mutate((f) => {
+    f.params.est = { label: "Est", format: "duration", raw: "1", estimate: true, evidence: "https://example.com" };
+    f.params.cooldown.read.args = [{ param: "est" }];
+  });
+  assert.match(errors(run(offchain)).join("\n"), /read arg param 'est' must itself be read onchain/);
+});
+
+test("report links into flows files must name an existing file and anchor", () => {
+  const flows = new Map([["demo", base()]]);
+  assert.deepEqual([...flowAnchors(base())].sort(), ["parameters", "redeem", "redeem-queue"]);
+  const report = [
+    "[ok](../flows/demo.yaml#redeem-queue)",
+    "[ok](../flows/demo.yaml)",
+    "[bad](../flows/demo.yaml#redeem-instant)",
+    "[gone](../flows/other.yaml#redeem)",
+  ].join("\n");
+  assert.deepEqual(
+    checkReportFlowLinks(report, flows).map((i) => i.message),
+    [
+      "links to a missing flows anchor: ../flows/demo.yaml#redeem-instant",
+      "links to a missing flows file: ../flows/other.yaml#redeem",
+    ],
+  );
+});
+
+test("report flow links are read as markdown: titles, references, not code", () => {
+  const flows = new Map([["demo", base()]]);
+  const report = [
+    '[titled](../flows/demo.yaml#nope "Route card")',
+    "[ref][r]",
+    "`[in code](../flows/demo.yaml#code-example)`",
+    "",
+    "```",
+    "[in a fence](../flows/demo.yaml#fenced)",
+    "```",
+    "",
+    "| Exit |",
+    "|---|",
+    "| [cell](../flows/demo.yaml#table-cell) |",
+    "",
+    "[r]: ../flows/demo.yaml#ref-target",
+  ].join("\n");
+  assert.deepEqual(
+    checkReportFlowLinks(report, flows).map((i) => i.message).sort(),
+    [
+      "links to a missing flows anchor: ../flows/demo.yaml#nope",
+      "links to a missing flows anchor: ../flows/demo.yaml#ref-target",
+      "links to a missing flows anchor: ../flows/demo.yaml#table-cell",
+    ],
+  );
+});
+
+test("parameter read args may not form a cycle of any length", () => {
+  const read = (ref) => ({ contract: "pool", getter: "f(uint256)(uint256)", args: [{ param: ref }] });
+  const cyc = mutate((f) => {
+    for (const [id, ref] of [["a", "b"], ["b", "c"], ["c", "a"]]) {
+      f.params[id] = { label: id, format: "amount", unit: "X", raw: "1", read: read(ref) };
+    }
+    f.flows[0].summary = "{{a}} {{b}} {{c}}";
+  });
+  assert.match(errors(run(cyc)).join("\n"), /read args form a cycle: a → b → c → a/);
+  const neg = mutate((f) => (f.params.cooldown.read.index = -1));
+  assert.match(errors(run(neg)).join("\n"), /read.index must be an integer ≥ 0/);
+});
+
+test("every report anchor a flows file links to exists", () => {
+  const dir = new URL("../reports/flows/", import.meta.url);
+  for (const file of fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f))) {
+    const text = fs.readFileSync(new URL(file, dir), "utf8");
+    for (const [, slug, anchor] of text.matchAll(/reports?\/(?:report\/)?([a-z0-9-]+)\.md#([a-z0-9-]+)/g)) {
+      const report = fs.readFileSync(new URL(`../reports/report/${slug}.md`, import.meta.url), "utf8");
+      const ids = [...assignHeadingIds(report).values()].flat();
+      assert.ok(ids.includes(anchor), `${file}: ${slug}.md#${anchor} is not a heading`);
+    }
+  }
+  // Sanity: the parser sees YAML the same way the site does.
+  assert.ok(yaml.load(fs.readFileSync(new URL("aave-sgho.yaml", dir), "utf8")).params);
 });

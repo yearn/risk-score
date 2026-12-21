@@ -75,6 +75,14 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   the exact feed and chain.
 - Companion graph consistency with contracts, allocations, and mint authority.
   Check bridge-index coverage using the [bridge skill](../assessing-bridge-dependencies/SKILL.md).
+- Companion flows file, when present: run
+  `uv run scripts/verify_flow_params.py <slug>` and check that the report's
+  fees, delays, caps and exit paths agree with the route cards. Flag a route
+  without the liquidity, cap or pause blocker the report describes, an
+  `active` blocker without evidence, a protocol's stated maximum used as a
+  `limit`, and a wrapper or module rate shown as 1:1 when it is not. A new
+  report whose exit has more than one step or a delay needs a flows file
+  ([fund-flows skill](../generating-fund-flows/SKILL.md#when-a-flows-file-is-needed)).
 
 ## Output
 

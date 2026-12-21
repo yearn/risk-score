@@ -44,7 +44,11 @@ thresholds. Verify:
 
 If allocations, dependencies, governance, proxies, or mint authority changed,
 update the [graph](../generating-dependency-graphs/SKILL.md). Create a missing
-graph when sufficient report evidence exists. For added, removed, or changed
+graph when sufficient report evidence exists. If the report has a flows file,
+move it to the new snapshot and re-judge its blockers following the
+[fund-flows skill](../generating-fund-flows/SKILL.md#reassessment); create a
+missing one when the report meets
+[its condition](../generating-fund-flows/SKILL.md#when-a-flows-file-is-needed). For added, removed, or changed
 cross-chain exposure, use the [bridge skill](../assessing-bridge-dependencies/SKILL.md)
 to keep the index consistent. If collateral, allocations, or yield sources in
 the asset's `scripts/dependencies/protocols.yaml` entry change, update the entry,
@@ -84,7 +88,8 @@ re-research or re-score facts that did not change, except where
 
 - Remove sections the template dropped: Reassessment Triggers (move a
   still-useful getter and threshold into the Monitoring table), Contract
-  Addresses and architecture appendices the dependency graph covers, copied
+  Addresses and architecture appendices the dependency graph covers (move a
+  deposit or exit sequence into the flows file instead), copied
   rubric, scoring-guideline and tier tables, and a separate Critical Risks list
   (fold it into Key Risks with a **Critical:** prefix).
 - Fold a separate Governance section into Critical Permission Paths with the
@@ -131,11 +136,11 @@ Say in the PR Summary that the report was migrated.
 ## Self-review
 
 Before opening the PR, apply the [review skill](../reviewing-risk-reports/SKILL.md)
-in a separate review pass over the finished report, graph, and bridge changes.
+in a separate review pass over the finished report, graph, flows, and bridge changes.
 Give a separate reviewer the slug, snapshot date, and files when one is available.
 Fix each confirmed finding or explain its disposition in the PR. Rerun validation.
 
 Fill the [PR template](../../../.github/pull_request_template.md): snapshot
-date, changed facts, graph status, unchanged critical controls, score changes,
+date, changed facts, graph and flows status, unchanged critical controls, score changes,
 self-review outcome, and remaining unverified facts. Detail cut from the report
 goes there.

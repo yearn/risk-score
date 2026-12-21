@@ -62,6 +62,9 @@ Writing rules. A reviewer will flag violations.
     [Governance Safe (3/5)](URL) or [Vault](URL). Show a
     truncated `0x1234…abcd` only for an unnamed EOA or to tell apart contracts
     that share a name.
+  - Fund flows: step-by-step deposit, redemption, harvest or rebalance
+    sequences go in reports/flows/<slug>.yaml (shown at /flows/<slug>/), not
+    in the report. Link a route card where the text needs it.
   - Length: target under 300 lines. If a report needs more, say why in the PR.
     Snapshot blocks, exact figures and investigation notes go in the PR
     description (see .github/pull_request_template.md).
@@ -145,6 +148,9 @@ Everything about getting money out lives here, in up to three one-line bullets:
 - **Under stress:** [queues, cooldowns, gates or pauses that could delay or block exits]
 - **Other way out:** [DEX or secondary market, and the discount it may take]
 
+When the report has a flows file, link each exit to its route card
+(`../flows/<slug>.yaml#<flow>-<route>`, e.g. `#redeem-queue`) instead of
+listing the steps.
 Date and link any figures used in the score, and distinguish executable depth
 from pool TVL, or removable LP liquidity. If executable depth is unverified, say
 so; the rubric scores unverified depth conservatively.
@@ -290,8 +296,9 @@ URL uses that entry's key (`/monitoring/maker/` for `sky-usds`), not the
 
 <!-- Optional. -->
 
-Use a short diagram here when it explains a material fund or control path that
-needs more context than the companion dependency graph provides.
+Use a short diagram here when it explains a material control path that needs
+more context than the companion dependency graph provides. Deposit, redemption
+and other fund-movement sequences go in the flows file instead.
 
 ---
 

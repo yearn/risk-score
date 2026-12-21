@@ -66,6 +66,25 @@ test("graph schema reference documents exactly the validator's chains", () => {
   );
 });
 
+test("fund-flow schema reference documents exactly the validator's enums", async () => {
+  const schema = await import("../src/lib/flowSchema.mjs");
+  const doc = read(".agents/skills/generating-fund-flows/references/schema.md");
+  for (const [heading, values] of [
+    ["Formats", schema.PARAM_FORMATS],
+    ["Step types", schema.STEP_TYPES],
+    ["Blocker statuses", schema.BLOCK_STATUSES],
+    ["Risk types", schema.RISK_TYPES],
+  ]) {
+    const start = doc.search(new RegExp(`^### ${heading} \\((\\d+)\\)`, "m"));
+    assert.notEqual(start, -1, `'### ${heading} (n)' not found in the fund-flow schema reference`);
+    const next = doc.indexOf("\n#", start + 4);
+    const section = doc.slice(start, next === -1 ? undefined : next);
+    const fromDoc = [...section.matchAll(/^\| `([a-z_]+)` \|/gm)].map((m) => m[1]);
+    assert.deepEqual([...fromDoc].sort(), [...values].sort(), `${heading} drifted from flowSchema.mjs`);
+    assert.equal(Number(/\((\d+)\)/.exec(section)[1]), values.length, `${heading} count`);
+  }
+});
+
 const skillsDir = join(ROOT, ".agents/skills");
 const skillNames = readdirSync(skillsDir).filter((name) =>
   existsSync(join(skillsDir, name, "SKILL.md")),
@@ -107,7 +126,7 @@ test("Codex, Claude, and Pi discover the same canonical skills", () => {
 test("Claude and Pi commands share the canonical prompts", () => {
   const commandsDir = join(ROOT, ".agents/commands");
   const names = readdirSync(commandsDir).sort();
-  assert.deepEqual(names, ["graph.md", "reassess.md", "report.md", "review-report.md"]);
+  assert.deepEqual(names, ["flows.md", "graph.md", "reassess.md", "report.md", "review-report.md"]);
   for (const adapter of [".claude/commands", ".pi/prompts"]) {
     assert.equal(realpathSync(join(ROOT, adapter)), commandsDir);
     for (const name of names) {
