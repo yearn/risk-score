@@ -82,8 +82,8 @@ const STEP_ICON: Record<string, string> = {
                 </p>
               )}
               <dl class="facts">
-                <div><dt>Fee</dt><dd>{r.fee}{r.feeLimit && <span class="cap"> (max {r.feeLimit})</span>}</dd></div>
-                <div><dt>Delay</dt><dd>{r.delay}{r.delayLimit && <span class="cap"> (max {r.delayLimit})</span>}</dd></div>
+                <div><dt>Fee</dt><dd>{r.fee}{r.feeQualifier && <span class="cap"> ({r.feeQualifier})</span>}</dd></div>
+                <div><dt>Delay</dt><dd>{r.delay}{r.delayQualifier && <span class="cap"> ({r.delayQualifier})</span>}</dd></div>
                 {r.terms.map((t) => (
                   <div><dt>{t.label}</dt><dd>{t.value}{t.note && <span class="cap" set:html={` ${t.note}`} />}</dd></div>
                 ))}
@@ -160,6 +160,7 @@ const STEP_ICON: Record<string, string> = {
                 <td>{p.label}</td>
                 <td class="num">
                   {p.value}
+                  {p.estimate && <div class="cap">estimate, not enforced onchain</div>}
                   {p.limit && (
                     <div class="cap">
                       max {p.limit}

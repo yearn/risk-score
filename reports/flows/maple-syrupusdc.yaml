@@ -43,16 +43,15 @@ params:
     precision: 7
     raw: "1164827"
     read: { contract: syrupUSDC, getter: "convertToAssets(uint256)(uint256)", args: ["1000000"] }
+  # Maple's FAQ (read Dec 21, 2026): "Most withdrawals process within 24 hours,
+  # and many in minutes. [...] Processing times are not guaranteed, and there
+  # is no fixed maximum." Nothing onchain bounds the wait, so no `limit`.
   queue-wait:
-    label: Redemption wait, typical upper end (stated)
+    label: Redemption processing time, most requests (Maple, stated)
     format: duration
-    raw: "172800"
-    evidence: https://github.com/yearn/risk-score/blob/master/reports/report/maple-syrupusdc.md#liquidity-risk
-    todo: link Maple's own documentation for the stated wait times; neither is enforced onchain
-    limit:
-      raw: "2592000"
-      note: Maple's stated maximum
-      evidence: https://github.com/yearn/risk-score/blob/master/reports/report/maple-syrupusdc.md#liquidity-risk
+    raw: "86400"
+    estimate: true
+    evidence: https://maple.finance/transparency/products/syrupusdc
 
 flows:
   - id: deposit
@@ -140,7 +139,7 @@ flows:
         steps:
           - { type: call, from: user, to: syrupUSDC, function: requestRedeem, signature: "requestRedeem(shares_, owner_)", action: Request redemption; the shares join the FIFO queue }
           - { type: transfer, from: user, to: withdrawal-queue, asset: syrupUSDC, note: escrowed; yield stops accruing }
-          - { type: wait, duration: queue-wait, note: "typically minutes to {{queue-wait}}; up to {{queue-wait.limit}}" }
+          - { type: wait, duration: queue-wait, note: "Maple states most requests clear within {{queue-wait}}, many in minutes; processing time is not guaranteed and has no fixed maximum" }
           - type: call
             from: redeemer
             to: withdrawal-queue
@@ -148,6 +147,9 @@ flows:
             signature: processRedemptions(maxSharesToProcess_)
             action: Maple's redeemer processes the queue
             blocked_when:
+              - condition: Maple's redeemer does not process the queue
+                consequence: the request waits, with no onchain deadline; holders cannot force processing
+                evidence: https://maple.finance/transparency/products/syrupusdc
               - condition: the pool's idle USDC ({{idle-liquidity}}) cannot cover the batch
                 consequence: processing reverts (WM:PR:LOW_LIQUIDITY) until loans are recalled or repaid
               - condition: Maple pauses the function in MapleGlobals

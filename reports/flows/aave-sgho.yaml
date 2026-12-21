@@ -33,6 +33,22 @@ assets:
   aEthUSDC: { label: aEthUSDC, address: "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c" }
 
 params:
+  waethusdc-rate:
+    label: USDC per waEthUSDC (wrapper exchange rate)
+    format: amount
+    decimals: 6
+    unit: USDC
+    precision: 7
+    raw: "1179842"
+    read: { contract: dep-waEthUSDC, getter: "convertToAssets(uint256)(uint256)", args: ["1000000"] }
+  waethusdt-rate:
+    label: USDT per waEthUSDT (wrapper exchange rate)
+    format: amount
+    decimals: 6
+    unit: USDT
+    precision: 7
+    raw: "1170334"
+    read: { contract: waEthUSDT, getter: "convertToAssets(uint256)(uint256)", args: ["1000000"] }
   gsm-sell-fee:
     label: GSM sell fee (waEthUSDC → GHO)
     format: percent
@@ -52,6 +68,14 @@ params:
     unit: waEthUSDC
     raw: "9949883"
     read: { contract: gsm-usdc, getter: "getAvailableLiquidity()(uint256)" }
+  gsm-usdc-liquidity-gho:
+    label: GHO needed to buy all of the USDC GSM's liquidity (incl. fee)
+    format: amount
+    decimals: 18
+    unit: GHO
+    precision: 7
+    raw: "11751030291000000000"
+    read: { contract: gsm-usdc, getter: "getGhoAmountForBuyAsset(uint256)(uint256,uint256,uint256,uint256)", args: ["9949883"], index: 1 }
   gsm-usdc-headroom:
     label: USDC GSM exposure headroom
     format: amount
@@ -101,8 +125,10 @@ flows:
   - id: deposit
     title: Deposit
     summary: >-
-      USDC is wrapped into Aave's waEthUSDC, sold to the GSM for GHO at a
-      fixed 1:1 price, and deposited into sGho. No fee at any step.
+      USDC is wrapped into Aave's waEthUSDC, sold to the GSM for GHO, and
+      deposited into sGho. The GSM prices waEthUSDC at the USDC underneath it
+      (1 waEthUSDC = {{waethusdc-rate}}) and pays 1 GHO per USDC of that value.
+      No fee at any step.
     routes:
       - id: gsm
         label: USDC → waEthUSDC → GHO → sGho
@@ -113,20 +139,20 @@ flows:
         delay: none
         steps:
           - { type: transfer, from: user, to: dep-waEthUSDC, asset: USDC, note: supplied to Aave V3 through the static-aToken wrapper }
-          - { type: mint, to: user, asset: dep-waEthUSDC }
+          - { type: mint, to: user, asset: dep-waEthUSDC, note: "at the wrapper rate: each waEthUSDC is worth {{waethusdc-rate}}" }
           - type: call
             from: user
             to: gsm-usdc
             function: sellAsset
             signature: sellAsset(maxAmount, receiver)
-            action: Sell waEthUSDC to the GSM for GHO at 1:1
+            action: Sell waEthUSDC to the GSM for 1 GHO per USDC of underlying value
             blocked_when:
               - condition: the GSM is frozen (USDC outside $0.99–$1.01, or by governance)
                 consequence: selling reverts
               - condition: the GSM reaches its exposure cap ({{gsm-usdc-headroom}} of headroom)
                 consequence: selling reverts
           - { type: transfer, from: user, to: gsm-usdc, asset: dep-waEthUSDC }
-          - { type: transfer, from: gsm-usdc, to: user, asset: gho, note: "drawn from the GHO Reserve facilitator; fee {{gsm-sell-fee}}" }
+          - { type: transfer, from: gsm-usdc, to: user, asset: gho, note: "{{waethusdc-rate}} worth of GHO per waEthUSDC, drawn from the GHO Reserve facilitator; fee {{gsm-sell-fee}}" }
           - type: call
             from: user
             to: sGho
@@ -150,6 +176,14 @@ flows:
     actor: user
     gives: sGho
     delay: none
+    # Every exit starts with sGho.redeem(), so these apply to all three routes.
+    blocked_when:
+      - condition: sGho holds less GHO than its totalAssets()
+        consequence: the last redeemers cannot be paid in full
+        status: active
+        evidence: https://github.com/yearn/risk-score/blob/master/reports/report/aave-sgho.md#failure-modes-that-block-these-flows-no-fee-but-liquidity-risk
+      - condition: sGho is paused
+        consequence: withdrawals revert
     risks:
       - type: payout
         description: >-
@@ -164,22 +198,11 @@ flows:
         risks:
           - type: liquidity
             description: >-
-              The GSM holds only {{gsm-usdc-liquidity}}; it refills only when
-              someone sells waEthUSDC into it.
+              The GSM holds only {{gsm-usdc-liquidity}} (about
+              {{gsm-usdc-liquidity-gho}} of GHO buys it all); it refills only
+              when someone sells waEthUSDC into it.
         steps:
-          - type: call
-            from: user
-            to: sGho
-            function: redeem
-            signature: redeem(shares, receiver, owner)
-            action: Redeem sGho for GHO
-            blocked_when:
-              - condition: sGho holds less GHO than its totalAssets()
-                consequence: the last redeemers cannot be paid in full
-                status: active
-                evidence: https://github.com/yearn/risk-score/blob/master/reports/report/aave-sgho.md#failure-modes-that-block-these-flows-no-fee-but-liquidity-risk
-              - condition: sGho is paused
-                consequence: withdrawals revert
+          - { type: call, from: user, to: sGho, function: redeem, signature: "redeem(shares, receiver, owner)", action: Redeem sGho for GHO }
           - { type: burn, holder: user, asset: sGho }
           - { type: transfer, from: sGho, to: user, asset: gho }
           - type: call
@@ -187,15 +210,15 @@ flows:
             to: gsm-usdc
             function: buyAsset
             signature: buyAsset(minAmount, receiver)
-            action: Buy waEthUSDC from the GSM with GHO
+            action: Buy waEthUSDC from the GSM, paying 1 GHO per USDC of underlying value ({{waethusdc-rate}} per waEthUSDC) plus the fee
             blocked_when:
-              - condition: the amount exceeds the GSM's available liquidity ({{gsm-usdc-liquidity}})
+              - condition: the amount exceeds the GSM's available liquidity ({{gsm-usdc-liquidity}}, about {{gsm-usdc-liquidity-gho}})
                 consequence: buying reverts (INSUFFICIENT_AVAILABLE_EXOGENOUS_ASSET_LIQUIDITY)
                 status: active
                 evidence: https://github.com/yearn/risk-score/blob/master/reports/report/aave-sgho.md#withdrawal-flow-sgho--usdc
               - condition: the GSM is frozen (USDC outside $0.99–$1.01, or by governance)
                 consequence: buying reverts
-          - { type: transfer, from: user, to: gsm-usdc, asset: gho, note: "includes the {{gsm-buy-fee}} fee" }
+          - { type: transfer, from: user, to: gsm-usdc, asset: gho, note: "the waEthUSDC's USDC value plus the {{gsm-buy-fee}} fee" }
           - { type: transfer, from: gsm-usdc, to: user, asset: dep-waEthUSDC }
           - type: call
             from: user
@@ -222,11 +245,11 @@ flows:
             to: gsm-usdt
             function: buyAsset
             signature: buyAsset(minAmount, receiver)
-            action: Buy waEthUSDT from the USDT GSM with GHO
+            action: Buy waEthUSDT from the USDT GSM, paying 1 GHO per USDT of underlying value ({{waethusdt-rate}} per waEthUSDT) plus the fee
             blocked_when:
               - condition: the amount exceeds the USDT GSM's available liquidity ({{gsm-usdt-liquidity}})
                 consequence: buying reverts
-          - { type: transfer, from: user, to: gsm-usdt, asset: gho, note: "includes the {{gsm-buy-fee}} fee" }
+          - { type: transfer, from: user, to: gsm-usdt, asset: gho, note: "the waEthUSDT's USDT value plus the {{gsm-buy-fee}} fee" }
           - { type: transfer, from: gsm-usdt, to: user, asset: waEthUSDT }
           - { type: burn, holder: user, asset: waEthUSDT }
           - { type: transfer, from: waEthUSDT, to: user, asset: USDT }

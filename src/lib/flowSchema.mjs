@@ -43,9 +43,16 @@ const STEP_COMMON = ["type", "note", "when", "by", "optional", "todo", "blocked_
 const INHERITED = ["actor", "when", "gives", "receives", "fee", "delay"];
 
 const TOP_FIELDS = ["version", "slug", "title", "as_of", "summary", "actors", "nodes", "assets", "params", "flows"];
-const FLOW_FIELDS = ["id", "title", "summary", "outcome", "observed", "risks", "terms", ...INHERITED, "routes"];
-const ROUTE_FIELDS = ["id", "label", "note", "risks", "terms", ...INHERITED, "steps"];
-const PARAM_FIELDS = ["label", "format", "decimals", "unit", "precision", "raw", "read", "evidence", "todo", "limit"];
+const FLOW_FIELDS = ["id", "title", "summary", "outcome", "observed", "risks", "terms", "blocked_when", ...INHERITED, "routes"];
+const ROUTE_FIELDS = ["id", "label", "note", "risks", "terms", "blocked_when", ...INHERITED, "steps"];
+// `estimate: true` marks a stated or typical value nothing onchain enforces
+// (Maple's "most withdrawals within 24 hours"); `limit` is always an enforced
+// cap (a contract constant or setter bound), never a protocol's stated maximum.
+const PARAM_FIELDS = ["label", "format", "decimals", "unit", "precision", "raw", "read", "evidence", "todo", "limit", "estimate"];
+
+/** Formats a parameter may have where a route or step uses it. */
+const FEE_FORMATS = ["percent", "usd", "amount"];
+const DURATION_FORMATS = ["duration"];
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
 const ROLE = /^[A-Z][A-Z0-9_]*$/;
@@ -71,15 +78,20 @@ function assetExprProblem(expr) {
   }
   const list = expr[keys[0]];
   if (!Array.isArray(list) || list.length < 2) return `${keys[0]} needs a list of two or more ids`;
+  const bad = list.filter((v) => typeof v !== "string" || !ID.test(v));
+  if (bad.length) return `${keys[0]} entries must be asset ids, found ${bad.map((v) => JSON.stringify(v)).join(", ")}`;
+  const dupes = list.filter((v, i) => list.indexOf(v) !== i);
+  if (dupes.length) return `${keys[0]} lists '${dupes[0]}' more than once`;
   return null;
 }
 
-/** Route with flow defaults applied: scalars inherit, risks and terms add up. */
+/** Route with flow defaults applied: scalars inherit; risks, terms and blockers add up. */
 export function resolveRoute(flow, route) {
   const out = { ...route };
   for (const k of INHERITED) if (out[k] === undefined && flow[k] !== undefined) out[k] = flow[k];
   out.risks = [...(flow.risks ?? []), ...(route.risks ?? [])];
   out.terms = [...(flow.terms ?? []), ...(route.terms ?? [])];
+  out.blocked_when = [...(flow.blocked_when ?? []), ...(route.blocked_when ?? [])];
   return out;
 }
 
@@ -141,6 +153,11 @@ export function formatParamValue(param, raw = param.raw) {
   }
 }
 
+/** Display value of a parameter in text; estimates read "~1 day". */
+export function displayParam(param) {
+  return `${param.estimate ? "~" : ""}${formatParamValue(param)}`;
+}
+
 /** Replace `{{id}}` and `{{id.limit}}` with formatted parameter values. */
 export function interpolate(text, params) {
   if (typeof text !== "string") return text;
@@ -148,7 +165,7 @@ export function interpolate(text, params) {
     const p = params?.[id];
     if (!p) return whole;
     if (limit) return p.limit ? formatParamValue(p, p.limit.raw) : whole;
-    return formatParamValue(p);
+    return displayParam(p);
   });
 }
 
@@ -316,11 +333,39 @@ export function validateFlowFile(flow, ctx) {
     if (typeof id !== "string" || !parties.has(id)) err(`${where}: unknown participant '${id}'`);
     else useParty(id);
   };
-  const checkParamRef = (v, where, allowNone) => {
+  const checkParamRef = (v, where, allowNone, formats) => {
     if (allowNone && (v === "none" || v === "unknown")) return;
     if (typeof v !== "string" || !params[v]) err(`${where}: '${v}' is not a parameter id${allowNone ? ", 'none' or 'unknown'" : ""}`);
-    else used.params.add(v);
+    else {
+      used.params.add(v);
+      if (formats && isObj(params[v]) && !formats.includes(params[v].format)) {
+        err(`${where}: parameter '${v}' is a ${params[v].format}; expected ${formats.join(" or ")}`);
+      }
+    }
   };
+  const checkBlockers = (list, where) => {
+    if (list === undefined) return;
+    if (!Array.isArray(list)) return err(`${where}: blocked_when must be a list`);
+    for (const [bi, b] of list.entries()) {
+      const bw = `${where} blocked_when ${bi + 1}`;
+      if (!isObj(b)) {
+        err(`${bw} must be a mapping`);
+        continue;
+      }
+      unknownKeys(b, ["condition", "consequence", "status", "evidence"], bw);
+      if (typeof b.condition !== "string" || typeof b.consequence !== "string") err(`${bw}: needs condition and consequence`);
+      checkText(b.condition, bw);
+      checkText(b.consequence, bw);
+      const status = b.status ?? "potential";
+      if (!BLOCK_STATUSES.includes(status)) err(`${bw}: status must be one of ${BLOCK_STATUSES.join(", ")}`);
+      if (status === "active" && b.evidence === undefined) err(`${bw}: an active constraint needs evidence`);
+      if (b.evidence !== undefined) checkEvidence(b.evidence, bw);
+    }
+  };
+
+  // Every text field is rendered, so every one is checked for placeholders.
+  checkText(flow.title, "title");
+  checkText(flow.summary, "summary");
 
   // Parameters
   for (const [id, p] of Object.entries(params)) {
@@ -369,6 +414,10 @@ export function validateFlowFile(flow, ctx) {
     }
     if (p.evidence !== undefined) checkEvidence(p.evidence, where);
     if (p.todo !== undefined) todos.push(`${where}: ${p.todo}`);
+    if (p.estimate !== undefined) {
+      if (typeof p.estimate !== "boolean") err(`${where}: estimate must be true or false`);
+      else if (p.estimate && p.read !== undefined) err(`${where}: a getter value is enforced onchain; drop 'estimate' or 'read'`);
+    }
     if (p.limit !== undefined) {
       if (!isObj(p.limit) || typeof p.limit.raw !== "string" || !INTEGER.test(p.limit.raw)) err(`${where}: limit needs a raw integer string`);
       else {
@@ -418,8 +467,9 @@ export function validateFlowFile(flow, ctx) {
     checkText(obj.when, `${where} when`);
     if (obj.gives !== undefined) checkAsset(obj.gives, `${where} gives`);
     if (obj.receives !== undefined) checkAsset(obj.receives, `${where} receives`);
-    if (obj.fee !== undefined) checkParamRef(obj.fee, `${where} fee`, true);
-    if (obj.delay !== undefined) checkParamRef(obj.delay, `${where} delay`, true);
+    if (obj.fee !== undefined) checkParamRef(obj.fee, `${where} fee`, true, FEE_FORMATS);
+    if (obj.delay !== undefined) checkParamRef(obj.delay, `${where} delay`, true, DURATION_FORMATS);
+    checkBlockers(obj.blocked_when, where);
   };
 
   for (const [fi, f] of (flow.flows ?? []).entries()) {
@@ -433,6 +483,7 @@ export function validateFlowFile(flow, ctx) {
     if (seenFlow.has(f.id)) err(`${fw}: duplicate flow id`);
     seenFlow.add(f.id);
     if (typeof f.title !== "string") err(`${fw}: missing title`);
+    checkText(f.title, `${fw} title`);
     for (const k of ["summary", "outcome", "observed"]) checkText(f[k], `${fw} ${k}`);
     if (typeof f.summary !== "string") err(`${fw}: missing summary`);
     checkInherited(f, fw);
@@ -454,6 +505,7 @@ export function validateFlowFile(flow, ctx) {
       if (seenRoute.has(rawRoute.id)) err(`${rw}: duplicate route id`);
       seenRoute.add(rawRoute.id);
       if (typeof rawRoute.label !== "string") err(`${rw}: missing label`);
+      checkText(rawRoute.label, `${rw} label`);
       checkText(rawRoute.note, `${rw} note`);
       checkInherited(rawRoute, rw);
       checkRisks(rawRoute.risks, rw);
@@ -480,7 +532,7 @@ export function validateFlowFile(flow, ctx) {
         for (const k of ["from", "to", "holder", "at"]) if (s[k] !== undefined) checkParty(s[k], `${sw} ${k}`);
         for (const k of ["asset", "from_asset", "to_asset"]) if (s[k] !== undefined) checkAsset(s[k], `${sw} ${k}`);
         if (s.type === "wait") {
-          checkParamRef(s.duration, `${sw} duration`, false);
+          checkParamRef(s.duration, `${sw} duration`, false, DURATION_FORMATS);
           waits.push(s.duration);
         }
         if (s.type === "call" && s.function === undefined && s.action === undefined) {
@@ -500,24 +552,7 @@ export function validateFlowFile(flow, ctx) {
         if (s.optional !== undefined && typeof s.optional !== "boolean") err(`${sw}: optional must be true or false`);
         for (const k of ["note", "when", "action"]) checkText(s[k], `${sw} ${k}`);
         if (s.todo !== undefined) todos.push(`${sw}: ${s.todo}`);
-        if (s.blocked_when !== undefined) {
-          if (!Array.isArray(s.blocked_when)) err(`${sw}: blocked_when must be a list`);
-          for (const [bi, b] of (Array.isArray(s.blocked_when) ? s.blocked_when : []).entries()) {
-            const bw = `${sw} blocked_when ${bi + 1}`;
-            if (!isObj(b)) {
-              err(`${bw} must be a mapping`);
-              continue;
-            }
-            unknownKeys(b, ["condition", "consequence", "status", "evidence"], bw);
-            if (typeof b.condition !== "string" || typeof b.consequence !== "string") err(`${bw}: needs condition and consequence`);
-            checkText(b.condition, bw);
-            checkText(b.consequence, bw);
-            const status = b.status ?? "potential";
-            if (!BLOCK_STATUSES.includes(status)) err(`${bw}: status must be one of ${BLOCK_STATUSES.join(", ")}`);
-            if (status === "active" && b.evidence === undefined) err(`${bw}: an active constraint needs evidence`);
-            if (b.evidence !== undefined) checkEvidence(b.evidence, bw);
-          }
-        }
+        checkBlockers(s.blocked_when, sw);
         if ((s.type === "transfer" || s.type === "mint") && s.to === route.actor) {
           for (const id of assetIds(s.asset)) toActor.add(id);
         }

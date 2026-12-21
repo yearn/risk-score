@@ -22,6 +22,7 @@ actors:
   user: { label: fxSAVE holder }
   keeper: { label: Rebalance keeper }
   anyone: { label: Any caller }
+  trader: { label: Permissioned trader }
 
 # Contracts a flow needs that the graph deliberately leaves out.
 nodes:
@@ -177,28 +178,50 @@ flows:
   - id: harvest
     title: Harvest
     summary: >-
-      Rewards are sold for USDC and deposited back into the pool, so the fxSP
-      per fxSAVE share rate rises.
+      Compounding takes two transactions. Anyone can call harvest(), which
+      claims rewards, pays the caller's bounty and parks the rest in the
+      RewardHarvester. Only a permissioned trader then sells them for USDC;
+      that call deposits the USDC back into the pool, so the fxSP per fxSAVE
+      share rate rises.
     routes:
       - id: harvest
-        label: Harvest rewards
+        label: Harvest, then swap and reinvest
         actor: anyone
         fee: none
-        delay: none
+        delay: unknown
         terms:
-          - { label: Caller bounty, param: harvest-bounty, note: of harvested rewards }
-          - { label: Protocol fee, param: harvest-fee, note: of harvested rewards }
+          - { label: Caller bounty, param: harvest-bounty, note: "of each reward token, paid to whoever calls harvest()" }
+          - { label: Protocol fee, param: harvest-fee, note: "of each reward token, sent to the fxSAVE treasury" }
+        risks:
+          - type: permission
+            description: >-
+              Only a holder of PERMISSIONED_TRADER_ROLE on the RewardHarvester
+              can swap rewards (at the snapshot an EOA,
+              [0x4215f2014239cf0e1a8617b31fcaf88aac6e4779](https://etherscan.io/address/0x4215f2014239cf0e1a8617b31fcaf88aac6e4779)).
+              The trader sets the route and minimum output, so a bad trade or a
+              stalled trader costs rewards, not deposits.
+            link: https://etherscan.io/address/0x0559a1b22409Eef7559a5c88cbaA4e285e7b9C30#code
         steps:
           - { type: call, from: anyone, to: fxSAVE, function: harvest, action: "Call harvest(); anyone can" }
-          - type: transfer
-            from: fxsp-gauge
+          - { type: transfer, from: fxsp-gauge, to: fxSAVE, asset: { all_of: [fxn-token, dep-wsteth] }, note: claimed through the Convex vault's getReward() }
+          - { type: transfer, from: fxSAVE, to: anyone, asset: { all_of: [fxn-token, dep-wsteth] }, note: "the {{harvest-bounty}} bounty, in each reward token" }
+          - { type: transfer, from: fxSAVE, to: reward-harvester, asset: { all_of: [fxn-token, dep-wsteth] }, note: "the rest, after the {{harvest-fee}} protocol fee" }
+          - type: call
+            from: trader
             to: reward-harvester
-            asset: { all_of: [fxn-token, dep-wsteth] }
-            note: claimed through the Convex vault, less the bounty
-            todo: confirm whether rewards pass through fxSAVE on the way, and which token pays the bounty (trace a harvest() transaction)
-          - { type: swap, at: reward-harvester, from_asset: { all_of: [fxn-token, dep-wsteth] }, to_asset: USDC }
-          - { type: transfer, from: reward-harvester, to: fxSP, asset: USDC }
+            function: swapAndDistribute
+            signature: swapAndDistribute(amountIn, baseToken, targetToken, params)
+            by: PERMISSIONED_TRADER_ROLE
+            action: The permissioned trader sells the rewards for USDC, in a separate transaction on its own schedule
+            blocked_when:
+              - condition: the trader does not call swapAndDistribute()
+                consequence: rewards wait unsold in the RewardHarvester and the share rate does not rise; deposits are unaffected
+          - { type: swap, at: reward-harvester, from_asset: { all_of: [fxn-token, dep-wsteth] }, to_asset: USDC, note: through a router holding PERMISSIONED_ROUTER_ROLE }
+          - { type: transfer, from: reward-harvester, to: fxSAVE, asset: USDC }
+          - { type: call, from: reward-harvester, to: fxSAVE, function: onHarvest, signature: "onHarvest(token, amount)", action: The RewardHarvester's callback makes fxSAVE reinvest the USDC }
+          - { type: transfer, from: fxSAVE, to: fxSP, asset: USDC }
           - { type: mint, to: fxSAVE, asset: fxSP, note: the share rate (fxSP per fxSAVE) rises }
+          - { type: transfer, from: fxSAVE, to: fxsp-gauge, asset: fxSP, note: staked for the Convex vault }
 
   - id: redeem
     title: Redeem

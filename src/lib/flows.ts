@@ -8,6 +8,7 @@ import {
   validateFlowFile,
   resolveRoute,
   formatParamValue,
+  displayParam,
   interpolate,
   assetIds,
 } from "./flowSchema.mjs";
@@ -30,6 +31,8 @@ export interface FlowParamView {
   id: string;
   label: string;
   value: string;
+  /** Stated or typical value that nothing onchain enforces. */
+  estimate: boolean;
   limit?: string;
   limitNote?: string;
   limitEvidence?: { url: string; label: string };
@@ -73,9 +76,10 @@ export interface RouteView {
   gives?: string;
   receives?: string;
   fee: string;
-  feeLimit?: string;
+  /** "max 5%", "estimate, not guaranteed", ... */
+  feeQualifier?: string;
   delay: string;
-  delayLimit?: string;
+  delayQualifier?: string;
   terms: { label: string; value: string; note?: string }[];
   risks: RiskView[];
   blocked: BlockView[];
@@ -193,7 +197,8 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
   const paramView = (id: string, p: any): FlowParamView => ({
     id,
     label: p.label,
-    value: formatParamValue(p),
+    value: displayParam(p),
+    estimate: p.estimate === true,
     limit: p.limit ? formatParamValue(p, p.limit.raw) : undefined,
     limitNote: p.limit?.note ? interpolate(p.limit.note, params) : undefined,
     limitEvidence: p.limit?.evidence ? evidenceOf(p.limit.evidence) : undefined,
@@ -210,9 +215,16 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
     todo: p.todo,
   });
   const valueOf = (ref: string) =>
-    ref === "none" ? "None" : ref === "unknown" ? "Unknown" : formatParamValue(params[ref]);
-  const limitOf = (ref: string) =>
-    params[ref]?.limit ? formatParamValue(params[ref], params[ref].limit.raw) : undefined;
+    ref === "none" ? "None" : ref === "unknown" ? "Unknown" : displayParam(params[ref]);
+  // A limit is an enforced cap; an estimate without one has no maximum at all,
+  // so the card must say so rather than show a bare typical value.
+  const qualifierOf = (ref: string) => {
+    const p = params[ref];
+    if (!p) return undefined;
+    const max = p.limit ? formatParamValue(p, p.limit.raw) : undefined;
+    if (p.estimate) return max ? `estimate; enforced max ${max}` : "estimate, not guaranteed";
+    return max ? `max ${max}` : undefined;
+  };
 
   let todoCount = 0;
   const blockView = (b: any): BlockView => ({
@@ -277,11 +289,11 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
     routes: f.routes.map((r0: any) => {
       const r = resolveRoute(f, r0);
       const steps = r.steps.map(stepView);
-      // Every blocker on the route, de-duplicated, active ones first, so the
-      // collapsed card already shows what can stop this route.
+      // Every blocker on the route (flow- and route-level, then each step's),
+      // de-duplicated, active ones first, so the collapsed card already shows
+      // what can stop this route.
       const seen = new Set<string>();
-      const blocked = steps
-        .flatMap((s: StepView) => s.blocked)
+      const blocked = [...r.blocked_when.map(blockView), ...steps.flatMap((s: StepView) => s.blocked)]
         .filter((b: BlockView) => !seen.has(b.condition + b.consequence) && seen.add(b.condition + b.consequence))
         .sort((a: BlockView, b: BlockView) => order[a.status] - order[b.status]);
       return {
@@ -293,10 +305,10 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
         gives: r.gives ? assetText(r.gives) : undefined,
         receives: r.receives ? assetText(r.receives) : undefined,
         fee: valueOf(r.fee),
-        feeLimit: limitOf(r.fee),
+        feeQualifier: qualifierOf(r.fee),
         delay: valueOf(r.delay),
-        delayLimit: limitOf(r.delay),
-        terms: r.terms.map((t: any) => ({ label: t.label, value: formatParamValue(params[t.param]), note: t.note ? plain(t.note) : undefined })),
+        delayQualifier: qualifierOf(r.delay),
+        terms: r.terms.map((t: any) => ({ label: t.label, value: displayParam(params[t.param]), note: t.note ? plain(t.note) : undefined })),
         risks: r.risks.map((k: any) => ({
           type: k.type,
           html: md(k.description),

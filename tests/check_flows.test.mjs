@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   validateFlowFile,
   formatParamValue,
+  displayParam,
   interpolate,
   resolveRoute,
   scaleRaw,
@@ -195,4 +196,60 @@ test("parameter values are derived from raw with integer-safe scaling", () => {
   );
   const params = { fee: { format: "percent", decimals: 18, raw: "10000000000000000", limit: { raw: "50000000000000000" } } };
   assert.equal(interpolate("{{fee}} (max {{fee.limit}})", params), "1% (max 5%)");
+});
+
+test("asset combinators reject non-id and duplicate entries", () => {
+  const withNull = mutate((f) => (route(f).steps[3].asset = { one_of: ["USDC", null] }));
+  assert.match(errors(run(withNull)).join("\n"), /one_of entries must be asset ids, found null/);
+  const dupe = mutate((f) => (route(f).steps[3].asset = { pro_rata: ["USDC", "USDC"] }));
+  assert.match(errors(run(dupe)).join("\n"), /pro_rata lists 'USDC' more than once/);
+});
+
+test("delays and waits need duration parameters; fees cannot be durations", () => {
+  const pct = { label: "Fee", format: "percent", decimals: 2, raw: "1", evidence: "https://example.com" };
+  const asDelay = mutate((f) => {
+    f.params.pct = pct;
+    route(f).delay = "pct";
+    route(f).steps[1].duration = "pct";
+  });
+  const msgs = errors(run(asDelay)).join("\n");
+  assert.match(msgs, /delay: parameter 'pct' is a percent; expected duration/);
+  assert.match(msgs, /duration: parameter 'pct' is a percent; expected duration/);
+  const durationFee = mutate((f) => (f.flows[0].fee = "cooldown"));
+  assert.match(errors(run(durationFee)).join("\n"), /fee: parameter 'cooldown' is a duration; expected percent or usd or amount/);
+});
+
+test("the document title and summary are checked like every other text", () => {
+  const bad = mutate((f) => (f.summary = "Fee {{absent}}"));
+  assert.match(errors(run(bad)).join("\n"), /^summary: unknown parameter '\{\{absent\}\}'/m);
+  const routeLabel = mutate((f) => (route(f).label = "Queue {{absent}}"));
+  assert.match(errors(run(routeLabel)).join("\n"), /label: unknown parameter/);
+});
+
+test("estimates are offchain values, render with ~, and cannot carry a getter", () => {
+  const est = { label: "Typical wait", format: "duration", raw: "86400", estimate: true, evidence: "https://example.com" };
+  assert.equal(displayParam(est), "~1 day");
+  assert.equal(interpolate("within {{w}}", { w: est }), "within ~1 day");
+  const withRead = mutate((f) => (f.params.cooldown.estimate = true));
+  assert.match(errors(run(withRead)).join("\n"), /a getter value is enforced onchain/);
+  const ok = mutate((f) => {
+    f.params.wait = est;
+    route(f).delay = "wait";
+    route(f).steps[1].duration = "wait";
+  });
+  assert.deepEqual(errors(run(ok)), []);
+});
+
+test("flow- and route-level blockers are validated and add up on every route", () => {
+  const f = mutate((x) => {
+    x.flows[0].blocked_when = [{ condition: "paused", consequence: "reverts" }];
+    route(x).blocked_when = [{ condition: "short", consequence: "partial", status: "active", evidence: "https://example.com" }];
+  });
+  assert.deepEqual(errors(run(f)), []);
+  assert.deepEqual(
+    resolveRoute(f.flows[0], route(f)).blocked_when.map((b) => b.condition),
+    ["paused", "short"],
+  );
+  const noEvidence = mutate((x) => (x.flows[0].blocked_when = [{ condition: "c", consequence: "d", status: "active" }]));
+  assert.match(errors(run(noEvidence)).join("\n"), /flow 'redeem' blocked_when 1: an active constraint needs evidence/);
 });
