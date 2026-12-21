@@ -69,7 +69,8 @@ Run detailed swap or liquidation simulations only when explicitly requested.
    never as this report's own audits, track record or governance.
    Link sibling reports as `./<slug>.md#anchor`; the site rewrites them to
    report pages. Include monitoring addresses, getters, thresholds
-   and frequency. Cross-check relevant independent
+   and frequency, built by the template's Monitoring rules: a timelock-queue
+   row, two event rows per zero-delay multisig or EOA, and a few health rows. Cross-check relevant independent
    research: [L2BEAT](https://l2beat.com/scaling/risk),
    [LlamaRisk](https://www.llamarisk.com/research),
    [Steakhouse](https://kitchen.steakhouse.financial/archive), and
