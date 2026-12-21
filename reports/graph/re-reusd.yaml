@@ -57,7 +57,7 @@ nodes:
     label: InstantRedemption
     address: "0xa31DeeBB3680A3007120e74bcBdf4dF36F042a40"
     category: infra
-    note: 6 bps fee (cap 10%); 20%/day, 10%/wallet caps; sUSDe payout; burns reUSD
+    note: 25 bps fee since Dec 21, 2026 (cap 10%); caps of 20%/day and 10%/wallet are of peak reserves; $1M max per redemption; sUSDe payout; burns reUSD
   - id: payout-token-registry
     label: PayoutTokenRegistry
     address: "0xf788624278Dc0D5b4e494F834932e6938AA2Bdc3"
@@ -69,10 +69,10 @@ nodes:
     category: infra
     note: User-facing entrypoint; KYC-gated
   - id: redeem-vault
-    label: RedemptionVault (~$4.6M)
+    label: RedemptionVault
     address: "0x5C454f5526e41fBE917b63475CD8CA7E4631B147"
     category: infra
-    note: Only source of instant-redemption payouts (empty Dec 14–21; $7.0M refill Dec 21, 2026); Safe can emergencyWithdraw to any address with no delay
+    note: Only source of instant-redemption payouts (empty Dec 14–21; ~$4.6M on Dec 21, 2026 after a $7.0M refill); Safe can emergencyWithdraw to any address with no delay
   - id: ccip-pool
     label: CCIP BurnWithFromMintTokenPool
     address: "0xF00B3b06690bC7E2bC6A9ccae55d17b7CD818465"
@@ -128,7 +128,7 @@ nodes:
     category: strategy
     note: Fireblocks MPC, 3-of-5 per Re docs, not verifiable onchain; no onchain delay or allowlist; ~98% sUSDe; also holds ~65% of the Curve reUSD/sUSDe pool
   - id: redeem-custodian
-    label: Redemption Reserves Custodian (MPC, threshold undocumented; empty)
+    label: Redemption Reserves Custodian (threshold undocumented)
     address: "0x9eA38e09F41A9DE53972a68268BA0Dcc6d2fAdf8"
     category: strategy
     note: Fireblocks custody per Re docs, no signing threshold published, so treated as an EOA; can send any balance to any address; refills the RedemptionVault
