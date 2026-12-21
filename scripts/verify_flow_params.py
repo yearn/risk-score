@@ -294,10 +294,10 @@ def write_back(
     def replace(node, value: str) -> None:
         edits.append((node.start_mark.index, node.end_mark.index, value))
 
-    params = _child(root, "params", "file")
-    for r in results:
-        if r.onchain is None or r.onchain == r.stored:
-            continue
+    changed = [r for r in results if r.onchain is not None and r.onchain != r.stored]
+    # `params` is optional; look it up only when there is a value to store.
+    params = _child(root, "params", "file") if changed else None
+    for r in changed:
         if not re.fullmatch(r"\d+", r.onchain):
             raise FlowError(f"'{r.param}' read '{r.onchain}', not an unsigned integer")
         where = f"params.{r.param}"

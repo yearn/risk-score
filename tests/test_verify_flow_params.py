@@ -210,6 +210,16 @@ class VerifyTests(unittest.TestCase):
                 )
             self.assertEqual(path.read_text(), SGHO.read_text())
 
+    def test_write_moves_as_of_in_a_file_without_params(self):
+        text = "as_of:\n  date: 2026-01-01\n  blocks:\n    - { chain: ethereum, number: 1 }\nflows: []\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "x.yaml"
+            path.write_text(text)
+            vfp.write_back(path, [], {"ethereum": 2}, "2026-02-01")
+            data = yaml.safe_load(path.read_text())
+        self.assertEqual(data["as_of"]["blocks"], [{"chain": "ethereum", "number": 2}])
+        self.assertEqual(str(data["as_of"]["date"]), "2026-02-01")
+
     def test_write_leaves_a_limit_raw_alone(self):
         text = 'params:\n  fee:\n    raw: "1"\n    limit:\n      raw: "5"\nflows: []\n'
         with tempfile.TemporaryDirectory() as tmp:
