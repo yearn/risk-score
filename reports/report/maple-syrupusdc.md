@@ -192,7 +192,7 @@ Source: Maple GraphQL `openTermLoans(where: {state: Active})`, **unscoped across
 ## Liquidity Risk
 
 - **Primary Exit:** Queue-based redemption at smart contract exchange rate (no slippage). Typical processing: minutes to 2 days. Maximum: 30 days.
-- **Current Queue State (onchain, block 25124052):** `queue() = (14649, 14649)` — head equals tail, no active redemption requests in the FIFO queue. `totalShares` (locked across user escrow): ~128,793 syrupUSDC (≈ $150K). Queue is essentially empty, indicating no withdrawal pressure.
+- **Current Queue State (onchain, block 25124052):** `queue() = (14649, 14648)` (`nextRequestId`, `lastRequestId`) and `totalShares() = 0` — `lastRequestId` is below `nextRequestId`, so no redemption request is pending and no syrupUSDC is escrowed. The queue was empty, indicating no withdrawal pressure. The next request ([#14649](https://etherscan.io/tx/0xb0469b8f09bed337c88913e7a5b668014c87de6650d74e2e4f4bbd5dfc6b92dd), 128,793 syrupUSDC ≈ $150K) was queued 20 blocks later and [processed](https://etherscan.io/tx/0x7b9c0ce7ba14164ce312d3572087472f8a40157f597095a504c5a35b9b244577) about 5 minutes after that.
 - **Idle Liquidity:** $37.9M USDC sitting idle in the Pool contract (onchain `USDC.balanceOf(pool)`), available for immediate redemption without recalling loans.
 - **Secondary Exit:** Uniswap V4 syrupUSDC/USDC pool with ~$15.2M TVL and ~$799K daily volume (DefiLlama yields, May 2026).
 - **DEX Liquidity:** $15.2M TVL in Uniswap V4 (Ethereum); $1.0M in Fluid DEX. DEX liquidity is only **~1.2% of market cap** — vast majority of exits must use Maple's native withdrawal queue.
@@ -462,7 +462,7 @@ Exceptional audit coverage and large TVL. V1 credit event was counterparty risk,
 - Maximum 30 days in extreme scenarios
 - ~$15.2M Uniswap V4 + ~$1.0M Fluid DEX liquidity as alternative exits (DefiLlama yields, May 2026)
 - DEX liquidity is only ~1.2% of market cap — not a viable exit for large holders
-- Onchain pool state at block 25124052: withdrawal queue empty (`queue() = (14649, 14649)`); $37.9M idle USDC in pool available for immediate redemption without recalling loans
+- Onchain pool state at block 25124052: withdrawal queue empty (`queue() = (14649, 14648)`, `totalShares() = 0`); $37.9M idle USDC in pool available for immediate redemption without recalling loans
 - Top holders are protocol infrastructure contracts (Maple ALMProxy, Chainlink CCIP pool, Morpho, Fluid) — not external whale withdrawal risk
 - Same-value asset (USDC-denominated), which mitigates some waiting risk
 - Historical: No V2 stress-test of withdrawal queue during market turmoil
