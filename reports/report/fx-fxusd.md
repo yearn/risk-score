@@ -80,7 +80,7 @@ Anyone can mint by depositing wstETH or WBTC through fxMINT or a long position; 
 
 ### Token Mint Authority
 
-Only the PoolManager can mint V2 fxUSD, and only in the transaction that opens or enlarges a position within the 85.5% loan-to-value cap, priced by the pool's oracle. Minting is therefore as sound as that oracle pointer. A second path remains from V1: `wrap` mints fxUSD 1:1 against legacy fTokens with no cap. Public fToken minting is closed and only 73.7 fxUSD of supply is legacy, but the admin of the legacy treasuries can create fTokens without collateral; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link). The Base OFT mints only the Base representation, against fxUSD locked on Ethereum.
+Only the PoolManager can mint V2 fxUSD, and only in the transaction that opens or enlarges a position within the 85.5% loan-to-value cap, priced by the pool's oracle. Minting is therefore as sound as that oracle pointer. A second path remains from V1: `wrap` mints fxUSD 1:1 against legacy fTokens with no cap of its own; fToken minting is capped at 20,000 wstETH and 5,000 sfrxETH of base token, caps the treasuries' admin can raise. Public fToken minting is closed and only 73.7 fxUSD of supply is legacy, but the admin of the legacy treasuries can create fTokens without collateral; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link). The Base OFT mints only the Base representation, against fxUSD locked on Ethereum.
 
 ### Collateralization
 
@@ -88,7 +88,7 @@ Only the PoolManager can mint V2 fxUSD, and only in the transaction that opens o
 - **Position limits:** long positions open at up to 85.5% loan-to-value, are rebalanced from 88% and liquidated from 95%, with 2.5% and 4% bonuses. Short pools use 87.5%, 90% and 95%. Aggregate long loan-to-value is 54.4%; collateral prices would have to fall about 38% for the aggregate to reach 88%, and individual positions get there sooner.
 - **Peg defense:** the [Stability Pool](https://etherscan.io/address/0x65C9A641afCEB9C0E6034e558A319488FA0FA3be) holds 5.35M fxUSD and 20.9M USDC (79.6% USDC), which fund rebalances and peg-keeper purchases. Collateral redemption opens when the oracle price falls below $0.998.
 - **fxSAVE backing:** each share is a claim on the pool's fxUSD and USDC and has no direct claim on the wstETH and WBTC. Its backing equals fxUSD's when the pool is all fxUSD and is better when the pool holds USDC.
-- **Who sets parameters:** ratios, caps, fees and strategies change only through the 3-day timelock. The oracle each pool reads does not; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
+- **Who sets parameters:** V2 ratios, caps, fees and strategies change only through the 3-day timelock. The oracle each pool reads, the legacy treasuries' caps and the spot-price reader do not; see [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
 
 ### Provability
 
