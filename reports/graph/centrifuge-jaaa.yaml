@@ -102,12 +102,18 @@ nodes:
     label: deJAAA escrow
     address: "0x798712d8fea603e007a43f4705af98dc6b76258a"
     category: infra
-    note: Holds the 17.3M JAAA backing deJAAA
+    note: Holds 17.3M JAAA, 92% of deJAAA's backing; the rest sits in the balance manager EOA
   - id: dejaaa-hub
     label: Hub (V3.1)
     address: "0xA4A7Bb3831958463b3FE3E27A6a160F764341953"
     category: infra
     note: Sets the deJAAA price with no limits or delay
+
+  - id: dejaaa-portfolio-manager
+    label: deJAAA OnchainPM
+    address: "0x3deac8a895a3bcbdad206e3fb6105bc7a71d94d4"
+    category: infra
+    note: Runs only scripts approved by the deJAAA pool managers; one EOA operator on Ethereum
 
   # === Governance ===
   - id: pool-manager
@@ -116,7 +122,7 @@ nodes:
     category: governance
     note: Weakest path. Only Hub manager, with a 6h delay and no independent veto. Counted as a 3+ signer wallet on a Fordefi attestation
   - id: protocol-admin-safe
-    label: Protocol Admin Safe (4/9)
+    label: Protocol Admin Safe (5/9)
     address: "0x9711730060C73Ee7Fcfe1890e8A0993858a7D225"
     category: governance
   - id: protocol-guardian
@@ -247,6 +253,10 @@ edges:
     to: dejaaa-balance-sheet
     kind: holds-role
     label: balance manager — withdraw all backing
+  - from: dejaaa-portfolio-manager
+    to: dejaaa-balance-sheet
+    kind: holds-role
+    label: balance manager — approved scripts only
   - from: dejaaa-price-eoa
     to: dejaaa-hub
     kind: holds-role
