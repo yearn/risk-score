@@ -191,6 +191,10 @@ f(x) is built by AladdinDAO, which was launched by a [group of known DeFi contri
 | [fxSAVE](https://etherscan.io/address/0x7743e50F534a7f9F1791DdE7dCD89F7783Eefc39), [Router](https://etherscan.io/address/0x33636d49fbefbe798e15e7f356e8dbef543cc708) | `RoleGranted` for admin and `CLAIM_FOR_ROLE`; `Claim(owner, receiver)`; `DiamondCut` | Any grant or facet change; receiver that is neither the owner nor the Router | Every block |
 | [Ethereum adapter](https://etherscan.io/address/0xA07d8cc424421cC2bce0544a65481376f010A438), [Base OFT](https://basescan.org/address/0x55380fe7A1910dFf29A47B622057ab4139DA42C5) | Escrow balance against Base `totalSupply()`; peer, library and verifier settings | Any mismatch or change | Daily |
 
+## Appendix: Contract Architecture
+
+Deposit, redeem and rebalance flows for fxSAVE and the Stability Pool, drawn from the deployed contracts: [flow diagrams](https://gist.github.com/spalen0/bb31c1db50d3a1cf3d5de51c2590fb1e).
+
 ## Appendix: Morpho fxSAVE Lending Market
 
 Yearn's planned lending use is the Yearn OG USDC vault lending USDC against fxSAVE. Everything above about fxSAVE applies; this appendix covers what the market adds.
