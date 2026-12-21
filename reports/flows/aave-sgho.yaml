@@ -1,0 +1,249 @@
+# Fund flows for the Aave sGho report (reports/report/aave-sgho.md).
+# Schema: https://github.com/yearn/risk-score/issues/648 (version 1).
+# Values are the report's own snapshot, re-read at the block below.
+
+version: 1
+slug: aave-sgho
+title: Aave sGho — Fund Flows
+as_of:
+  date: 2026-07-27
+  blocks:
+    - { chain: ethereum, number: 25622129 }
+summary: >-
+  How USDC reaches sGho and comes back out: through Aave's waEthUSDC wrapper
+  and the GHO Stability Module (GSM). The report judges the risks; see
+  [Liquidity Risk](../report/aave-sgho.md#liquidity-risk) and the
+  [failure modes](../report/aave-sgho.md#failure-modes-that-block-these-flows-no-fee-but-liquidity-risk).
+
+actors:
+  user: { label: Depositor }
+
+nodes:
+  gsm-fee-strategy:
+    label: GSM fee strategy
+    address: "0x06fbDE909B43f01202E3C6207De1D27cC208AcC1"
+    note: shared by the USDC and USDT GSMs
+  dex:
+    label: DEX (Fluid or Uniswap v4 GHO/USDC)
+
+assets:
+  USDC: { label: USDC, address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" }
+  USDT: { label: USDT, address: "0xdAC17F958D2ee523a2206206994597C13D831ec7" }
+  waEthUSDT: { label: waEthUSDT, address: "0x7Bc3485026Ac48b6cf9BaF0A377477Fff5703Af8" }
+  aEthUSDC: { label: aEthUSDC, address: "0x98C23E9d8f34FEFb1B7BD6a91B7FF122F4e16F5c" }
+
+params:
+  gsm-sell-fee:
+    label: GSM sell fee (waEthUSDC → GHO)
+    format: percent
+    decimals: 6
+    raw: "0"
+    read: { contract: gsm-fee-strategy, getter: "getSellFee(uint256)(uint256)", args: ["1000000"] }
+  gsm-buy-fee:
+    label: GSM buy fee (GHO → waEthUSDC or waEthUSDT)
+    format: percent
+    decimals: 6
+    raw: "1000"
+    read: { contract: gsm-fee-strategy, getter: "getBuyFee(uint256)(uint256)", args: ["1000000"] }
+  gsm-usdc-liquidity:
+    label: USDC GSM available liquidity
+    format: amount
+    decimals: 6
+    unit: waEthUSDC
+    raw: "9949883"
+    read: { contract: gsm-usdc, getter: "getAvailableLiquidity()(uint256)" }
+  gsm-usdc-headroom:
+    label: USDC GSM exposure headroom
+    format: amount
+    decimals: 6
+    unit: waEthUSDC
+    raw: "174999990050117"
+    read: { contract: gsm-usdc, getter: "getAvailableUnderlyingExposure()(uint256)" }
+  gsm-usdt-liquidity:
+    label: USDT GSM available liquidity
+    format: amount
+    decimals: 6
+    unit: waEthUSDT
+    raw: "43417373234410"
+    read: { contract: gsm-usdt, getter: "getAvailableLiquidity()(uint256)" }
+  sgho-gho-balance:
+    label: GHO held by sGho
+    format: amount
+    decimals: 18
+    unit: GHO
+    precision: 6
+    raw: "136261439779805994627333090"
+    read: { contract: gho, getter: "balanceOf(address)(uint256)", args: [{ node: sGho }] }
+  sgho-total-assets:
+    label: sGho totalAssets()
+    format: amount
+    decimals: 18
+    unit: GHO
+    precision: 6
+    raw: "136466586273874693089551052"
+    read: { contract: sGho, getter: "totalAssets()(uint256)" }
+  sgho-supply-cap:
+    label: sGho supply cap
+    format: amount
+    decimals: 18
+    unit: GHO
+    raw: "400000000000000000000000000"
+    read: { contract: sGho, getter: "supplyCap()(uint256)" }
+  aave-usdc-available:
+    label: Aave V3 USDC available to withdraw
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "230015585248917"
+    read: { contract: USDC, getter: "balanceOf(address)(uint256)", args: [{ asset: aEthUSDC }] }
+
+flows:
+  - id: deposit
+    title: Deposit
+    summary: >-
+      USDC is wrapped into Aave's waEthUSDC, sold to the GSM for GHO at a
+      fixed 1:1 price, and deposited into sGho. No fee at any step.
+    routes:
+      - id: gsm
+        label: USDC → waEthUSDC → GHO → sGho
+        actor: user
+        gives: USDC
+        receives: sGho
+        fee: gsm-sell-fee
+        delay: none
+        steps:
+          - { type: transfer, from: user, to: dep-waEthUSDC, asset: USDC, note: supplied to Aave V3 through the static-aToken wrapper }
+          - { type: mint, to: user, asset: dep-waEthUSDC }
+          - type: call
+            from: user
+            to: gsm-usdc
+            function: sellAsset
+            signature: sellAsset(maxAmount, receiver)
+            action: Sell waEthUSDC to the GSM for GHO at 1:1
+            blocked_when:
+              - condition: the GSM is frozen (USDC outside $0.99–$1.01, or by governance)
+                consequence: selling reverts
+              - condition: the GSM reaches its exposure cap ({{gsm-usdc-headroom}} of headroom)
+                consequence: selling reverts
+          - { type: transfer, from: user, to: gsm-usdc, asset: dep-waEthUSDC }
+          - { type: transfer, from: gsm-usdc, to: user, asset: gho, note: "drawn from the GHO Reserve facilitator; fee {{gsm-sell-fee}}" }
+          - type: call
+            from: user
+            to: sGho
+            function: deposit
+            signature: deposit(assets, receiver)
+            action: Deposit GHO into sGho
+            blocked_when:
+              - condition: sGho is paused
+                consequence: deposits revert
+              - condition: sGho reaches its supply cap of {{sgho-supply-cap}}
+                consequence: deposits revert
+          - { type: transfer, from: user, to: sGho, asset: gho }
+          - { type: mint, to: user, asset: sGho }
+
+  - id: withdraw
+    title: Withdraw
+    summary: >-
+      sGho pays out GHO first-come, first-served from its own GHO balance;
+      turning that GHO back into USDC needs GSM inventory, which is nearly
+      empty at the snapshot.
+    actor: user
+    gives: sGho
+    delay: none
+    risks:
+      - type: payout
+        description: >-
+          sGho holds less GHO ({{sgho-gho-balance}}) than it owes
+          ({{sgho-total-assets}}); redeemers who exit last absorb the gap.
+        link: ../report/aave-sgho.md#failure-modes-that-block-these-flows-no-fee-but-liquidity-risk
+    routes:
+      - id: gsm-usdc
+        label: Exit to USDC through the GSM
+        receives: USDC
+        fee: gsm-buy-fee
+        risks:
+          - type: liquidity
+            description: >-
+              The GSM holds only {{gsm-usdc-liquidity}}; it refills only when
+              someone sells waEthUSDC into it.
+        steps:
+          - type: call
+            from: user
+            to: sGho
+            function: redeem
+            signature: redeem(shares, receiver, owner)
+            action: Redeem sGho for GHO
+            blocked_when:
+              - condition: sGho holds less GHO than its totalAssets()
+                consequence: the last redeemers cannot be paid in full
+                status: active
+                evidence: https://github.com/yearn/risk-score/blob/master/reports/report/aave-sgho.md#failure-modes-that-block-these-flows-no-fee-but-liquidity-risk
+              - condition: sGho is paused
+                consequence: withdrawals revert
+          - { type: burn, holder: user, asset: sGho }
+          - { type: transfer, from: sGho, to: user, asset: gho }
+          - type: call
+            from: user
+            to: gsm-usdc
+            function: buyAsset
+            signature: buyAsset(minAmount, receiver)
+            action: Buy waEthUSDC from the GSM with GHO
+            blocked_when:
+              - condition: the amount exceeds the GSM's available liquidity ({{gsm-usdc-liquidity}})
+                consequence: buying reverts (INSUFFICIENT_AVAILABLE_EXOGENOUS_ASSET_LIQUIDITY)
+                status: active
+                evidence: https://github.com/yearn/risk-score/blob/master/reports/report/aave-sgho.md#withdrawal-flow-sgho--usdc
+              - condition: the GSM is frozen (USDC outside $0.99–$1.01, or by governance)
+                consequence: buying reverts
+          - { type: transfer, from: user, to: gsm-usdc, asset: gho, note: "includes the {{gsm-buy-fee}} fee" }
+          - { type: transfer, from: gsm-usdc, to: user, asset: dep-waEthUSDC }
+          - type: call
+            from: user
+            to: dep-waEthUSDC
+            function: redeem
+            signature: redeem(shares, receiver, owner)
+            blocked_when:
+              - condition: Aave V3 USDC liquidity ({{aave-usdc-available}}) is below the amount
+                consequence: unwrapping reverts until borrowers repay
+          - { type: burn, holder: user, asset: dep-waEthUSDC }
+          - { type: transfer, from: dep-waEthUSDC, to: user, asset: USDC }
+
+      - id: gsm-usdt
+        label: Exit to USDT through the USDT GSM
+        receives: USDT
+        fee: gsm-buy-fee
+        note: Then convert USDT to USDC elsewhere, at a cost this flow does not cover.
+        steps:
+          - { type: call, from: user, to: sGho, function: redeem, signature: "redeem(shares, receiver, owner)", action: Redeem sGho for GHO }
+          - { type: burn, holder: user, asset: sGho }
+          - { type: transfer, from: sGho, to: user, asset: gho }
+          - type: call
+            from: user
+            to: gsm-usdt
+            function: buyAsset
+            signature: buyAsset(minAmount, receiver)
+            action: Buy waEthUSDT from the USDT GSM with GHO
+            blocked_when:
+              - condition: the amount exceeds the USDT GSM's available liquidity ({{gsm-usdt-liquidity}})
+                consequence: buying reverts
+          - { type: transfer, from: user, to: gsm-usdt, asset: gho, note: "includes the {{gsm-buy-fee}} fee" }
+          - { type: transfer, from: gsm-usdt, to: user, asset: waEthUSDT }
+          - { type: burn, holder: user, asset: waEthUSDT }
+          - { type: transfer, from: waEthUSDT, to: user, asset: USDT }
+
+      - id: dex
+        label: Swap GHO for USDC on a DEX
+        receives: USDC
+        fee: unknown
+        risks:
+          - type: liquidity
+            description: >-
+              GHO/USDC pools are small (about $15.8M on Fluid and $3.0M on
+              Uniswap v4 at the snapshot), so large exits move the price.
+            link: ../report/aave-sgho.md#withdrawal-flow-sgho--usdc
+        steps:
+          - { type: call, from: user, to: sGho, function: redeem, signature: "redeem(shares, receiver, owner)", action: Redeem sGho for GHO }
+          - { type: burn, holder: user, asset: sGho }
+          - { type: transfer, from: sGho, to: user, asset: gho }
+          - { type: swap, at: dex, from_asset: gho, to_asset: USDC, note: swap fee plus slippage; quote before exiting }
+          - { type: transfer, from: dex, to: user, asset: USDC }

@@ -1,0 +1,198 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  validateFlowFile,
+  formatParamValue,
+  interpolate,
+  resolveRoute,
+  scaleRaw,
+} from "../src/lib/flowSchema.mjs";
+import { checkFlowCorpus } from "../scripts/check_flows.mjs";
+import { KNOWN_CHAINS } from "../scripts/check_graphs.mjs";
+
+const GRAPH = {
+  chain: "ethereum",
+  nodes: [
+    { id: "vault", address: "0x1111111111111111111111111111111111111111" },
+    { id: "pool", address: "0x2222222222222222222222222222222222222222" },
+  ],
+};
+
+/** Minimal valid flow file; tests mutate a deep copy. */
+function base() {
+  return {
+    version: 1,
+    slug: "demo",
+    title: "Demo — Fund Flows",
+    as_of: { date: "2026-12-01", blocks: [{ chain: "ethereum", number: 1 }] },
+    summary: "Demo flows.",
+    actors: { user: { label: "Holder" } },
+    assets: { USDC: { label: "USDC", address: "0x3333333333333333333333333333333333333333" } },
+    params: {
+      cooldown: { label: "Cooldown", format: "duration", raw: "3600", read: { contract: "pool", getter: "cooldown()(uint256)" } },
+    },
+    flows: [
+      {
+        id: "redeem",
+        title: "Redeem",
+        summary: "Redeem shares.",
+        actor: "user",
+        gives: "vault",
+        receives: "USDC",
+        fee: "none",
+        risks: [{ type: "payout", description: "Shared risk." }],
+        routes: [
+          {
+            id: "queue",
+            label: "Queue",
+            delay: "cooldown",
+            steps: [
+              { type: "call", from: "user", to: "pool", function: "requestRedeem", action: "Request redemption" },
+              { type: "wait", duration: "cooldown" },
+              { type: "burn", holder: "user", asset: "vault" },
+              { type: "transfer", from: "pool", to: "user", asset: "USDC" },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+const run = (flow, ctx = {}) =>
+  validateFlowFile(flow, { slug: "demo", graph: GRAPH, hasReport: true, knownChains: KNOWN_CHAINS, ...ctx });
+const errors = (issues) => issues.filter((i) => i.level === "error").map((i) => i.message);
+const warns = (issues) => issues.filter((i) => i.level === "warn").map((i) => i.message);
+const mutate = (fn) => {
+  const f = structuredClone(base());
+  fn(f);
+  return f;
+};
+const route = (f) => f.flows[0].routes[0];
+
+test("a well-formed flow file has no issues", () => {
+  assert.deepEqual(run(base()), []);
+});
+
+test("every flow file in the repository passes without errors", () => {
+  for (const { slug, issues } of checkFlowCorpus()) {
+    assert.deepEqual(errors(issues), [], `${slug} has errors`);
+  }
+});
+
+test("schema version, slug, report and graph are required", () => {
+  assert.ok(errors(run(mutate((f) => (f.version = 2)))).some((m) => /version must be 1/.test(m)));
+  assert.ok(errors(run(mutate((f) => (f.slug = "other")))).some((m) => /does not match the filename/.test(m)));
+  assert.ok(errors(run(base(), { hasReport: false })).some((m) => /no matching report/.test(m)));
+  assert.ok(errors(run(base(), { graph: undefined })).some((m) => /no matching graph/.test(m)));
+});
+
+test("YAML anchors and aliases are rejected, emphasis in text is not", () => {
+  assert.ok(errors(run(base(), { source: "risks: &shared\n  - a\nother: *shared\n" })).some((m) => /anchors/.test(m)));
+  assert.deepEqual(errors(run(base(), { source: "summary: Pays *pro rata* & more\n" })), []);
+});
+
+test("unknown fields and mismatched step fields are errors", () => {
+  assert.ok(errors(run(mutate((f) => (route(f).colour = "red")))).some((m) => /unknown field 'colour'/.test(m)));
+  assert.ok(
+    errors(run(mutate((f) => (route(f).steps[2].to = "user")))).some((m) => /\(burn\): unknown field 'to'/.test(m)),
+  );
+  assert.ok(errors(run(mutate((f) => (route(f).steps[0].type = "teleport")))).some((m) => /type must be one of/.test(m)));
+});
+
+test("ids must resolve against the graph, actors, assets and params", () => {
+  assert.ok(errors(run(mutate((f) => (route(f).steps[3].from = "ghost")))).some((m) => /unknown participant 'ghost'/.test(m)));
+  assert.ok(errors(run(mutate((f) => (route(f).steps[3].asset = "DAI")))).some((m) => /unknown asset 'DAI'/.test(m)));
+  assert.ok(errors(run(mutate((f) => (f.flows[0].summary = "Fee {{nope}}")))).some((m) => /unknown parameter/.test(m)));
+  assert.ok(errors(run(mutate((f) => (f.flows[0].summary = "Cap {{cooldown.limit}}")))).some((m) => /has no limit/.test(m)));
+});
+
+test("asset expressions are machine-readable", () => {
+  assert.deepEqual(errors(run(mutate((f) => (route(f).steps[3].asset = { pro_rata: ["USDC", "vault"] })))), []);
+  assert.ok(errors(run(mutate((f) => (route(f).steps[3].asset = ["USDC", "vault"])))).some((m) => /one_of \| pro_rata \| all_of/.test(m)));
+  assert.ok(errors(run(mutate((f) => (route(f).steps[3].asset = { one_of: ["USDC"] })))).some((m) => /two or more/.test(m)));
+});
+
+test("route header must agree with its steps", () => {
+  const noWait = mutate((f) => route(f).steps.splice(1, 1));
+  assert.ok(errors(run(noWait)).some((m) => /no step waits for it/.test(m)));
+  const instant = mutate((f) => (route(f).delay = "none"));
+  assert.ok(errors(run(instant)).some((m) => /delay is 'none' but a step waits/.test(m)));
+  const undelivered = mutate((f) => (route(f).steps[3].to = "pool"));
+  assert.ok(warns(run(undelivered)).some((m) => /receives USDC but no transfer or mint/.test(m)));
+});
+
+test("fee and delay are required after defaults, and may be 'unknown'", () => {
+  assert.ok(errors(run(mutate((f) => delete f.flows[0].fee))).some((m) => /no fee/.test(m)));
+  assert.deepEqual(errors(run(mutate((f) => (f.flows[0].fee = "unknown")))), []);
+});
+
+test("an active blocker needs evidence; status values are closed", () => {
+  const active = mutate((f) => (route(f).steps[0].blocked_when = [{ condition: "x", consequence: "y", status: "active" }]));
+  assert.ok(errors(run(active)).some((m) => /active constraint needs evidence/.test(m)));
+  active.flows[0].routes[0].steps[0].blocked_when[0].evidence = { url: "https://example.org", symbol: "X" };
+  assert.deepEqual(errors(run(active)), []);
+  const bad = mutate((f) => (route(f).steps[0].blocked_when = [{ condition: "x", consequence: "y", status: "maybe" }]));
+  assert.ok(errors(run(bad)).some((m) => /status must be one of/.test(m)));
+});
+
+test("calls need a function or an action", () => {
+  assert.ok(
+    errors(run(mutate((f) => { delete route(f).steps[0].function; delete route(f).steps[0].action; }))).some((m) =>
+      /needs a 'function', an 'action'/.test(m),
+    ),
+  );
+  assert.deepEqual(errors(run(mutate((f) => delete route(f).steps[0].function))), []);
+});
+
+test("parameters need a source, integer raw values and resolvable getter args", () => {
+  assert.ok(errors(run(mutate((f) => delete f.params.cooldown.read))).some((m) => /needs read \(getter\), evidence or todo/.test(m)));
+  assert.ok(errors(run(mutate((f) => (f.params.cooldown.raw = "1e18")))).some((m) => /quoted integer string/.test(m)));
+  const withArg = mutate((f) => (f.params.cooldown.read.args = [{ node: "vault" }, "1000000"]));
+  assert.deepEqual(errors(run(withArg)), []);
+  const badArg = mutate((f) => (f.params.cooldown.read.args = [{ node: "user" }]));
+  assert.ok(errors(run(badArg)).some((m) => /does not resolve to an address/.test(m)));
+});
+
+test("a flow node duplicating a graph node warns at the same address, errors at another", () => {
+  const same = mutate((f) => (f.nodes = { pool: { label: "Pool", address: GRAPH.nodes[1].address } }));
+  assert.ok(warns(run(same)).some((m) => /duplicates graph node 'pool'/.test(m)));
+  const other = mutate((f) => (f.nodes = { pool: { label: "Pool", address: GRAPH.nodes[0].address } }));
+  assert.ok(errors(run(other)).some((m) => /collides with graph node 'pool'/.test(m)));
+});
+
+test("a flows file older than the report warns, it does not fail", () => {
+  const issues = run(base(), { reportLatest: Date.parse("December 5, 2026") + 86400000 * 30 });
+  assert.deepEqual(errors(issues), []);
+  assert.ok(warns(issues).some((m) => /earlier than the report/.test(m)));
+});
+
+test("route fields override flow defaults; risks and terms add up", () => {
+  const flow = { actor: "user", fee: "none", risks: [{ type: "payout" }], terms: [{ label: "a" }] };
+  const r = resolveRoute(flow, { fee: "instant-fee", risks: [{ type: "permission" }] });
+  assert.equal(r.actor, "user");
+  assert.equal(r.fee, "instant-fee");
+  assert.deepEqual(r.risks.map((k) => k.type), ["payout", "permission"]);
+  assert.equal(r.terms.length, 1);
+});
+
+test("parameter values are derived from raw with integer-safe scaling", () => {
+  assert.equal(scaleRaw("10000000000000000", 18), "0.01");
+  assert.equal(scaleRaw("136466586273874693089551052", 18), "136466586.273874693089551052");
+  assert.equal(formatParamValue({ format: "percent", decimals: 18, raw: "10000000000000000" }), "1%");
+  assert.equal(formatParamValue({ format: "percent", decimals: 9, raw: "25000000" }), "2.5%");
+  assert.equal(formatParamValue({ format: "percent", decimals: 6, raw: "1000" }), "0.1%");
+  assert.equal(formatParamValue({ format: "percent", decimals: 9, raw: "0" }), "0%");
+  assert.equal(formatParamValue({ format: "usd", decimals: 18, raw: "995000000000000000" }), "$0.995");
+  assert.equal(formatParamValue({ format: "duration", raw: "3600" }), "60 min");
+  assert.equal(formatParamValue({ format: "duration", raw: "604800" }), "7 days");
+  assert.equal(formatParamValue({ format: "amount", decimals: 6, unit: "waEthUSDC", raw: "9949883" }), "9.95 waEthUSDC");
+  assert.equal(formatParamValue({ format: "amount", decimals: 6, unit: "USDC", raw: "37884484803151" }), "37.9M USDC");
+  assert.equal(
+    formatParamValue({ format: "amount", decimals: 18, unit: "GHO", precision: 6, raw: "136261439779805994627333090" }),
+    "136.261M GHO",
+  );
+  const params = { fee: { format: "percent", decimals: 18, raw: "10000000000000000", limit: { raw: "50000000000000000" } } };
+  assert.equal(interpolate("{{fee}} (max {{fee.limit}})", params), "1% (max 5%)");
+});
