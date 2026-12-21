@@ -1,0 +1,169 @@
+# Fund flows for the Maple syrupUSDC report (reports/report/maple-syrupusdc.md).
+# Schema (version 1): .agents/skills/generating-fund-flows/references/schema.md
+# Values are the report's own snapshot, re-read at the block below. Redeemer
+# permissions are from the verified WithdrawalManagerQueue implementation.
+
+version: 1
+slug: maple-syrupusdc
+title: Maple syrupUSDC — Fund Flows
+as_of:
+  date: 2026-05-18
+  blocks:
+    - { chain: ethereum, number: 25124052 }
+summary: >-
+  Minting syrupUSDC needs Maple's offchain approval; redeeming does not, but
+  only Maple's redeemer can process the queue. The report judges the risks:
+  see [Liquidity Risk](../report/maple-syrupusdc.md#liquidity-risk).
+
+actors:
+  user: { label: Depositor }
+  maple-backend: { label: Maple authorization service (offchain) }
+  redeemer: { label: Maple redeemer }
+
+nodes:
+  dex:
+    label: Uniswap v4 syrupUSDC/USDC pool
+
+assets:
+  USDC: { label: USDC, address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" }
+
+params:
+  idle-liquidity:
+    label: Idle USDC in the pool
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "37884484803151"
+    read: { contract: USDC, getter: "balanceOf(address)(uint256)", args: [{ node: syrupUSDC }] }
+  exchange-rate:
+    label: USDC per syrupUSDC
+    format: amount
+    decimals: 6
+    unit: USDC
+    precision: 7
+    raw: "1164827"
+    read: { contract: syrupUSDC, getter: "convertToAssets(uint256)(uint256)", args: ["1000000"] }
+  # Maple's FAQ (read Dec 21, 2026): "Most withdrawals process within 24 hours,
+  # and many in minutes. [...] Processing times are not guaranteed, and there
+  # is no fixed maximum." Nothing onchain bounds the wait, so no `limit`.
+  queue-wait:
+    label: Redemption processing time, most requests (Maple, stated)
+    format: duration
+    raw: "86400"
+    estimate: true
+    evidence: https://maple.finance/transparency/products/syrupusdc
+
+flows:
+  - id: deposit
+    title: Deposit
+    summary: >-
+      New syrupUSDC is minted only for wallets Maple has approved. Anyone can
+      instead buy existing syrupUSDC on a DEX.
+    actor: user
+    gives: USDC
+    receives: syrupUSDC
+    delay: none
+    routes:
+      - id: first
+        label: First deposit, with Maple's signature
+        fee: none
+        risks:
+          - type: counterparty
+            description: >-
+              Maple decides offchain who may deposit (jurisdiction and sanctions
+              checks) and can decline to sign.
+            link: ../report/maple-syrupusdc.md#appendix-b--deposit-flow
+        steps:
+          - type: call
+            from: user
+            to: maple-backend
+            action: Ask Maple's backend for a deposit authorization signature
+            blocked_when:
+              - condition: Maple declines (a restricted jurisdiction such as the US or Australia, or a sanctioned address)
+                consequence: no signature, so the wallet cannot mint syrupUSDC
+          - type: call
+            from: user
+            to: syrup-router
+            function: authorizeAndDeposit
+            signature: authorizeAndDeposit(bitmap_, deadline_, auth_v, auth_r, auth_s, amount_, depositData_)
+            action: Submit the signature and deposit in one transaction
+          - { type: call, from: syrup-router, to: permission-manager, action: The router checks the signature and records the wallet's deposit permission }
+          - { type: transfer, from: user, to: syrup-router, asset: USDC }
+          - { type: transfer, from: syrup-router, to: syrupUSDC, asset: USDC }
+          - { type: mint, to: user, asset: syrupUSDC, note: "at the pool's exchange rate ({{exchange-rate}} per share)" }
+
+      - id: repeat
+        label: Later deposits
+        fee: none
+        steps:
+          - { type: call, from: user, to: syrup-router, function: deposit, signature: "deposit(amount_, depositData_)", action: Deposit through the router; the permission is already recorded }
+          - { type: transfer, from: user, to: syrup-router, asset: USDC }
+          - { type: transfer, from: syrup-router, to: syrupUSDC, asset: USDC }
+          - { type: mint, to: user, asset: syrupUSDC }
+
+      - id: secondary
+        label: Buy on Uniswap (no permission needed)
+        fee: unknown
+        risks:
+          - type: liquidity
+            description: DEX liquidity is about 1.2% of syrupUSDC's market cap, so large trades move the price.
+            link: ../report/maple-syrupusdc.md#liquidity-risk
+        steps:
+          - { type: transfer, from: user, to: dex, asset: USDC }
+          - { type: transfer, from: dex, to: user, asset: syrupUSDC, note: swap fee plus slippage; quote first }
+
+  - id: redeem
+    title: Redeem
+    summary: >-
+      Anyone holding syrupUSDC can request redemption, but the request waits in
+      a FIFO queue that only Maple's redeemer can process.
+    actor: user
+    gives: syrupUSDC
+    receives: USDC
+    delay: none
+    routes:
+      - id: queue
+        label: Redeem through the withdrawal queue
+        fee: none
+        delay: queue-wait
+        risks:
+          - type: counterparty
+            description: >-
+              Only Maple's redeemer can process the queue: a WITHDRAWAL_REDEEMER
+              instance, the pool delegate or the operational admin. Holders
+              cannot force it.
+            link: https://etherscan.io/address/0xf95e5722226a1018d058cd757b75f1d10289e967#code
+          - type: permission
+            description: A redeemer can remove a queued request, which returns the shares to the owner instead of paying out.
+            link: https://etherscan.io/address/0xf95e5722226a1018d058cd757b75f1d10289e967#code
+        steps:
+          - { type: call, from: user, to: syrupUSDC, function: requestRedeem, signature: "requestRedeem(shares_, owner_)", action: Request redemption; the shares join the FIFO queue }
+          - { type: transfer, from: user, to: withdrawal-queue, asset: syrupUSDC, note: escrowed; yield stops accruing }
+          - { type: wait, duration: queue-wait, note: "Maple states most requests clear within {{queue-wait}}, many in minutes; processing time is not guaranteed and has no fixed maximum" }
+          - type: call
+            from: redeemer
+            to: withdrawal-queue
+            function: processRedemptions
+            signature: processRedemptions(maxSharesToProcess_)
+            action: Maple's redeemer processes the queue
+            blocked_when:
+              - condition: Maple's redeemer does not process the queue
+                consequence: the request waits, with no onchain deadline; holders cannot force processing
+                evidence: https://maple.finance/transparency/products/syrupusdc
+              - condition: the pool's idle USDC ({{idle-liquidity}}) cannot cover the batch
+                consequence: processing reverts (WM:PR:LOW_LIQUIDITY) until loans are recalled or repaid
+              - condition: Maple pauses the function in MapleGlobals
+                consequence: processing reverts (WM:PAUSED)
+          - { type: burn, holder: withdrawal-queue, asset: syrupUSDC }
+          - { type: transfer, from: syrupUSDC, to: user, asset: USDC, note: at the exchange rate when processed }
+
+      - id: secondary
+        label: Sell on Uniswap
+        fee: unknown
+        risks:
+          - type: liquidity
+            description: DEX liquidity is about 1.2% of syrupUSDC's market cap, so large trades move the price.
+            link: ../report/maple-syrupusdc.md#liquidity-risk
+        steps:
+          - { type: transfer, from: user, to: dex, asset: syrupUSDC }
+          - { type: transfer, from: dex, to: user, asset: USDC, note: swap fee plus slippage; quote first }
