@@ -42,4 +42,13 @@ jobs:
       - name: Verify defillama slugs in changed reports
         if: steps.changed.outputs.any_changed == 'true'
         continue-on-error: true
-        run: uv run scripts/check_defillama_links.py ${{ steps.changed.outputs.all_changed_files }}
+        # File names come from the PR. Read them NUL-delimited from git, over the
+        # same range and filter as the changed-files step, so that spaces, quotes
+        # and backslashes survive and nothing is parsed as shell code.
+        shell: bash  # run with pipefail: a failed diff fails the step
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --name-only -z --diff-filter=ACMR "$BASE_SHA...$HEAD_SHA" -- ':(glob)reports/**/*.md' |
+            xargs -0 -r uv run scripts/check_defillama_links.py

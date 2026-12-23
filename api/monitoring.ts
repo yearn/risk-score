@@ -1,7 +1,7 @@
 // Edge proxy for the yearn/monitoring alerts API (github.com/yearn/monitoring, api/server.py).
 // The upstream binds to 127.0.0.1, sets no CORS headers and `Cache-Control: no-store`, so the
-// browser cannot call it directly. This function fetches the internal API server-side and injects
-// CORS + caching. Only the read-only `/v1/protocols`, `/v1/alerts` and `/v1/alerts/{id}` endpoints
+// browser cannot call it directly. This function fetches the internal API server-side and overrides
+// the caching; worker.ts adds CORS and answers preflight. Only the read-only `/v1/protocols`, `/v1/alerts` and `/v1/alerts/{id}` endpoints
 // are exposed, and the alerts querystring is whitelisted to avoid open proxying.
 //
 // Config (Doppler, pushed as Worker secrets): MONITORING_API_URL (required) is the public reverse-proxied base
@@ -66,27 +66,11 @@ export function getUpstreamPath(url: URL): UpstreamResult {
 function jsonError(status: number, code: string, message: string): Response {
   return new Response(JSON.stringify({ error: code, message }), {
     status,
-    headers: {
-      'content-type': 'application/json',
-      'access-control-allow-origin': '*',
-      'cache-control': 'no-store',
-    },
+    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
   })
 }
 
 export default async function handler(req: Request): Promise<Response> {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, {
-      status: 204,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-methods': 'GET, OPTIONS',
-        'access-control-allow-headers': '*',
-        'access-control-max-age': '86400',
-      },
-    })
-  }
-
   if (req.method !== 'GET') {
     return jsonError(405, 'method_not_allowed', 'only GET is supported')
   }
@@ -113,10 +97,7 @@ export default async function handler(req: Request): Promise<Response> {
     const upstreamRes = await fetch(`${base}${resolved.path}`, { headers: requestHeaders })
 
     const body = await upstreamRes.text()
-    const headers = new Headers({
-      'content-type': 'application/json',
-      'access-control-allow-origin': '*',
-    })
+    const headers = new Headers({ 'content-type': 'application/json' })
     // Override the upstream's `no-store`; alert history tolerates brief staleness.
     headers.set(
       'cache-control',

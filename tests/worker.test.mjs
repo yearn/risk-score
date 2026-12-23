@@ -52,15 +52,18 @@ test("body-less asset errors get a status text body and CORS", async () => {
   assert.equal(post.body, "Method Not Allowed");
 });
 
-test("cdn preflight answers 204 without reading assets", async () => {
-  const { res, seen } = await call("/cdn/vaults/1.json", { method: "OPTIONS" });
-  assert.equal(res.status, 204);
-  assert.equal(res.headers.get("access-control-allow-origin"), "*");
-  assert.deepEqual(seen, []);
+test("cdn and monitoring preflight answer 204 without reading assets", async () => {
+  for (const path of ["/cdn/vaults/1.json", "/api/cdn/vaults/1.json", "/api/monitoring/alerts"]) {
+    const { res, seen } = await call(path, { method: "OPTIONS" });
+    assert.equal(res.status, 204, path);
+    assert.equal(res.headers.get("access-control-allow-origin"), "*");
+    assert.equal(res.headers.get("access-control-allow-methods"), "GET, OPTIONS");
+    assert.deepEqual(seen, []);
+  }
 });
 
 test("cdn files come from assets and keep conditional requests", async () => {
-  for (const path of ["/cdn/vaults/1.json", "/api/cdn/vaults/1.json", "/api/cdn/x?schema=vaults&file=1.json"]) {
+  for (const path of ["/cdn/vaults/1.json", "/api/cdn/vaults/1.json"]) {
     const { res, seen } = await call(path);
     assert.equal(res.status, 200, path);
     assert.equal(res.headers.get("etag"), '"abc"');

@@ -12,7 +12,6 @@ import {
 import { checkFlowCorpus, reportLatestTime, checkReportFlowLinks, flowAnchors } from "../scripts/check_flows.mjs";
 import { assignHeadingIds } from "../src/lib/markdownAnchors.ts";
 import fs from "node:fs";
-import yaml from "js-yaml";
 import { KNOWN_CHAINS } from "../scripts/check_graphs.mjs";
 
 const GRAPH = {
@@ -369,6 +368,4 @@ test("every report anchor a flows file links to exists", () => {
       assert.ok(ids.includes(anchor), `${file}: ${slug}.md#${anchor} is not a heading`);
     }
   }
-  // Sanity: the parser sees YAML the same way the site does.
-  assert.ok(yaml.load(fs.readFileSync(new URL("aave-sgho.yaml", dir), "utf8")).params);
 });

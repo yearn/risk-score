@@ -4,12 +4,6 @@ type PathResult =
   | undefined
 
 export function getPath(url: URL): PathResult {
-  const schema = url.searchParams.get('schema')
-  const file = url.searchParams.get('file')
-  if (schema && file) {
-    return { type: 'direct', path: `${schema}/${file}` }
-  }
-
   let path: string | undefined
   if (url.pathname.startsWith('/api/cdn/')) {
     path = url.pathname.slice(9) // Remove '/api/cdn/'
@@ -35,29 +29,14 @@ export function getPath(url: URL): PathResult {
   return { type: 'direct', path }
 }
 
+// CORS headers and preflight are handled once, in worker.ts.
 export default async function handler(req: Request, assets: { fetch: typeof fetch }): Promise<Response> {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, {
-      status: 204,
-      headers: {
-        'access-control-allow-origin': '*',
-        'access-control-allow-methods': 'GET, OPTIONS',
-        'access-control-allow-headers': '*',
-        'access-control-max-age': '86400',
-      },
-    })
-  }
-
   if (req.method !== 'GET') {
     return new Response('bad method', { status: 405 })
   }
 
   try {
     const url = new URL(req.url)
-    const startsWithApiCdn = url.pathname.startsWith('/api/cdn/')
-    const startsWithCdn = url.pathname.startsWith('/cdn/')
-    if (!(startsWithApiCdn || startsWithCdn)) return new Response('bad path', { status: 400 })
-
     const pathResult = getPath(url)
     if (!pathResult) {
       return new Response('missing path', { status: 400 })
@@ -86,7 +65,6 @@ export default async function handler(req: Request, assets: { fetch: typeof fetc
       const headers = new Headers()
       headers.set('content-type', 'application/json')
       headers.set('cache-control', `public, max-age=60, s-maxage=300, stale-while-revalidate=600`)
-      headers.set('access-control-allow-origin', '*')
 
       return new Response(JSON.stringify(vaultData), { status: 200, headers })
     } catch (error) {

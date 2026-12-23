@@ -113,8 +113,7 @@ module, wrapper), create the [fund flows](../generating-fund-flows/SKILL.md)
 after the graph, and link the Liquidity Risk exit bullets to its route cards
 instead of describing the steps in the report.
 Add or update the `scripts/dependencies/protocols.yaml` entry (with its `report:`
-field) and mirror it in `scripts/dependencies/fetch_protocols.py`. Then run
-`uv run scripts/dependencies/render.py json` and commit the regenerated
+field). Then run `uv run scripts/dependencies/render.py json` and commit the regenerated
 `src/data/dependencies.json`; `uv run scripts/check_dependency_coverage.py` fails
 until it matches `protocols.yaml`.
 
