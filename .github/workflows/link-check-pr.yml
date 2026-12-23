@@ -42,9 +42,13 @@ jobs:
       - name: Verify defillama slugs in changed reports
         if: steps.changed.outputs.any_changed == 'true'
         continue-on-error: true
-        # File names come from the PR, so they go through env and are never parsed
-        # as shell code. changed-files backslash-escapes special characters
-        # (safe_output); xargs undoes that escaping without evaluating anything.
+        # File names come from the PR. Read them NUL-delimited from git, over the
+        # same range and filter as the changed-files step, so that spaces, quotes
+        # and backslashes survive and nothing is parsed as shell code.
+        shell: bash  # run with pipefail: a failed diff fails the step
         env:
-          CHANGED_FILES: ${{ steps.changed.outputs.all_changed_files }}
-        run: printf '%s' "$CHANGED_FILES" | xargs -r uv run scripts/check_defillama_links.py
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git diff --name-only -z --diff-filter=ACMR "$BASE_SHA...$HEAD_SHA" -- ':(glob)reports/**/*.md' |
+            xargs -0 -r uv run scripts/check_defillama_links.py
