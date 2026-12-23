@@ -82,12 +82,12 @@
       "dependencies": [
         {
           "slug": "centrifuge-jaaa",
-          "name": "Centrifuge JAAA",
+          "name": "Centrifuge deJAAA",
           "kind": "direct",
           "model": "mint",
           "integration": "Axelar GMP (2-of-2 MultiAdapter)",
-          "detail": "Axelar is the second leg on JAAA routes into Ethereum from Base, Arbitrum, Avalanche and BNB. `MultiAdapter` [`0x35C8…73BE`](https://etherscan.io/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE) `adapters(centrifugeId, 281474976710663, i)` returns LayerZero V2 [`0xD517…0295`](https://etherscan.io/address/0xD517BC7ba17271a8D87BE7355B2523bF5c750295) plus the AxelarAdapter [`0x34e9…6484`](https://etherscan.io/address/0x34e904237341C3de02D4447C3fF0ca8880ca6484) at quorum 2 / threshold 2 for Base (centrifugeId 2), Arbitrum (3), Avalanche (5) and BNB (6). Monad, Pharos, X Layer and Arc pair LayerZero with Chainlink CCIP instead — see the Chainlink CCIP row. Both adapters must deliver a matching payload before a JAAA mint message executes, so compromising Axelar alone is not enough. The adapter set is pool-scoped: the Fordefi pool manager [`0x7bf0…02ec`](https://etherscan.io/address/0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec) can replace it with arbitrary adapters and threshold via `Hub.setAdapters` with no timelock, so the quorum is bounded by that key. Verified onchain October 26, 2026.",
-          "owner": "Mint authority: Spoke [`0xEC35…25aB`](https://etherscan.io/address/0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB), governed by Centrifuge Root — 48h timelock [`0x7Ed4…368f`](https://etherscan.io/address/0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f)."
+          "detail": "Applies to deJAAA, the transferable note covered in the JAAA report; JAAA itself no longer uses Axelar. Axelar is the second leg on deJAAA routes into Ethereum from Base, Arbitrum, Avalanche and BNB. The V3.1 `MultiAdapter` [`0x35C8…73BE`](https://etherscan.io/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE) returns LayerZero V2 [`0xD517…0295`](https://etherscan.io/address/0xD517BC7ba17271a8D87BE7355B2523bF5c750295) plus the AxelarAdapter [`0x34e9…6484`](https://etherscan.io/address/0x34e904237341C3de02D4447C3fF0ca8880ca6484) at quorum 2 / threshold 2 for pool `281474976710659`. Both must deliver a matching payload before a mint message executes. Verified onchain December 21, 2026.",
+          "owner": "Mint authority: V3.1 Spoke [`0xEC35…25aB`](https://etherscan.io/address/0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB), governed by Centrifuge Root, 48h timelock [`0x7Ed4…368f`](https://etherscan.io/address/0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f)."
         }
       ]
     },
@@ -143,9 +143,9 @@
           "name": "Centrifuge JAAA",
           "kind": "direct",
           "model": "mint",
-          "integration": "Chainlink CCIP (2-of-2 MultiAdapter, newer chains)",
-          "detail": "CCIP is the second leg on routes into Ethereum from Monad, Pharos, X Layer and Arc. Reading `MultiAdapter` [`0x35C8…73BE`](https://etherscan.io/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE) `adapters(centrifugeId, poolId, i)` for the JAAA pool (`281474976710663`), the ChainlinkAdapter [`0x39CF…D955`](https://etherscan.io/address/0x39CF679Eb0Ac9075CFb5f94930A367Ba1557D955) pairs with LayerZero V2 at quorum 2 / threshold 2 on Monad (centrifugeId 11), Pharos (12), X Layer (13) and Arc (14). X Layer and Arc ran LayerZero-only at 1 / 1 until [tx `0x0a8a…f837`](https://etherscan.io/tx/0x0a8a2e8e3a51a798a7e9af019ddb3df279f93bdb952eb432bcf9ce390044f837) on 2026-09-30. **Monad holds ~483,418 JAAA** (rwa.xyz), so this is a live path; X Layer and Arc supply is unverified (TODO). Base/Arbitrum/Avalanche/BNB use LayerZero + **Axelar** — see the Axelar row. The adapter set is pool-scoped: the Fordefi pool manager [`0x7bf0…02ec`](https://etherscan.io/address/0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec) can replace it with arbitrary adapters and threshold via `Hub.setAdapters` with no timelock, so the quorum is bounded by that key. Verified onchain October 26, 2026.",
-          "owner": "Mint authority: Spoke [`0xEC35…25aB`](https://etherscan.io/address/0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB), governed by Centrifuge Root — 48h timelock [`0x7Ed4…368f`](https://etherscan.io/address/0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f)."
+          "integration": "Chainlink CCIP (2-of-2 MultiAdapter)",
+          "detail": "CCIP is the second leg on all eight JAAA routes into Ethereum: Base, Arbitrum, Avalanche, BNB, Monad, Pharos, X Layer and Arc. The V3.3 `MultiAdapter` [`0x108a…0B92`](https://etherscan.io/address/0x108a78487c9A2D5fd4435B64392D806392Bc0B92) pairs the ChainlinkAdapter [`0x6b79…1249`](https://etherscan.io/address/0x6b79Dc11d377dCF7bf006Cfd665DaeE1509c1249) with LayerZero V2 [`0xcef7…a7ac`](https://etherscan.io/address/0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac) at quorum 2 / threshold 2 for pool `281474976710663`, so compromising CCIP alone is not enough. The pool manager [`0x7bf0…02ec`](https://etherscan.io/address/0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec) can replace JAAA's adapter set after a 6-hour delay. Inbound transfers are capped per origin chain per day by the BridgeCircuitBreaker [`0xCfCE…b605`](https://etherscan.io/address/0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605): 10M JAAA from Base, Arbitrum, Avalanche and BNB, and 1M from Monad, Pharos, X Layer and Arc. Verified onchain December 21, 2026.",
+          "owner": "Mint authority: Share token registrar [`0x4052…D4b4`](https://etherscan.io/address/0x40528a15450A9347E4459cdcE8fa79EF08EeD4b4), governed by Centrifuge Root, 48h timelock [`0x7Ed4…368f`](https://etherscan.io/address/0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f)."
         },
         {
           "slug": "maple-syrupusdc",
@@ -534,24 +534,24 @@
           "kind": "direct",
           "model": "mint",
           "integration": "LayerZero V2 (2-of-2 MultiAdapter)",
-          "detail": "Spoke [`0xEC35…25aB`](https://etherscan.io/address/0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB) holds mint authority on JAAA (`wards = 1`). LayerZero is one leg of a 2-of-2 MultiAdapter [`0x35C8…73BE`](https://etherscan.io/address/0x35C837F0A54B715a23D193E1476BFC9BC30073BE) quorum on every configured JAAA inbound route to Ethereum; the **second leg is Axelar** on Base/Arbitrum/Avalanche/BNB and Chainlink CCIP on Monad/Pharos/X Layer/Arc. The LayerZero leg requires Deutsche Telekom + Canary plus 2-of-3 P2P/Nansen/Twinstake on every inbound route except Arc, which requires Canary + Twinstake plus 2-of-3 P2P/Horizen/LayerZero Labs. The adapter set is pool-scoped: the Fordefi pool manager [`0x7bf0…02ec`](https://etherscan.io/address/0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec) can replace it with arbitrary adapters and threshold via `Hub.setAdapters` with no timelock, so the quorum is bounded by that key.",
+          "detail": "The share token registrar [`0x4052…D4b4`](https://etherscan.io/address/0x40528a15450A9347E4459cdcE8fa79EF08EeD4b4) mints JAAA when a bridge message arrives. LayerZero is one leg of the 2-of-2 `MultiAdapter` [`0x108a…0B92`](https://etherscan.io/address/0x108a78487c9A2D5fd4435B64392D806392Bc0B92) quorum on all eight JAAA routes into Ethereum; the second leg is Chainlink CCIP. The LayerZero leg requires Deutsche Telekom + LayerZero Labs plus 2-of-3 P2P/Nansen/Twinstake on every route except Arc, which requires LayerZero Labs + Twinstake plus 2-of-3 P2P/Horizen/Nansen. The pool manager [`0x7bf0…02ec`](https://etherscan.io/address/0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec) can replace the adapter set after a 6-hour delay. deJAAA still uses the V3.1 LayerZero + Axelar routes; see the Axelar row.",
           "security": {
             "label": "4-of-5",
             "confirmations": 15,
             "providers": [
               "Deutsche Telekom",
-              "Canary",
+              "LayerZero Labs",
               "P2P",
               "Nansen",
               "Twinstake"
             ],
             "route": "Remote chains→Ethereum (native-mint side)",
-            "note": "2 required DVNs plus 2-of-3 optional DVNs on every configured inbound route. Arc (eid 30417) uses a different set: Canary + Twinstake required, 2-of-3 of P2P/Horizen/LayerZero Labs. Optional DVN [`0xa59B…0BA5`](https://etherscan.io/address/0xa59BA433ac34D2927232918Ef5B2eaAfcF130BA5) is listed by the LayerZero metadata as Twinstake (id `nethermind`). LayerZero is one leg of Centrifuge's 2-of-2 MultiAdapter quorum on every JAAA inbound route to Ethereum, paired with Axelar on Base/Arbitrum/Avalanche/BNB and with Chainlink CCIP on Monad/Pharos/X Layer/Arc. The pool manager can change the adapter set without a timelock.",
+            "note": "2 required DVNs plus 2-of-3 optional DVNs on all eight JAAA routes into Ethereum. Arc (eid 30417) uses a different set: LayerZero Labs + Twinstake required, 2-of-3 of P2P/Horizen/Nansen. Optional DVN [`0xa59B…0BA5`](https://etherscan.io/address/0xa59BA433ac34D2927232918Ef5B2eaAfcF130BA5) is listed by the LayerZero metadata as Twinstake (id `nethermind`). LayerZero is one leg of a 2-of-2 quorum with Chainlink CCIP. Covers JAAA's V3.3 routes only, not deJAAA's V3.1 routes.",
             "weak": false,
-            "verifiedAt": "2026-10-26",
-            "link": "https://etherscan.io/address/0xD517BC7ba17271a8D87BE7355B2523bF5c750295"
+            "verifiedAt": "2026-12-21",
+            "link": "https://etherscan.io/address/0xcef7Df060d5c986F847bA8DA0EBe27FE78Faa7ac"
           },
-          "owner": "Mint authority: Spoke [`0xEC35…25aB`](https://etherscan.io/address/0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB), governed by Centrifuge Root — 48h timelock [`0x7Ed4…368f`](https://etherscan.io/address/0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f)."
+          "owner": "Mint authority: Share token registrar [`0x4052…D4b4`](https://etherscan.io/address/0x40528a15450A9347E4459cdcE8fa79EF08EeD4b4), governed by Centrifuge Root, 48h timelock [`0x7Ed4…368f`](https://etherscan.io/address/0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f)."
         },
         {
           "slug": "ondo-usdy",
