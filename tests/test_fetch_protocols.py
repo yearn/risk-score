@@ -43,6 +43,39 @@ class RefreshTests(unittest.TestCase):
         self.assertEqual(data["protocol_tokens"], before["protocol_tokens"])
         self.assertEqual(list(data["protocols"]), list(before["protocols"]))
 
+    def test_refresh_refuses_an_empty_collateral_list(self):
+        data = {
+            "protocols": {
+                "spark": {
+                    "name": "Spark",
+                    "address": "0xpool",
+                    "collateral": [{"asset": "WETH", "address": "0xweth"}],
+                }
+            }
+        }
+        before = copy.deepcopy(data)
+        # A zero word is what a broken or non-Aave contract returns for getReservesList().
+        with (
+            mock.patch.dict(
+                fetch_protocols.LIVE_FETCHERS,
+                {"spark": fetch_protocols.fetch_aave_v3_reserves},
+                clear=True,
+            ),
+            mock.patch.object(fetch_protocols, "eth_call", return_value=bytes(32)),
+            self.assertRaisesRegex(ValueError, "offset 0x20"),
+        ):
+            fetch_protocols.refresh(data)
+        with (
+            mock.patch.dict(
+                fetch_protocols.LIVE_FETCHERS,
+                {"spark": lambda _address: {"collateral": []}},
+                clear=True,
+            ),
+            self.assertRaisesRegex(ValueError, "no collateral"),
+        ):
+            fetch_protocols.refresh(data)
+        self.assertEqual(data, before)
+
     def test_live_fetchers_exist_in_protocols_yaml(self):
         protocols = yaml.safe_load(fetch_protocols.PROTOCOLS_PATH.read_text())[
             "protocols"
@@ -72,20 +105,42 @@ class DecodeTests(unittest.TestCase):
 
     def test_reads_static_words(self):
         raw = words("3", WSTETH[2:])
-        self.assertEqual(fetch_protocols._word(raw, 0), 3)
+        self.assertEqual(fetch_protocols._uint(raw, 0, 8), 3)
         self.assertEqual(fetch_protocols._address(raw, 1), WSTETH)
 
-    def test_short_or_malformed_responses_raise(self):
-        bytes32_symbol = b"MKR".ljust(32, b"\0")
-        truncated_string = words("20", "40") + b"USDC".ljust(32, b"\0")
-        for raw in (b"", b"\x01" * 31, bytes32_symbol, truncated_string):
-            with self.assertRaises(ValueError):
-                fetch_protocols.decode_string(raw)
-        for raw in (b"", words("20", "2", WETH[2:])):
-            with self.assertRaises(ValueError):
+    def test_malformed_responses_raise_instead_of_decoding_to_empty(self):
+        dirty = "ff" + "00" * 11 + WETH[2:]
+        bad_arrays = {
+            "empty": b"",
+            "zero offset": bytes(32),
+            "zero offset and length": bytes(64),
+            "offset past the head": words("40", "0", "0"),
+            "unaligned offset": words("21", "0", "0"),
+            "fewer items than the length": words("20", "2", WETH[2:]),
+            "dirty address padding": words("20", "1", dirty),
+        }
+        for name, raw in bad_arrays.items():
+            with self.subTest(array=name), self.assertRaises(ValueError):
                 fetch_protocols.decode_address_array(raw)
+
+        usdc = b"USDC".ljust(32, b"\0")
+        bad_strings = {
+            "empty": b"",
+            "short": b"\x01" * 31,
+            "zero offset": bytes(32),
+            "bytes32 symbol": b"MKR".ljust(32, b"\0"),
+            "longer than the data": words("20", "40") + usdc,
+            "unpadded tail": words("20", "4") + b"USDC",
+            "dirty padding": words("20", "4") + b"USDC".ljust(32, b"\x01"),
+        }
+        for name, raw in bad_strings.items():
+            with self.subTest(string=name), self.assertRaises(ValueError):
+                fetch_protocols.decode_string(raw)
+
         with self.assertRaises(ValueError):
-            fetch_protocols._word(b"", 0)
+            fetch_protocols._uint(words("100"), 0, 8)
+        with self.assertRaises(ValueError):
+            fetch_protocols._address(words(dirty), 0)
 
     def test_unreadable_symbol_falls_back_to_unknown(self):
         fetch_protocols._symbol_cache.clear()

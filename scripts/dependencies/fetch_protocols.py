@@ -67,8 +67,9 @@ def eth_call(to: str, data: str) -> bytes:
 
 
 # --- ABI decoding ---
-# The calls below return only static words, an address[] or a string, so three
-# small decoders cover them. All of them raise on a short or empty response.
+# The calls below return only static words, an address[] or a string, so a few
+# small decoders cover them. They are strict: a short, mis-pointed or badly
+# padded response raises instead of decoding to an empty or truncated value.
 
 
 def _word(raw: bytes, index: int) -> int:
@@ -79,25 +80,39 @@ def _word(raw: bytes, index: int) -> int:
     return int.from_bytes(chunk, "big")
 
 
+def _uint(raw: bytes, index: int, bits: int) -> int:
+    """Return the word at `index` as a uint of `bits` bits."""
+    value = _word(raw, index)
+    if value >> bits:
+        raise ValueError(f"word {index} does not fit in uint{bits}")
+    return value
+
+
 def _address(raw: bytes, index: int) -> str:
     """Return the word at `index` as a lowercase 0x address."""
-    return f"0x{_word(raw, index) & (2**160 - 1):040x}"
+    return f"0x{_uint(raw, index, 160):040x}"
+
+
+def _dynamic_length(raw: bytes) -> int:
+    """Return the length word of a response holding one dynamic value."""
+    if _word(raw, 0) != 32:
+        raise ValueError("dynamic value does not start at offset 0x20")
+    return _word(raw, 1)
 
 
 def decode_address_array(raw: bytes) -> list[str]:
     """Decode a returned `address[]`."""
-    head = _word(raw, 0) // 32
-    return [_address(raw, head + 1 + i) for i in range(_word(raw, head))]
+    return [_address(raw, 2 + i) for i in range(_dynamic_length(raw))]
 
 
 def decode_string(raw: bytes) -> str:
     """Decode a returned `string`."""
-    offset = _word(raw, 0)
-    length = _word(raw, offset // 32)
-    data = raw[offset + 32 : offset + 32 + length]
-    if len(data) != length:
-        raise ValueError("string runs past the end of the response")
-    return data.decode("utf-8")
+    length = _dynamic_length(raw)
+    padded_length = -(-length // 32) * 32
+    padded = raw[64 : 64 + padded_length]
+    if len(padded) != padded_length or any(padded[length:]):
+        raise ValueError("string is truncated or badly padded")
+    return padded[:length].decode("utf-8")
 
 
 # --- Helpers ---
@@ -145,7 +160,7 @@ def fetch_aave_v3_reserves(pool_address: str) -> dict:
 def fetch_compound_v3(comet_address: str) -> dict:
     """Fetch collateral assets from a Compound V3 Comet market."""
     base_symbol = get_symbol(_address(eth_call(comet_address, SEL_BASE_TOKEN), 0))
-    num_assets = _word(eth_call(comet_address, SEL_NUM_ASSETS), 0)
+    num_assets = _uint(eth_call(comet_address, SEL_NUM_ASSETS), 0, 8)
 
     collateral = []
     for i in range(num_assets):
@@ -176,7 +191,10 @@ def refresh(data: dict) -> dict:
     for protocol_id, fetch in LIVE_FETCHERS.items():
         entry = data["protocols"][protocol_id]
         print(f"\nFetching {entry['name']}...")
-        entry.update(fetch(entry["address"]))
+        fields = fetch(entry["address"])
+        if not fields["collateral"]:
+            raise ValueError(f"{protocol_id}: onchain read returned no collateral")
+        entry.update(fields)
     return data
 
 
