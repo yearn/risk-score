@@ -16,8 +16,6 @@ from pathlib import Path
 
 import requests
 import yaml
-from eth_abi import decode, encode
-from web3 import Web3
 
 SCRIPTS_DIR = Path(__file__).resolve().parents[1]
 if str(SCRIPTS_DIR) not in sys.path:
@@ -27,12 +25,12 @@ from env import get_explorer_api_key, load_repo_env  # noqa: E402
 
 PROTOCOLS_PATH = Path(__file__).parent / "protocols.yaml"
 
-# Function selectors (keccak256 first 4 bytes)
-SEL_GET_RESERVES_LIST = Web3.keccak(text="getReservesList()")[:4].hex()
-SEL_SYMBOL = Web3.keccak(text="symbol()")[:4].hex()
-SEL_NUM_ASSETS = Web3.keccak(text="numAssets()")[:4].hex()
-SEL_GET_ASSET_INFO = Web3.keccak(text="getAssetInfo(uint8)")[:4].hex()
-SEL_BASE_TOKEN = Web3.keccak(text="baseToken()")[:4].hex()
+# Function selectors: first 4 bytes of keccak256(signature), as `cast sig` prints them
+SEL_GET_RESERVES_LIST = "d1946dbc"  # getReservesList()
+SEL_SYMBOL = "95d89b41"  # symbol()
+SEL_NUM_ASSETS = "a46fe83b"  # numAssets()
+SEL_GET_ASSET_INFO = "c8c7fe6b"  # getAssetInfo(uint8)
+SEL_BASE_TOKEN = "c55dae63"  # baseToken()
 
 
 # --- Etherscan eth_call ---
@@ -68,11 +66,45 @@ def eth_call(to: str, data: str) -> bytes:
     return bytes.fromhex(result[2:])
 
 
+# --- ABI decoding ---
+# The calls below return only static words, an address[] or a string, so three
+# small decoders cover them. All of them raise on a short or empty response.
+
+
+def _word(raw: bytes, index: int) -> int:
+    """Return the 32-byte word at `index` as an unsigned int."""
+    chunk = raw[32 * index : 32 * index + 32]
+    if len(chunk) != 32:
+        raise ValueError(f"no word {index} in a {len(raw)}-byte response")
+    return int.from_bytes(chunk, "big")
+
+
+def _address(raw: bytes, index: int) -> str:
+    """Return the word at `index` as a lowercase 0x address."""
+    return f"0x{_word(raw, index) & (2**160 - 1):040x}"
+
+
+def decode_address_array(raw: bytes) -> list[str]:
+    """Decode a returned `address[]`."""
+    head = _word(raw, 0) // 32
+    return [_address(raw, head + 1 + i) for i in range(_word(raw, head))]
+
+
+def decode_string(raw: bytes) -> str:
+    """Decode a returned `string`."""
+    offset = _word(raw, 0)
+    length = _word(raw, offset // 32)
+    data = raw[offset + 32 : offset + 32 + length]
+    if len(data) != length:
+        raise ValueError("string runs past the end of the response")
+    return data.decode("utf-8")
+
+
 # --- Helpers ---
 
 # Tokens with non-standard symbol() (e.g., bytes32 instead of string)
 _KNOWN_SYMBOLS: dict[str, str] = {
-    "0x9f8F72aA9304c8B593d555F12eF6589cC3A579A2": "MKR",
+    "0x9f8f72aa9304c8b593d555f12ef6589cc3a579a2": "MKR",
 }
 
 _symbol_cache: dict[str, str] = {}
@@ -80,7 +112,7 @@ _symbol_cache: dict[str, str] = {}
 
 def get_symbol(address: str) -> str:
     """Fetch ERC20 symbol via Etherscan eth_call."""
-    addr = Web3.to_checksum_address(address)
+    addr = address.lower()
     if addr in _KNOWN_SYMBOLS:
         _symbol_cache[addr] = _KNOWN_SYMBOLS[addr]
         return _KNOWN_SYMBOLS[addr]
@@ -88,9 +120,7 @@ def get_symbol(address: str) -> str:
         return _symbol_cache[addr]
 
     try:
-        raw = eth_call(addr, SEL_SYMBOL)
-        (symbol,) = decode(["string"], raw)
-        _symbol_cache[addr] = symbol
+        _symbol_cache[addr] = decode_string(eth_call(addr, SEL_SYMBOL))
     except Exception:
         _symbol_cache[addr] = f"UNKNOWN({addr[:10]})"
 
@@ -103,11 +133,8 @@ def get_symbol(address: str) -> str:
 
 def fetch_aave_v3_reserves(pool_address: str) -> dict:
     """Fetch all reserves from an Aave V3 Pool contract (or a fork of it)."""
-    raw = eth_call(pool_address, SEL_GET_RESERVES_LIST)
-    (reserves,) = decode(["address[]"], raw)
-
     collateral = []
-    for addr in reserves:
+    for addr in decode_address_array(eth_call(pool_address, SEL_GET_RESERVES_LIST)):
         symbol = get_symbol(addr)
         collateral.append({"asset": symbol, "address": addr})
         print(f"  {symbol}: {addr}")
@@ -117,36 +144,16 @@ def fetch_aave_v3_reserves(pool_address: str) -> dict:
 
 def fetch_compound_v3(comet_address: str) -> dict:
     """Fetch collateral assets from a Compound V3 Comet market."""
-    # Base token
-    raw = eth_call(comet_address, SEL_BASE_TOKEN)
-    (base_addr,) = decode(["address"], raw)
-    base_symbol = get_symbol(base_addr)
-
-    # Number of collateral assets
-    raw = eth_call(comet_address, SEL_NUM_ASSETS)
-    (num_assets,) = decode(["uint8"], raw)
+    base_symbol = get_symbol(_address(eth_call(comet_address, SEL_BASE_TOKEN), 0))
+    num_assets = _word(eth_call(comet_address, SEL_NUM_ASSETS), 0)
 
     collateral = []
     for i in range(num_assets):
-        # Encode getAssetInfo(uint8 i)
-        calldata = SEL_GET_ASSET_INFO + encode(["uint8"], [i]).hex()
-        raw = eth_call(comet_address, calldata)
-        # Decode tuple: (uint8 offset, address asset, address priceFeed, uint64 scale,
-        #   uint128 borrowCF, uint128 liquidateCF, uint128 liquidationFactor, uint128 supplyCap)
-        decoded = decode(
-            [
-                "uint8",
-                "address",
-                "address",
-                "uint64",
-                "uint128",
-                "uint128",
-                "uint128",
-                "uint128",
-            ],
-            raw,
-        )
-        asset_addr = decoded[1]
+        # getAssetInfo(uint8 i) returns (uint8 offset, address asset, address priceFeed,
+        #   uint64 scale, uint128 borrowCF, uint128 liquidateCF, uint128 liquidationFactor,
+        #   uint128 supplyCap): the asset is the second word.
+        raw = eth_call(comet_address, f"{SEL_GET_ASSET_INFO}{i:064x}")
+        asset_addr = _address(raw, 1)
         symbol = get_symbol(asset_addr)
         collateral.append({"asset": symbol, "address": asset_addr})
         print(f"  {symbol}: {asset_addr}")
