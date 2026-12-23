@@ -3,11 +3,10 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/update_stats.mjs && node scripts/check_bridges.mjs && node scripts/check_graphs.mjs && node scripts/check_flows.mjs && astro dev",
-    "build": "node scripts/update_stats.mjs && node scripts/check_bridges.mjs && node scripts/check_graphs.mjs && node scripts/check_flows.mjs && astro build",
+    "dev": "node scripts/check_bridges.mjs && node scripts/check_graphs.mjs && node scripts/check_flows.mjs && astro dev",
+    "build": "node scripts/check_bridges.mjs && node scripts/check_graphs.mjs && node scripts/check_flows.mjs && astro build",
     "preview": "astro preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
-    "update-stats": "node scripts/update_stats.mjs",
     "check-bridges": "node scripts/check_bridges.mjs --strict",
     "check-graphs": "node scripts/check_graphs.mjs --strict",
     "check-flows": "node scripts/check_flows.mjs --strict",
@@ -23,7 +22,8 @@
     "cytoscape-dom-node": "2.1.0",
     "js-yaml": "4.3.0",
     "marked": "18.1.2",
-    "satori": "0.63.2"
+    "satori": "0.63.2",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "wrangler": "4.165.0"

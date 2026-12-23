@@ -82,7 +82,7 @@ Node ≥22.12 is required. The build validates reports, graph schema, and bridge
 Run relevant checks for changed or reviewed artifacts.
 
 ```bash
-npm run build       # update_stats → check_bridges → check_graphs → check_flows → astro build
+npm run build       # check_bridges → check_graphs → check_flows → astro build
 npm test            # run after any change, including reports (checks report scores)
 npm run check-graphs    # strict graph warnings
 npm run check-bridges   # strict bridge-mention coverage
