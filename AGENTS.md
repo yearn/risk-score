@@ -64,7 +64,7 @@ shell commands are relative to the repository root; run commands there.
   `scripts/dependencies/` and the generated `src/data/dependencies.json` for the
   protocol dependency entry.
 - New reports require `reports/graph/<slug>.yaml` and a `scripts/dependencies/protocols.yaml`
-  entry with a `report:` field, mirrored in `scripts/dependencies/fetch_protocols.py`.
+  entry with a `report:` field.
   After any `protocols.yaml` change, run `uv run scripts/dependencies/render.py json`
   and commit the regenerated `src/data/dependencies.json` (the site's tokens page).
   A report whose exit has more than one step or a delay also needs
