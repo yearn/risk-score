@@ -103,10 +103,49 @@ class DecodeTests(unittest.TestCase):
         raw = words("20", "4") + b"USDC".ljust(32, b"\0")
         self.assertEqual(fetch_protocols.decode_string(raw), "USDC")
 
-    def test_reads_static_words(self):
+    def test_decodes_static_words(self):
         raw = words("3", WSTETH[2:])
-        self.assertEqual(fetch_protocols._uint(raw, 0, 8), 3)
-        self.assertEqual(fetch_protocols._address(raw, 1), WSTETH)
+        self.assertEqual(
+            fetch_protocols.decode_static(raw, 8, 160), [3, int(WSTETH, 16)]
+        )
+        for name, bad in {
+            "missing word": raw[:32],
+            "extra word": raw + bytes(32),
+            "partial word": raw + b"\0",
+            "empty": b"",
+        }.items():
+            with self.subTest(static=name), self.assertRaises(ValueError):
+                fetch_protocols.decode_static(bad, 8, 160)
+
+    def test_compound_fetch_rejects_a_truncated_asset_info(self):
+        asset_info = words("0", WSTETH[2:], "1", "2", "3", "4", "5", "6")
+        symbol = words("20", "6") + b"wstETH".ljust(32, b"\0")
+
+        def comet(truncate_to):
+            def eth_call(_to, data):
+                if data == fetch_protocols.SEL_BASE_TOKEN:
+                    return words(WETH[2:])
+                if data == fetch_protocols.SEL_NUM_ASSETS:
+                    return words("1")
+                if data.startswith(fetch_protocols.SEL_GET_ASSET_INFO):
+                    return asset_info[:truncate_to]
+                return symbol
+
+            return mock.patch.object(fetch_protocols, "eth_call", side_effect=eth_call)
+
+        fetch_protocols._symbol_cache.clear()
+        with comet(truncate_to=None):
+            self.assertEqual(
+                fetch_protocols.fetch_compound_v3("0xcomet"),
+                {
+                    "base_asset": "wstETH",
+                    "collateral": [{"asset": "wstETH", "address": WSTETH}],
+                },
+            )
+        # Two of the eight words still hold the asset address.
+        with comet(truncate_to=64), self.assertRaisesRegex(ValueError, "8 words"):
+            fetch_protocols.fetch_compound_v3("0xcomet")
+        fetch_protocols._symbol_cache.clear()
 
     def test_malformed_responses_raise_instead_of_decoding_to_empty(self):
         dirty = "ff" + "00" * 11 + WETH[2:]

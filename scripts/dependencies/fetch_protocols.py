@@ -88,9 +88,23 @@ def _uint(raw: bytes, index: int, bits: int) -> int:
     return value
 
 
+def _to_address(value: int) -> str:
+    return f"0x{value:040x}"
+
+
 def _address(raw: bytes, index: int) -> str:
     """Return the word at `index` as a lowercase 0x address."""
-    return f"0x{_uint(raw, index, 160):040x}"
+    return _to_address(_uint(raw, index, 160))
+
+
+def decode_static(raw: bytes, *bits: int) -> list[int]:
+    """Decode a response of exactly one static word per width in `bits`.
+
+    Each word is read as a uint of that width (160 for an address).
+    """
+    if len(raw) != 32 * len(bits):
+        raise ValueError(f"expected {len(bits)} words, got {len(raw)} bytes")
+    return [_uint(raw, index, width) for index, width in enumerate(bits)]
 
 
 def _dynamic_length(raw: bytes) -> int:
@@ -157,18 +171,22 @@ def fetch_aave_v3_reserves(pool_address: str) -> dict:
     return {"collateral": collateral}
 
 
+# getAssetInfo(uint8) returns (uint8 offset, address asset, address priceFeed,
+# uint64 scale, uint128 borrowCF, uint128 liquidateCF, uint128 liquidationFactor,
+# uint128 supplyCap). The asset is the second word.
+ASSET_INFO_BITS = (8, 160, 160, 64, 128, 128, 128, 128)
+
+
 def fetch_compound_v3(comet_address: str) -> dict:
     """Fetch collateral assets from a Compound V3 Comet market."""
-    base_symbol = get_symbol(_address(eth_call(comet_address, SEL_BASE_TOKEN), 0))
-    num_assets = _uint(eth_call(comet_address, SEL_NUM_ASSETS), 0, 8)
+    (base_token,) = decode_static(eth_call(comet_address, SEL_BASE_TOKEN), 160)
+    base_symbol = get_symbol(_to_address(base_token))
+    (num_assets,) = decode_static(eth_call(comet_address, SEL_NUM_ASSETS), 8)
 
     collateral = []
     for i in range(num_assets):
-        # getAssetInfo(uint8 i) returns (uint8 offset, address asset, address priceFeed,
-        #   uint64 scale, uint128 borrowCF, uint128 liquidateCF, uint128 liquidationFactor,
-        #   uint128 supplyCap): the asset is the second word.
         raw = eth_call(comet_address, f"{SEL_GET_ASSET_INFO}{i:064x}")
-        asset_addr = _address(raw, 1)
+        asset_addr = _to_address(decode_static(raw, *ASSET_INFO_BITS)[1])
         symbol = get_symbol(asset_addr)
         collateral.append({"asset": symbol, "address": asset_addr})
         print(f"  {symbol}: {asset_addr}")
