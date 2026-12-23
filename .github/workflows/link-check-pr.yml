@@ -42,4 +42,7 @@ jobs:
       - name: Verify defillama slugs in changed reports
         if: steps.changed.outputs.any_changed == 'true'
         continue-on-error: true
-        run: uv run scripts/check_defillama_links.py ${{ steps.changed.outputs.all_changed_files }}
+        # Passed through env, not interpolated into the script: file names come from the PR.
+        env:
+          CHANGED_FILES: ${{ steps.changed.outputs.all_changed_files }}
+        run: uv run scripts/check_defillama_links.py $CHANGED_FILES
