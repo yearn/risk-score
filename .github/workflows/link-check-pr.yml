@@ -42,7 +42,9 @@ jobs:
       - name: Verify defillama slugs in changed reports
         if: steps.changed.outputs.any_changed == 'true'
         continue-on-error: true
-        # Passed through env, not interpolated into the script: file names come from the PR.
+        # File names come from the PR, so they go through env and are never parsed
+        # as shell code. changed-files backslash-escapes special characters
+        # (safe_output); xargs undoes that escaping without evaluating anything.
         env:
           CHANGED_FILES: ${{ steps.changed.outputs.all_changed_files }}
-        run: uv run scripts/check_defillama_links.py $CHANGED_FILES
+        run: printf '%s' "$CHANGED_FILES" | xargs -r uv run scripts/check_defillama_links.py
