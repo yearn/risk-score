@@ -137,15 +137,15 @@ nodes:
     address: "0x800ac3242a6bacfca4b510be2cc6a156f9c28025"
     category: governance
     note: >-
-      Sole WITNESS_ROLE holder on SC5 (CrossChainBridgeMessenger); fresh EOA
-      with undisclosed operator. Co-signs mints with ATTESTOR_ROLE.
+      Sole WITNESS_ROLE holder on SC5 (CrossChainBridgeMessenger); EOA run by
+      Paxos's PATH attestation service. Co-signs mints with ATTESTOR_ROLE.
   - id: sc5-attestor
     label: SC5 Attestor EOA
     address: "0x531f8a5df301199c1a307fdf0353335f0295bfea"
     category: governance
     note: >-
-      Sole ATTESTOR_ROLE holder on SC5 (CrossChainBridgeMessenger); fresh EOA
-      with undisclosed operator. Co-signs mints with WITNESS_ROLE.
+      Sole ATTESTOR_ROLE holder on SC5 (CrossChainBridgeMessenger); EOA run by
+      Paxos's PATH attestation service. Co-signs mints with WITNESS_ROLE.
   - id: usdg0-lock
     label: USDG0 Lock Adapter (HyperEVM)
     address: "0xa755782A71Bb7ae05cE9B74646ddb52206b96A65"
