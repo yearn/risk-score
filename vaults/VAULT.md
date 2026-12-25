@@ -34,7 +34,7 @@ TODO: Make Kong use this data and reference the file/commit where this repo is u
 2. Add a new entry with the vault address (lowercase) as the key.
 3. The value must contain `riskLevel` and `riskScore` fields assigned by the SAM team.
    - Multistrategy vaults contain `riskLevel` field, `riskScore` fields are all 0 and should not be used.
-   - Single-strategy vaults contains both `riskLevel` and `riskScore` fields. `riskScore` fields should be filled with the risk score for the strategy. Check [RISK_FRAMEWORK.md](./RISK_FRAMEWORK.md) for more information on how to fill the `riskScore` fields.
+   - Single-strategy vaults contain both `riskLevel` and `riskScore` fields. `riskScore` fields should be filled with the risk score for the strategy. Check [RISK_FRAMEWORK.md](./RISK_FRAMEWORK.md) for more information on how to fill the `riskScore` fields.
 4. Optionally add a `report` field with the URL to the vault's risk assessment report. The report slug must match a file in `reports/report/` (e.g. `yearn-yvusdc` for `yearn-yvusdc.md`).
 5. Keep addresses sorted alphabetically for easier maintenance.
 
