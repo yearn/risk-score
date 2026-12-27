@@ -70,6 +70,12 @@ params:
     unit: USDC
     raw: "21127512186776"
     read: { contract: lender, getter: "maxBorrowable(address,address)(uint256)", args: ["0xdeBecd97c5E91463472CD4396250EfE1cb33c21e", { node: usdc }] }
+  ondo-minimum:
+    label: Ondo minimum redemption
+    format: usd
+    decimals: 18
+    raw: "1000000000000000000"
+    read: { contract: ondo-exchange, getter: "minimumRedemptionUSD()(uint256)" }
   staleness:
     label: Maximum USDC price age
     format: duration
@@ -157,6 +163,8 @@ flows:
             blocked_when:
               - condition: Ondo's compliance checks, pause, fees or redemption limit block the sale of rUSDY
                 consequence: redemptions that need the Ondo part revert
+              - condition: the amount needed from Ondo is above zero but below {{ondo-minimum}}
+                consequence: it reverts; retry with a slightly smaller or larger amount
           - { type: transfer, from: usdc-frv, to: cUSD, asset: usdc }
           - { type: transfer, from: cUSD, to: user, asset: usdc }
 
@@ -194,6 +202,8 @@ flows:
             blocked_when:
               - condition: Ondo's compliance checks, pause, fees or redemption limit block the sale of rUSDY
                 consequence: redemptions that need the Ondo part revert
+              - condition: the amount needed from Ondo is above zero but below {{ondo-minimum}}
+                consequence: it reverts; retry with a slightly smaller or larger amount
           - { type: transfer, from: usdc-frv, to: cUSD, asset: usdc }
           - { type: transfer, from: cUSD, to: user, asset: usdc }
 
