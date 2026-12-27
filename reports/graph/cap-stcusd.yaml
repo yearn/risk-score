@@ -74,6 +74,16 @@ nodes:
   category: infra
   address: '0xF3E3Eae671000612CE3Fd15e1019154C1a4d693F'
   note: 44 approved borrower addresses, 12 with material USDC debt; maps each to its collateral network
+- id: symbiotic-agent-manager
+  label: Symbiotic Agent Manager
+  category: infra
+  address: '0x08A728CF4E6b39f4AFa059c6eE376103722953eA'
+  note: The Safe approves Symbiotic-backed borrowers here
+- id: eigen-agent-manager
+  label: EigenLayer Agent Manager
+  category: infra
+  address: '0xa82f6f9E67E127621F3e5F3953bEEf926b4B5bA9'
+  note: The Safe approves EigenLayer-backed borrowers here
 - id: oracle
   label: Reserve Oracle
   category: infra
@@ -103,7 +113,12 @@ nodes:
   label: Ondo USDY InstantManager
   category: dependency
   address: '0xa42613C243b67BF6194Ac327795b926B4b491f15'
-  note: Redeems rUSDY for USDC; limited to $15M a day across all users
+  note: Converts between rUSDY and USDC; no fee today; $15M redemption limit refills over 24 hours, shared by all users
+- id: ondo-admin-safe
+  label: Ondo Admin Safe (3-of-5)
+  category: governance
+  address: '0x5AE21c99FC5f1584D8Cb09a298CFFd92B5d178eF'
+  note: Ondo's own multisig, with no owners shared with Cap; can raise fees up to 100% with no delay
 - id: operators
   label: Covered Operator Loans
   category: dependency
@@ -225,7 +240,7 @@ edges:
 - from: multisig
   to: delegation
   kind: holds-role
-  label: modifyAgent (LTV, liquidation threshold); no delay
+  label: modifyAgent (LTV, liquidation threshold), setLtvBuffer; no delay
 - from: multisig
   to: ondo-holder
   kind: holds-role
@@ -302,10 +317,6 @@ edges:
   to: borrower-collateral
   kind: routes-through
   label: OETH strategy collateral
-- from: multisig
-  to: delegation
-  kind: holds-role
-  label: addAgent and setCoverageCap; no delay
 - from: cUSD
   to: oracle
   kind: routes-through
@@ -370,3 +381,23 @@ edges:
   to: usdc-frv
   kind: holds-role
   label: all 14 roles; pending role_manager
+- from: multisig
+  to: symbiotic-agent-manager
+  kind: holds-role
+  label: addAgent, setRestakerRate; no delay
+- from: multisig
+  to: eigen-agent-manager
+  kind: holds-role
+  label: addEigenAgent, setRestakerRate; no delay
+- from: symbiotic-agent-manager
+  to: delegation
+  kind: holds-role
+  label: addAgent, setCoverageCap
+- from: eigen-agent-manager
+  to: delegation
+  kind: holds-role
+  label: addAgent, setCoverageCap
+- from: ondo-admin-safe
+  to: ondo-exchange
+  kind: controls
+  label: fees, prices, limits; no delay

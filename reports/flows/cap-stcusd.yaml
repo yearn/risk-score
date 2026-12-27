@@ -109,8 +109,9 @@ flows:
   - id: redeem
     title: Redeem
     summary: >-
-      Unstake for cUSD, then burn cUSD for USDC. Both steps are open to
-      anyone, but the second works only while enough USDC is not lent out.
+      Unstake for cUSD, then exchange cUSD for USDC with burn() or redeem().
+      Every step is open to anyone, but the exchange works only while enough
+      USDC is not lent out.
     actor: user
     gives: stcUSD
     receives: usdc
@@ -144,7 +145,7 @@ flows:
               - condition: cUSD is paused by the Safe or one of two EOAs
                 consequence: redemptions revert until the Governance Safe unpauses; stcUSD can still be unstaked for cUSD
               - condition: both USDC price feeds are older than {{staleness}}
-                consequence: redemptions revert until a feed updates
+                consequence: burn() reverts until a feed updates; redeem() still works (see the other route)
           - { type: burn, holder: user, asset: cUSD }
           - { type: transfer, from: aave-strategy, to: usdc-frv, asset: usdc, when: the reserve vault needs cash, note: "first source, {{aave-debt}}" }
           - type: transfer
@@ -154,7 +155,44 @@ flows:
             when: Aave alone cannot cover it
             note: "second source, {{ondo-debt}}"
             blocked_when:
-              - condition: Ondo's compliance checks, pause or daily redemption limit block the sale of rUSDY
+              - condition: Ondo's compliance checks, pause, fees or redemption limit block the sale of rUSDY
+                consequence: redemptions that need the Ondo part revert
+          - { type: transfer, from: usdc-frv, to: cUSD, asset: usdc }
+          - { type: transfer, from: cUSD, to: user, asset: usdc }
+
+      - id: basket
+        label: Unstake, then redeem cUSD for a share of reserves
+        note: >-
+          redeem() reads no price feed, so it works when burn() is blocked by
+          stale prices. USDC is the only reserve asset, so it pays USDC.
+        risks:
+          - type: liquidity
+            description: It draws on the same unlent USDC as burn(), so it reverts for the same oversized exits.
+            link: ../report/cap-stcusd.md#liquidity-risk
+        steps:
+          - { type: call, from: user, to: stcUSD, function: redeem, signature: "redeem(shares, receiver, owner)", action: Unstake; there is no lock or queue }
+          - { type: burn, holder: user, asset: stcUSD }
+          - { type: transfer, from: stcUSD, to: user, asset: cUSD, note: "at {{exchange-rate}} per stcUSD" }
+          - type: call
+            from: user
+            to: cUSD
+            function: redeem
+            signature: redeem(amountIn, minAmountsOut, receiver, deadline)
+            action: Redeem cUSD for a proportional share of reserves
+            blocked_when:
+              - condition: the redemption is larger than the USDC not lent out ({{available-usdc}})
+                consequence: it reverts; there is no queue, so holders must wait for repayments and retry
+              - condition: cUSD is paused by the Safe or one of two EOAs
+                consequence: redemptions revert until the Governance Safe unpauses
+          - { type: burn, holder: user, asset: cUSD }
+          - { type: transfer, from: aave-strategy, to: usdc-frv, asset: usdc, when: the reserve vault needs cash }
+          - type: transfer
+            from: ondo-holder
+            to: usdc-frv
+            asset: usdc
+            when: Aave alone cannot cover it
+            blocked_when:
+              - condition: Ondo's compliance checks, pause, fees or redemption limit block the sale of rUSDY
                 consequence: redemptions that need the Ondo part revert
           - { type: transfer, from: usdc-frv, to: cUSD, asset: usdc }
           - { type: transfer, from: cUSD, to: user, asset: usdc }

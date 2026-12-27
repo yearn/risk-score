@@ -99,8 +99,8 @@ Health below 1 allows liquidation. The largest loan reaches that point if wstETH
 
 ## Liquidity Risk
 
-- **Normal exit:** [unstake and redeem for USDC](../flows/cap-stcusd.yaml#redeem-usdc) in one block, with no fee, at the oracle price. A simulated full exit by the 23.1% holder returned $11.5M.
-- **Under stress:** redemptions beyond the [USDC not lent out](https://etherscan.io/address/0xcCcc62962d17b8914c62D74FfB843d73B2a3cccC#readProxyContract) ($33.6M, 65.7% of reserves) revert until loans are repaid; there is no queue. The two largest positions together need about $35.6M. The available share was 10–15% through most of November 2026 and 9.8% on December 1, and the undrawn credit line above could cut it to about 24%. The Ondo part also depends on Ondo's compliance checks and its $15M daily redemption limit, shared by all its users.
+- **Normal exit:** [unstake and redeem for USDC](../flows/cap-stcusd.yaml#redeem-usdc) in one block, with no fee, at the oracle price. If price feeds go stale, holders can still [redeem for a share of reserves](../flows/cap-stcusd.yaml#redeem-basket), which reads no price. A simulated full exit by the 23.1% holder returned $11.5M.
+- **Under stress:** redemptions beyond the [USDC not lent out](https://etherscan.io/address/0xcCcc62962d17b8914c62D74FfB843d73B2a3cccC#readProxyContract) ($33.6M, 65.7% of reserves) revert until loans are repaid; there is no queue. The two largest positions together need about $35.6M. The available share was 10–15% through most of November 2026 and 9.8% on December 1, and the undrawn credit line above could cut it to about 24%. The Ondo part also depends on Ondo's fees, compliance checks and a $15M redemption limit that refills over 24 hours and is shared by all its users.
 - **Other way out:** none of useful size. The [DEX pools](https://dexscreener.com/ethereum/0x88887be419578051ff9f4eb6c858a951921d8888) indexed for stcUSD hold under $2,000. Pendle's [March 2027 market](https://app.pendle.finance/trade/markets/0x0a215d6032a73c3fe9022365f10ff76a977b9dd0) has about $650,000.
 
 ## Centralization & Control Risks
@@ -119,11 +119,12 @@ Core contracts are upgradeable through the Timelock after 24 hours. The Safe is 
 | Replace the Ondo exchange with a malicious one | Governance Safe (3/5) | No delay; $15M strategy cap | $10.0M now, up to $15M |
 | Approve a borrower whose collateral cannot be seized | Governance Safe (3/5) | No delay; borrower must first post collateral worth more than the loan | Up to $33.6M |
 | Loosen loan terms (LTV, liquidation threshold, grace period) | Governance Safe (3/5) | No delay; code caps the threshold at 100% of collateral | $17.6M of loans |
+| Raise Ondo's fees, up to 100% | [Ondo admin Safe (3/5)](https://etherscan.io/address/0x5AE21c99FC5f1584D8Cb09a298CFFd92B5d178eF), no owners shared with Cap | No delay; user redemptions revert rather than take the loss, but a Cap reallocation would realize it | $10.0M now, up to $15M |
 | Upgrade contracts, change price sources or reserve assets, grant roles | [Timelock](https://etherscan.io/address/0xD8236031d8279d82E615aF2BFab5FC0127A329ab), proposed by the Governance Safe (3/5) | 24 hours; Canceller Safe can veto | All backing |
 
-**Borrower approval:** the [middleware code](https://etherscan.io/address/0x7d0a7f14fc99f9a61748b1f924934966857d0227#code) checks that seized collateral will reach Cap by asking the collateral vault's own burner contract, without checking that the burner is genuine. A dishonest burner would make liquidation revert, letting the borrower default and later withdraw its collateral. This comes from reading the source and was not simulated.
+**Borrower approval:** the Safe adds borrowers through Cap's [Symbiotic](https://etherscan.io/address/0x08A728CF4E6b39f4AFa059c6eE376103722953eA) and [EigenLayer](https://etherscan.io/address/0xa82f6f9E67E127621F3e5F3953bEEf926b4B5bA9) agent managers. The [middleware code](https://etherscan.io/address/0x7d0a7f14fc99f9a61748b1f924934966857d0227#code) checks that seized collateral will reach Cap by asking the collateral vault's own burner contract, without checking that the burner is genuine. A dishonest burner would make liquidation revert, letting the borrower default and later withdraw its collateral. This comes from reading the source and was not simulated.
 
-**Deployer EOA:** [`0xc1ab…6b52`](https://etherscan.io/address/0xc1ab5a9593e6e1662a9a44f84df4f31fc8a76b52) can move reserves between Aave and Ondo, directly and through the [DebtAllocator](https://etherscan.io/address/0x8b1a141a3147c9dce90e286f940cbd5bd5929677) it governs. This is not a material loss path. It cannot add a destination, raise a limit or set Ondo's price or fees. Ondo's [rate limiter](https://etherscan.io/address/0x98db502215da1ad9f626d4a0090a8a2f4971003c#code) stops repeated round trips at $15M of redemptions a day, and a simulated $10.0M round trip cost the vault nothing.
+**Deployer EOA:** [`0xc1ab…6b52`](https://etherscan.io/address/0xc1ab5a9593e6e1662a9a44f84df4f31fc8a76b52) can move reserves between Aave and Ondo, directly and through the [DebtAllocator](https://etherscan.io/address/0x8b1a141a3147c9dce90e286f940cbd5bd5929677) it governs. This is not a material loss path. It cannot add a destination, raise a limit or set Ondo's price or fees. Repeated round trips cost only rounding, whatever the volume: Ondo charges [no subscription](https://etherscan.io/address/0xeac2181075ba0fc53d5141b17943ea9f913954e6#readContract) or [redemption fee](https://etherscan.io/address/0xe1cb24077d77d2fe763fcac63e5653d97dc8d20c#readContract), fixes USDC at $1, and uses [one price feed](https://etherscan.io/address/0x9cad45a8bf0ed41ff33074449b357c7a1fab4094#readContract) in both directions. In a fork test, moving $22.3M over 12 hours produced no measurable loss. A loss would need Ondo to change its fees or pricing first (see the table).
 
 **Emergency roles:** the Governance Safe, the deployer EOA and the EOA [`0x5143…d77a`](https://etherscan.io/address/0x5143957cfCA5c683a2b6B4Bdb715a9d9aCF6d77a) can each pause cUSD, which blocks redemptions; only the Safe can unpause. The deployer can also shut down a strategy and pull its funds back.
 
@@ -135,7 +136,7 @@ Deposits, redemptions, the stcUSD rate, loan accounting and liquidations run onc
 
 - **Symbiotic (critical):** holds the collateral for 95.1% of loans. If slashing fails, loans are effectively unsecured.
 - **Aave V3 (critical):** holds $23.6M, the main source of exit liquidity. Its USDC market has [$387M](https://etherscan.io/address/0x7D7F72d393F242DA6e22D3b970491C06742984Ff#readContract) available to withdraw.
-- **Ondo (high):** holds $10.0M and can block redemption through compliance checks, pauses or rate limits. See the [Ondo USDY report](./ondo-usdy.md).
+- **Ondo (high):** holds $10.0M. It can block redemption through compliance checks, pauses or rate limits, and can raise its fees without delay; OndoHolder sets no minimum output. See the [Ondo USDY report](./ondo-usdy.md).
 - **Collateral tokens (high):** Lido wstETH backs 54.0% of loans, ether.fi weETH 29.5%, Bedrock uniBTC 10.2%, Origin OETH 4.9% and Coinbase cbBTC 1.5%.
 - **Price feeds (high):** Chainlink rates its [USDC/USD](https://data.chain.link/feeds/ethereum/mainnet/usdc-usd), [BTC/USD](https://data.chain.link/feeds/ethereum/mainnet/btc-usd) and [ETH/USD](https://data.chain.link/feeds/ethereum/mainnet/eth-usd) feeds low market risk. cUSD uses [RedStone USDC](https://etherscan.io/address/0xeef31c7d9f2e82e8a497b140cc60cc082be4b94e) first and falls back to Chainlink when that price is over 86,600 seconds old.
 - **EigenLayer (low):** covers $857,000 of loans whose borrowers can no longer draw more.
@@ -146,13 +147,15 @@ Cap Labs is led by two pseudonymous but established DeFi founders, Benjamin918 (
 
 ## Monitoring
 
-Live alerts: [Cap monitoring](https://curation.yearn.fi/monitoring/cap/) covers operations queued on the Timelock. Its [hourly checks](https://github.com/yearn/monitoring/tree/main/protocols/cap) also cover withdrawable USDC below 10% of reserves, the stcUSD rate, cUSD pauses, price feeds and borrower health. The checks below are additional.
+Live alerts: [Cap monitoring](https://curation.yearn.fi/monitoring/cap/) covers the Timelock, the multisig queue, the stcUSD rate and backing, large mints, and withdrawable USDC below 10% of reserves. The same [monitoring code](https://github.com/yearn/monitoring/tree/main/protocols/cap) also checks pauses, price feeds and borrower health every hour, though the page does not list them. The checks below are additional.
 
 | Target | Getter or event | Threshold | Frequency |
 |--------|-----------------|-----------|-----------|
 | [Reserve vault](https://etherscan.io/address/0x3Ed6aa32c930253fc990dE58fF882B9186cd0072) | `RoleSet`, `UpdateRoleManager`, `UpdateFutureRoleManager`, `StrategyChanged`, `UpdatedMaxDebtForStrategy` | Any, except the Timelock becoming role manager | Every block |
 | [OndoHolder](https://etherscan.io/address/0x9939009295eAD3c67259aF3b93C284079ffE931e) | `SetExchange`, `UpdatePendingManagement` | Any | Every block |
-| [Delegation](https://etherscan.io/address/0xF3E3Eae671000612CE3Fd15e1019154C1a4d693F) | `AddAgent`, `ModifyAgent`, `SetLtvBuffer` | Any | Every block |
+| [Delegation](https://etherscan.io/address/0xF3E3Eae671000612CE3Fd15e1019154C1a4d693F) | `AddAgent`, `ModifyAgent`, `SetCoverageCap`, `SetLtvBuffer` | Any | Every block |
+| [Lender](https://etherscan.io/address/0x15622c3dbbc5614E6DFa9446603c1779647f01FC) | `grace()`, `expiry()`, `bonusCap()` (setters emit no events) | Any change | Every block |
+| Ondo [subscription](https://etherscan.io/address/0xeac2181075ba0fc53d5141b17943ea9f913954e6) and [redemption](https://etherscan.io/address/0xe1cb24077d77d2fe763fcac63e5653d97dc8d20c) fees | `DefaultFeeConfigUpdated`, `DefaultFeeConfigOverrideUpdated`, `UserFeeConfigUpdated`, `UserFeeConfigOverrideUpdated` | Any | Every block |
 | [Governance Safe](https://etherscan.io/address/0xb8FC49402dF3ee4f8587268FB89fda4d621a8793) | `AddedOwner`, `RemovedOwner`, `ChangedThreshold`, `EnabledModule`, `ChangedGuard` | Any | Every block |
 | [cUSD](https://etherscan.io/address/0xcCcc62962d17b8914c62D74FfB843d73B2a3cccC) | `availableBalance(USDC)` / `totalSupplies(USDC)` | Below 25% | Hourly |
 
