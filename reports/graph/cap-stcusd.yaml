@@ -1,4 +1,4 @@
-# Snapshot: Ethereum block 26724238, December 27, 2026. Tempo last read October 27, 2026.
+# Snapshot: Ethereum block 26724238, December 27, 2026, with same-time Tempo reads.
 slug: cap-stcusd
 title: Cap (stcUSD) — Contract Dependency Graph
 chain: ethereum
@@ -149,12 +149,12 @@ nodes:
   label: Tempo stcUSD Mint Adapter
   category: infra
   link: https://explore.tempo.xyz/address/0x4eec5b8fdfbcdd45dfb29f666d9c34ad38c7afa5
-  note: Sole issuer of Tempo stcUSD; last read October 27, 2026
+  note: Sole issuer of Tempo stcUSD; owner is a remote 24h timelock
 - id: tempo-stcusd
   label: Tempo stcUSD TIP-20
   category: vault
   link: https://explore.tempo.xyz/address/0x20c0000000000000000000008ee4fcff88888888
-  note: About 270 shares implied by the escrow; last read directly October 27, 2026
+  note: 267 shares; sole role admin is a remote 24h timelock
 - id: remote-timelocks
   label: Remote Timelocks (24h)
   category: governance
@@ -164,8 +164,7 @@ nodes:
   label: Remote LayerZero Endpoints
   category: dependency
   link: https://docs.layerzero.network/
-  note: Katana and MegaETH receive routes are 3-of-3 with 15 confirmations; Safe delegates can change them. Tempo last read
-    October 27, 2026
+  note: All receive routes are 3-of-3 with 15 confirmations; Safe delegates can change them
 edges:
 - from: multisig
   to: timelock

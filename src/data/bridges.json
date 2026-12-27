@@ -352,7 +352,7 @@
           "kind": "direct",
           "model": "lock",
           "integration": "LayerZero OFT Adapter (\"LayerZero vault\")",
-          "detail": "Adapter [`0x983a…4137`](https://etherscan.io/address/0x983AEAaA0d0426839158435C43725EA7F45d4137) escrows 94,000 stcUSD (0.21% of Ethereum supply on December 27, 2026), pooled across Katana, MegaETH and Tempo. It cannot mint canonical stcUSD. All Ethereum routes, and the Katana and MegaETH receive routes, require LayerZero Labs, Canary and Twinstake (3-of-3, 15 confirmations). Remote supply is about 90,000 on Katana and 3,700 on MegaETH. Tempo, with about 270, was last read directly on October 27, 2026; its sole issuer is the [Tempo adapter](https://explore.tempo.xyz/address/0x4eec5b8fdfbcdd45dfb29f666d9c34ad38c7afa5).",
+          "detail": "Adapter [`0x983a…4137`](https://etherscan.io/address/0x983AEAaA0d0426839158435C43725EA7F45d4137) escrows 94,000 stcUSD (0.21% of Ethereum supply on December 27, 2026), pooled across Katana, MegaETH and Tempo. It cannot mint canonical stcUSD. All Ethereum routes and all remote receive routes require LayerZero Labs, Canary and Twinstake (3-of-3, 15 confirmations). Remote supply is about 90,000 on Katana, 3,700 on MegaETH and 267 on Tempo, where the sole issuer is the [Tempo adapter](https://explore.tempo.xyz/address/0x4eec5b8fdfbcdd45dfb29f666d9c34ad38c7afa5).",
           "security": {
             "label": "3-of-3",
             "confirmations": 15,
@@ -361,12 +361,12 @@
               "Canary",
               "Twinstake"
             ],
-            "route": "Ethereum↔Katana / MegaETH / Tempo (Tempo side last read 2026-10-27)",
+            "route": "Ethereum↔Katana / MegaETH / Tempo",
             "weak": false,
             "verifiedAt": "2026-12-27",
             "link": "https://etherscan.io/address/0x983AEAaA0d0426839158435C43725EA7F45d4137"
           },
-          "owner": "Ethereum owner, upgrades and endpoint delegate: 24h Timelock [`0xD823…29ab`](https://etherscan.io/address/0xD8236031d8279d82E615aF2BFab5FC0127A329ab). Remote owners are 24h timelocks; the Katana and MegaETH endpoint delegates are 3-of-5 Safes with the same owners as the Ethereum Governance Safe, and can change verifier settings without delay."
+          "owner": "Ethereum owner, upgrades and endpoint delegate: 24h Timelock [`0xD823…29ab`](https://etherscan.io/address/0xD8236031d8279d82E615aF2BFab5FC0127A329ab). Remote owners are 24h timelocks; the remote endpoint delegates are 3-of-5 Safes with the same owners as the Ethereum Governance Safe, and can change verifier settings without delay."
         },
         {
           "slug": "fx-fxusd",

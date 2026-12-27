@@ -4,7 +4,7 @@
 - **Token:** stcUSD (Staked cap USD)
 - **Chain:** Ethereum
 - **Token Address:** [`0x88887bE419578051FF9F4eb6C858A951921D8888`](https://etherscan.io/address/0x88887bE419578051FF9F4eb6C858A951921D8888)
-- **Final Score: 2.77/5.0**
+- **Final Score: 2.70/5.0**
 - **Snapshot:** December 27, 2026
 
 ## Overview + Links
@@ -75,7 +75,7 @@ Anyone can mint cUSD with USDC at the oracle price and stake it, in one block an
 
 No role can mint cUSD or stcUSD without backing. The [verified cUSD code](https://etherscan.io/address/0xbdaa34082f1a1a3c32190a672bc9dd1b69791b97#code) mints only against a USDC transfer in the same call, and stcUSD only against cUSD. A malicious upgrade, reserve asset or price source could still create unbacked cUSD; all three sit behind the 24-hour Timelock.
 
-**Bridge:** a [LayerZero lockbox](https://etherscan.io/address/0x983aeaaa0d0426839158435c43725ea7f45d4137) escrows stcUSD for Katana, MegaETH and Tempo. It holds 94,000 stcUSD (0.21% of supply) and cannot mint on Ethereum. All three routes into Ethereum need 3-of-3 verifiers, and only the Timelock can change them. The 3-of-5 multisig still controls verifier settings on Katana and MegaETH, but the escrow caps the loss. TODO: the Tempo contracts were last read in October because no Tempo RPC is configured; about 270 stcUSD is there.
+**Bridge:** a [LayerZero lockbox](https://etherscan.io/address/0x983aeaaa0d0426839158435c43725ea7f45d4137) escrows stcUSD for Katana, MegaETH and Tempo. It holds 94,000 stcUSD (0.21% of supply) and cannot mint on Ethereum. All three routes into Ethereum need 3-of-3 verifiers, and only the Timelock can change them. The 3-of-5 multisig still controls verifier settings on all three remote chains, but the escrow caps the loss. Remote supplies are fully covered by the escrow (Tempo was read through its public RPC).
 
 ### Collateralization
 
@@ -200,7 +200,7 @@ All gates pass.
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
-**Score: 3.5/5** - Redemption is instant and free, and $33.6M covers any single holder today. It falls between rows 3 and 4 because redemptions stop when that USDC runs out. It was under 15% of reserves for most of November, one borrower can draw most of it without notice, the two largest positions exceed it, and there is no secondary market to fall back on.
+**Score: 3.0/5** - Redemption is instant and free, and $33.6M covers any single holder today. It does not score better because redemptions stop when that USDC runs out. It was under 15% of reserves for most of November, one borrower can draw most of it without notice, the two largest positions exceed it, and there is no secondary market to fall back on.
 
 #### Category 5: Operational Risk (Weight: 5%)
 
@@ -213,9 +213,9 @@ All gates pass.
 | Audits & Historical | 2.25 | 20% | 0.45 |
 | Centralization & Control | 3.17 | 30% | 0.95 |
 | Funds Management | 2.5 | 30% | 0.75 |
-| Liquidity Risk | 3.5 | 15% | 0.525 |
+| Liquidity Risk | 3.0 | 15% | 0.45 |
 | Operational Risk | 2.0 | 5% | 0.10 |
-| **Final Score** | | | **2.77/5.0** |
+| **Final Score** | | | **2.70/5.0** |
 
 ### Risk Tier
 
@@ -232,4 +232,4 @@ All gates pass.
 | [July 31, 2026](https://github.com/yearn/risk-score/pull/369) | 2.39 | Bridge escrow figures corrected to about 38% of supply. Scores unchanged. |
 | [October 13, 2026](https://github.com/yearn/risk-score/pull/509) | 2.45 | Reserves moved to Aave and Ondo; operator debt concentrated in one LBTC-backed borrower. Funds Management 2.3 → 2.5. |
 | [October 27, 2026](https://github.com/yearn/risk-score/pull/555) | 2.77 (provisional) | Rescored under the weakest-link governance rule, with no onchain change: Governance 2.0 → 4.5. Liquidity 3.0 → 3.5 on holder concentration. Deployer EOA's loss bound left open. |
-| [December 27, 2026](https://github.com/yearn/risk-score/pull/657) | 2.77 | Operator loans fell from $56.0M to $17.6M; reserve-vault handoff to the Timelock still pending. Governance 4.5 → 4.0 under the revised rubric row for zero-delay 3-of-5 Safes, with the deployer path found bounded. Audits 2.0 → 2.5 because the unaudited Ondo strategy grew to $10.0M. |
+| [December 27, 2026](https://github.com/yearn/risk-score/pull/657) | 2.70 | Operator loans fell from $56.0M to $17.6M; reserve-vault handoff to the Timelock still pending. Governance 4.5 → 4.0 under the revised rubric row for zero-delay 3-of-5 Safes, with the deployer path found bounded. Audits 2.0 → 2.5 (unaudited Ondo strategy now $10.0M); Liquidity 3.5 → 3.0 (available USDC now covers any single holder). |
