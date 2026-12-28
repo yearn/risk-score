@@ -9,9 +9,9 @@
 
 ## Overview + Links
 
-stcUSD is the yield-bearing ERC-4626 vault for cUSD, Cap's USDC-backed dollar. Yearn's [Flex](./flex.md) accepts it as collateral. About a third of the USDC behind cUSD is lent to trading firms, whose loans are covered by crypto collateral that third-party underwriters post and can lose. The rest sits in Aave and Ondo's tokenized Treasuries. Loan interest and reserve yield raise the stcUSD rate.
+stcUSD is the yield-bearing ERC-4626 vault for cUSD, Cap's USDC-backed dollar. Yearn's [Flex](./flex.md) accepts it as collateral. About a third of the USDC behind cUSD is lent to trading firms, whose loans are covered by crypto collateral that third-party underwriters post and can lose. The rest is USDC supplied to Aave, plus Ondo's tokenized Treasuries (rUSDY). Loan interest and reserve yield raise the stcUSD rate.
 
-Holders can unstake and redeem for USDC in the same block, but only up to the USDC not lent out: $33.6M of $51.2M today, and under 10% of reserves on December 1. A 3-of-5 multisig can still redirect that USDC without a delay.
+Holders can unstake and redeem for USDC in the same block, but only up to the USDC not lent out: $33.6M of $51.2M today. A 3-of-5 multisig can still redirect that USDC without a delay.
 
 **Links:** [Docs](https://docs.cap.app/) · [App](https://cap.app/) · [DefiLlama](https://defillama.com/protocol/cap)
 
@@ -42,7 +42,7 @@ The contract surface is large: more than ten upgradeable core contracts, two sec
 
 ### Bug Bounty
 
-[Sherlock](https://audits.sherlock.xyz/bug-bounties/114) runs a critical-only program paying up to $1M, capped at 10% of funds at risk. It excludes external integrations. No Cap entry was found in the [SEAL Safe Harbor](https://safeharbor.securityalliance.org/) list when last checked on October 4, 2026.
+[Sherlock](https://app.sherlock.xyz/bug-bounties/9) runs a critical-only program paying up to $1M, capped at 10% of funds at risk. It excludes external integrations. No Cap entry was found in the [SEAL Safe Harbor](https://safeharbor.securityalliance.org/) list when last checked on December 28, 2026.
 
 ## Historical Track Record
 
@@ -52,6 +52,7 @@ The contract surface is large: more than ten upgradeable core contracts, two sec
 - **First sizeable liquidation:** earlier ones were under $160 each. On December 5, 2026, the largest borrower fell below its liquidation threshold. Five outside liquidators repaid $100,000 in total ([first](https://etherscan.io/tx/0xa147a0bc60d6564f2aca6e00e2e5b9e194d4150ee65a6a4607b4fdbcd1828cd4), [last](https://etherscan.io/tx/0xda3a36f7d4c7a0fc80b611723055849232ec3dbf8e5e8e8b7f5581ca91cd6eeb)), and depositors took no loss. A full default has not been tested.
 - **Largest repayment:** a borrower that owed $28.9M in October had repaid all but about $170 by December 17, including a [final $9.57M payment](https://etherscan.io/tx/0xa5ab0ee3dfa09977ac7c65ef7117a6a74b2e5d2157734b4cfdc5f6703c8fd933).
 - **Related-party repayment:** in May 2026, a [Cap-linked Safe (2/3)](https://etherscan.io/address/0x97f478562cfc6e4c88b125bac83f2ad83a203d8e) [repaid $4.5M](https://etherscan.io/tx/0xc3afbb05b630671037a7b5f965a8700a74b4047a48e9f44038539039f8aad286) of a borrower's loan and was [paid back in June](https://etherscan.io/tx/0x1f7a5623d54d60704d01c70376442196a88c255194e986da6e981c1e01aac511). Repayment history is therefore not proof of borrower strength.
+- **Redemption pauses:** cUSD was paused twice on June 9, 2026, for [13](https://etherscan.io/tx/0x9907b9d025edc334869d3e5ade824832b08a3ac6448c31ecc88db42907edcd53) and [20 minutes](https://etherscan.io/tx/0x9d7eee1581865a470bc9d6aecd877bea0440afcfe81cb79149dcb26dad222945).
 
 **Holder concentration:** [Pendle's stcUSD wrapper](https://etherscan.io/address/0x25fc71c5db3feee24c404883b77c6a30fae93246) holds 48.1% of supply on behalf of its users. The EOA [`0x826d…4765`](https://etherscan.io/address/0x826da79a1d269ccaeda0b0a2820b278545214765) holds 23.1%, an unidentified [Subvault contract](https://etherscan.io/address/0x31b7d5a2b1ce1871dd642f6aecc0ef68d126b95a) 14.1%, and Cap's own [CapFarm](https://etherscan.io/address/0xac21b22b5aeb11bc32de4ecf59e4538fca48b694) 7.5%.
 
@@ -100,7 +101,7 @@ Health below 1 allows liquidation. The largest loan reaches that point if wstETH
 ## Liquidity Risk
 
 - **Normal exit:** [unstake and redeem for USDC](../flows/cap-stcusd.yaml#redeem-usdc) in one block, with no fee, at the oracle price. If price feeds go stale, holders can still [redeem for a share of reserves](../flows/cap-stcusd.yaml#redeem-basket), which reads no price. A simulated full exit by the 23.1% holder returned $11.5M.
-- **Under stress:** redemptions beyond the [USDC not lent out](https://etherscan.io/address/0xcCcc62962d17b8914c62D74FfB843d73B2a3cccC#readProxyContract) ($33.6M, 65.7% of reserves) revert until loans are repaid; there is no queue. The two largest positions together need about $35.6M. The available share was 10–15% through most of November 2026 and 9.8% on December 1, and the undrawn credit line above could cut it to about 24%. The Ondo part also depends on Ondo's fees, compliance checks and a $15M redemption limit that refills over 24 hours and is shared by all its users.
+- **Under stress:** redemptions beyond the [USDC not lent out](https://etherscan.io/address/0xcCcc62962d17b8914c62D74FfB843d73B2a3cccC#readProxyContract) ($33.6M, 65.7% of reserves) revert until loans are repaid; there is no queue. The two largest positions together need about $35.6M. The available share was under 15% for about half of November 2026 and fell to 4.0% ($1.9M) on December 1 after [one $3.3M redemption](https://etherscan.io/tx/0x052404dfa4f45df265251ba12f99e26ed659c3628bd9e04e7428f40e187afc2b). The undrawn credit line above could cut it to about 24%. The Ondo part also depends on Ondo's fees, compliance checks and a $15M redemption limit that refills over 24 hours and is shared by all its users.
 - **Other way out:** none of useful size. The [DEX pools](https://dexscreener.com/ethereum/0x88887be419578051ff9f4eb6c858a951921d8888) indexed for stcUSD hold under $2,000. Pendle's [March 2027 market](https://app.pendle.finance/trade/markets/0x0a215d6032a73c3fe9022365f10ff76a977b9dd0) has about $650,000.
 
 ## Centralization & Control Risks
@@ -147,7 +148,7 @@ Cap Labs is led by two pseudonymous but established DeFi founders, Benjamin918 (
 
 ## Monitoring
 
-Live alerts: [Cap monitoring](https://curation.yearn.fi/monitoring/cap/) covers the Timelock, the multisig queue, the stcUSD rate and backing, large mints, and withdrawable USDC below 10% of reserves. The same [monitoring code](https://github.com/yearn/monitoring/tree/main/protocols/cap) also checks pauses, price feeds and borrower health every hour, though the page does not list them. The checks below are additional.
+Live alerts: [Cap monitoring](https://curation.yearn.fi/monitoring/cap/) covers the Timelock, the multisig queue, the stcUSD rate and backing, large mints, and withdrawable USDC below 10% of reserves. The same [monitoring code](https://github.com/yearn/monitoring/tree/main/protocols/cap) also checks pauses, price feeds and borrower health every hour, though the page does not list them. The checks below are additional or run more often.
 
 | Target | Getter or event | Threshold | Frequency |
 |--------|-----------------|-----------|-----------|
@@ -157,6 +158,7 @@ Live alerts: [Cap monitoring](https://curation.yearn.fi/monitoring/cap/) covers 
 | [Lender](https://etherscan.io/address/0x15622c3dbbc5614E6DFa9446603c1779647f01FC) | `grace()`, `expiry()`, `bonusCap()` (setters emit no events) | Any change | Every block |
 | Ondo [subscription](https://etherscan.io/address/0xeac2181075ba0fc53d5141b17943ea9f913954e6) and [redemption](https://etherscan.io/address/0xe1cb24077d77d2fe763fcac63e5653d97dc8d20c) fees | `DefaultFeeConfigUpdated`, `DefaultFeeConfigOverrideUpdated`, `UserFeeConfigUpdated`, `UserFeeConfigOverrideUpdated` | Any | Every block |
 | [Governance Safe](https://etherscan.io/address/0xb8FC49402dF3ee4f8587268FB89fda4d621a8793) | `AddedOwner`, `RemovedOwner`, `ChangedThreshold`, `EnabledModule`, `ChangedGuard` | Any | Every block |
+| [cUSD](https://etherscan.io/address/0xcCcc62962d17b8914c62D74FfB843d73B2a3cccC) | `Paused`, `PauseAsset` | Any | Every block |
 | [cUSD](https://etherscan.io/address/0xcCcc62962d17b8914c62D74FfB843d73B2a3cccC) | `availableBalance(USDC)` / `totalSupplies(USDC)` | Below 25% | Hourly |
 
 ---
@@ -167,7 +169,7 @@ Live alerts: [Cap monitoring](https://curation.yearn.fi/monitoring/cap/) covers 
 
 - **Critical: undelayed control of reserves.** A 3-of-5 multisig can redirect the $33.6M of unlent USDC with no delay; a handoff to the 24-hour Timelock is ready but not executed.
 - **Critical: borrower default.** $17.6M (34.3% of backing) is lent to trading firms, 64% of it to two borrowers. A sharp ETH fall or a failed liquidation could leave a loss for cUSD holders.
-- **Exits can stop.** Redemptions work only up to the USDC not lent out. That was 9.8% of reserves on December 1, and one borrower can draw another $21.1M at any time.
+- **Exits can stop.** Redemptions work only up to the USDC not lent out. One borrower can draw $21.1M of it at any time.
 - **Concentrated holders, no secondary market.** The two largest positions exceed the available USDC, and DEX liquidity is negligible.
 - **Unaudited Ondo strategy.** $10.0M sits in a strategy with no published review, and Ondo can block its redemptions.
 
@@ -203,7 +205,7 @@ All gates pass.
 
 #### Category 4: Liquidity Risk (Weight: 15%)
 
-**Score: 3.0/5** - Redemption is instant and free, and $33.6M covers any single holder today. It does not score better because redemptions stop when that USDC runs out. It was under 15% of reserves for most of November, one borrower can draw most of it without notice, the two largest positions exceed it, and there is no secondary market to fall back on.
+**Score: 3.0/5** - Redemption is instant and free, and $33.6M covers any single holder today. It does not score better because redemptions stop when that USDC runs out. It was under 15% of reserves for about half of November and touched 4.0% on December 1, one borrower can draw most of it without notice, the two largest positions exceed it, and there is no secondary market to fall back on.
 
 #### Category 5: Operational Risk (Weight: 5%)
 
@@ -235,4 +237,4 @@ All gates pass.
 | [July 31, 2026](https://github.com/yearn/risk-score/pull/369) | 2.39 | Bridge escrow figures corrected to about 38% of supply. Scores unchanged. |
 | [October 13, 2026](https://github.com/yearn/risk-score/pull/509) | 2.45 | Reserves moved to Aave and Ondo; operator debt concentrated in one LBTC-backed borrower. Funds Management 2.3 → 2.5. |
 | [October 27, 2026](https://github.com/yearn/risk-score/pull/555) | 2.77 (provisional) | Rescored under the weakest-link governance rule, with no onchain change: Governance 2.0 → 4.5. Liquidity 3.0 → 3.5 on holder concentration. Deployer EOA's loss bound left open. |
-| [December 27, 2026](https://github.com/yearn/risk-score/pull/657) | 2.70 | Operator loans fell from $56.0M to $17.6M; reserve-vault handoff to the Timelock still pending. Governance 4.5 → 4.0 under the revised rubric row for zero-delay 3-of-5 Safes, with the deployer path found bounded. Audits 2.0 → 2.5 (unaudited Ondo strategy now $10.0M); Liquidity 3.5 → 3.0 (available USDC now covers any single holder). |
+| [December 27, 2026](https://github.com/yearn/risk-score/pull/657) | 2.70 | Operator loans fell from $56.0M to $17.6M; the reserve-vault handoff to the Timelock is pending. Governance 4.5 → 4.0 (rubric change); Audits 2.0 → 2.5; Liquidity 3.5 → 3.0. |
