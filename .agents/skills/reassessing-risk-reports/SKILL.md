@@ -48,7 +48,11 @@ graph when sufficient report evidence exists. If the report has a flows file,
 move it to the new snapshot and re-judge its blockers following the
 [fund-flows skill](../generating-fund-flows/SKILL.md#reassessment); create a
 missing one when the report meets
-[its condition](../generating-fund-flows/SKILL.md#when-a-flows-file-is-needed). For added, removed, or changed
+[its condition](../generating-fund-flows/SKILL.md#when-a-flows-file-is-needed).
+If the report has a monitoring file, move it to the new snapshot and re-judge
+its limits and statuses following the
+[monitoring skill](../generating-monitoring-files/SKILL.md#reassessment);
+create a missing one, which replaces the report's Monitoring table. For added, removed, or changed
 cross-chain exposure, use the [bridge skill](../assessing-bridge-dependencies/SKILL.md)
 to keep the index consistent. If collateral, allocations, or yield sources in
 the asset's `scripts/dependencies/protocols.yaml` entry change, update the entry,
@@ -87,7 +91,7 @@ re-research or re-score facts that did not change, except where
 [Rubric changes](#rubric-changes) requires a rescore.
 
 - Remove sections the template dropped: Reassessment Triggers (move a
-  still-useful getter and threshold into the Monitoring table), Contract
+  still-useful getter and threshold into the monitoring file), Contract
   Addresses and architecture appendices the dependency graph covers (move a
   deposit or exit sequence into the flows file instead), copied
   rubric, scoring-guideline and tier tables, and a separate Critical Risks list
@@ -98,8 +102,10 @@ re-research or re-score facts that did not change, except where
   fail or pass pending an unverified fact. No checkboxes.
 - Put Key Risks before Key Strengths, collapse the Overview links into one
   line, and rewrite Liquidity Risk as the template's exit bullets.
-- Re-cut the Monitoring table to the template's rules: one timelock-queue
-  row, event rows for each zero-delay holder (two for a Safe), and health rows.
+- Replace the Monitoring table with a
+  [monitoring file](../generating-monitoring-files/SKILL.md) and the
+  template's three-line Monitoring section, and mark each zero-delay row of
+  Critical Permission Paths as monitored or not.
 - Strip `[If Applicable]` / `[If Any]` tags and template comments from headings
   and text; use named links instead of raw hex; round figures as the writing
   rules require; cut repeated facts.
@@ -136,11 +142,11 @@ Say in the PR Summary that the report was migrated.
 ## Self-review
 
 Before opening the PR, apply the [review skill](../reviewing-risk-reports/SKILL.md)
-in a separate review pass over the finished report, graph, flows, and bridge changes.
+in a separate review pass over the finished report, graph, flows, monitoring file, and bridge changes.
 Give a separate reviewer the slug, snapshot date, and files when one is available.
 Fix each confirmed finding or explain its disposition in the PR. Rerun validation.
 
 Fill the [PR template](../../../.github/pull_request_template.md): snapshot
-date, changed facts, graph and flows status, unchanged critical controls, score changes,
+date, changed facts, graph, flows and monitoring status, unchanged critical controls, score changes,
 self-review outcome, and remaining unverified facts. Detail cut from the report
 goes there.

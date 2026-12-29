@@ -1,16 +1,17 @@
-# Monitoring schema (version 1, draft)
+# Monitoring schema (version 1)
 
-A monitoring file, `reports/monitoring/<slug>.yaml`, lists what should be
-watched for one report and whether it is watched today. It follows the
-[fund-flow schema](../../.agents/skills/generating-fund-flows/references/schema.md)
-where it can: the same `as_of`, the same `read` blocks, and graph node ids from
-`reports/graph/<slug>.yaml` used directly. The first example is
-[fx-fxusd.yaml](fx-fxusd.yaml).
+[monitoringSchema.mjs](../../../../src/lib/monitoringSchema.mjs) defines and
+validates the schema; the site page and `check-monitoring` both use it. For a
+complete example, read
+[fx-fxusd.yaml](../../../../reports/monitoring/fx-fxusd.yaml) (a timelock,
+three Safes, two events and fourteen checks).
 
-[monitoringSchema.mjs](../../src/lib/monitoringSchema.mjs) defines and
-validates the schema; see [Checks](#checks). The site shows the file as the
-report's Monitoring tab, at `/report/<slug>/monitoring/`, and rewrites a report
-link `../monitoring/<slug>.yaml#<id>` to that entry.
+A monitoring file lists what should be watched for one report and whether it
+is watched today. It follows the
+[fund-flow schema](../../generating-fund-flows/references/schema.md) where it
+can: the same `as_of`, the same `read` blocks, and graph node ids from
+`reports/graph/<slug>.yaml` used directly. The site shows the file as the
+report's Monitoring tab, at `/report/<slug>/monitoring/`.
 
 | Top-level | Required | Notes |
 |-----------|----------|-------|
@@ -66,7 +67,7 @@ other entry repeats its upgrades, parameters or role changes.
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| `node` | yes | Graph node id of the timelock. |
+| `node` | yes | Graph node id of the timelock. Also the entry's page anchor. |
 | `delay` | yes | Seconds, as the contract returns it. The queue must be checked more often than this. |
 | `delay_getter` | no | `cast` signature of the delay getter. Default `getMinDelay()(uint256)`. |
 | `queue_event` | yes | The event the contract emits when a call is queued (`CallScheduled`, `QueueTransaction`). |
@@ -80,7 +81,7 @@ before they execute.
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| `node` | yes | Graph node id of the Safe. |
+| `node` | yes | Graph node id of the Safe. Also the entry's page anchor. |
 | `threshold`, `owners` | yes | Integers, e.g. `3` and `4`. Never list owner addresses. |
 | `powers` | yes | One line: what it can do with no delay. |
 | `activity` | yes | `{ executed, days }`: transactions executed in the days before the snapshot (the Safe's `nonce()` at both ends). A busy Safe is noisy to watch; this is the evidence for leaving one out. |
@@ -94,7 +95,7 @@ something.
 
 | Field | Required | Notes |
 |-------|----------|-------|
-| `id`, `label` | yes | `id` is the page anchor. |
+| `id`, `label` | yes | `id` is the page anchor (`#router-facets`). |
 | `node` | yes | Contract that emits the event. |
 | `event` | yes | Event name as the contract emits it. |
 | `when` | no | Condition on the event's arguments, in words. |
@@ -156,14 +157,14 @@ after `decimals` and `expr`.
 
 #### Conditions (6)
 
-| Condition | Breached when |
-|-----------|---------------|
-| `changes: true` | The value differs from `raw`. After a reviewed change, update `raw`. |
-| `above: N` | The value is above N. |
-| `below: N` | The value is below N. |
-| `outside: [lo, hi]` | The value is below `lo` or above `hi`. |
-| `falls: true` | The value is lower than at the previous run. |
-| `drop: F` with `window` | The value is at least fraction F below its highest value in the window. `window` is seconds, or `all` for the highest value seen. |
+| Condition | Value | Breached when |
+|-----------|-------|---------------|
+| `changes` | `true` | The value differs from `raw`. After a reviewed change, update `raw`. |
+| `above` | number | The value is above it. |
+| `below` | number | The value is below it. |
+| `outside` | `[low, high]` | The value is below `low` or above `high`. |
+| `falls` | `true` | The value is lower than at the previous run. |
+| `drop` | fraction, with `window` | The value is at least that fraction below its highest value in the window. `window` is seconds, or `all` for the highest value seen. |
 
 #### Bases (4)
 
@@ -176,10 +177,15 @@ The basis says why the limit is where it is, and so when it needs another look.
 | `history` | Set from how often it would have fired. `basis_note` gives the count and period. | Every reassessment. |
 | `exposure` | An absolute amount that depends on supply or position size. | Every reassessment, and when the reference moves. |
 
-## Text
+## Text and anchors
 
 Text fields accept markdown. Addresses in text must be markdown links to their
 explorer page. YAML anchors and aliases are not used.
+
+Every entry is a page anchor: an event or check by its `id`, a timelock or
+Safe by its `node`. Ids must not repeat across the four lists. A report links
+an entry as `../monitoring/<slug>.yaml#<id>`; the site rewrites the link to
+the Monitoring tab.
 
 ## Checks
 
@@ -188,7 +194,7 @@ explorer page. YAML anchors and aliases are not used.
 - **Errors:** schema violations; ids that don't resolve against the graph or
   the file; a `covers` edge the graph does not have; a read through a contract
   named in `independent_of`; a `live` entry in a file with no `monitor`; two
-  entries for one timelock or Safe; an `expr` that does not parse or names
+  entries for one timelock or Safe; an id used twice; an `expr` that does not parse or names
   something that is not a numeric read; YAML anchors; report links to a
   missing monitoring file or anchor (`../monitoring/<slug>.yaml#<id>`).
 - **Warnings** (errors with `--strict`): `as_of` older than the report's latest
@@ -203,8 +209,11 @@ level the value already breaches. `--write` (with `--block`) stores the values
 read and moves `as_of`, and writes nothing unless the re-parsed file matches
 the intended change. Offchain checks are listed for a manual recheck.
 
-## Not built yet
+## Limits of the format
 
-- Graph tags (`delay` on authority edges, `holder` on governance nodes) that
-  would let the validator derive which Safes, timelocks and edges need an
-  entry. Until then `covers` is written by hand.
+- Coverage is not derived. The graph does not yet say which authority edges
+  have no delay or which nodes are Safes, so `covers` is written by hand and
+  nothing flags a zero-delay power that no entry covers.
+- Checks that matter only to one integration, such as a lending market against
+  the asset, have no place here yet. Keep them in the report's appendix for
+  that integration.

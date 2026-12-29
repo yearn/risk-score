@@ -1,5 +1,5 @@
 # Monitoring for the f(x) Protocol fxUSD report (reports/report/fx-fxusd.md).
-# Schema (version 1, draft): reports/monitoring/SCHEMA.md
+# Schema (version 1): .agents/skills/generating-monitoring-files/references/schema.md
 # Node ids resolve against reports/graph/fx-fxusd.yaml.
 
 version: 1
@@ -376,6 +376,23 @@ checks:
           samples show one dip to 0.9954, on November 4, 2026
           ([monitor PR](https://github.com/yearn/monitoring/pull/536)).
     note: This price gates borrowing and redemption and feeds fxSAVE's NAV.
+
+  - id: curve-ema-window
+    label: Curve USDC/fxUSD EMA window
+    period: 1h
+    meaning: warning
+    status: planned
+    reads:
+      window: { contract: dep-curve, getter: "ma_exp_time()(uint256)", raw: "866" }
+    levels:
+      - changes: true
+        severity: high
+        basis: invariant
+        basis_note: 866 is a 10-minute half-life. Curve's DAO or its Emergency DAO Safe can change it with no delay.
+    note: >-
+      A shorter window lets the EMA, and with it fxSAVE's NAV, follow the last
+      block's spot price. The price check above sees a moved price, not a
+      shortened window. No monitor reads this yet.
 
   - id: curve-usdc
     label: USDC in the Curve USDC/fxUSD pool

@@ -151,6 +151,7 @@ const REJECTED = [
   ["event without meaning", (d) => delete d.events[0].meaning, /meaning must be one of/],
   ["event name with a signature", (d) => (d.events[0].event = "RoleGranted(bytes32)"), /event must be an event name/],
   ["duplicate id across events and checks", (d) => (d.events[0].id = "oracle"), /id 'oracle' is used more than once/],
+  ["an id that is also a Safe's node", (d) => (d.events[0].id = "safe"), /id 'safe' is used more than once/],
   ["unknown period", (d) => (check(d, "oracle").period = "hourly"), /period must be one of/],
   ["reads and offchain together", (d) => (check(d, "oracle").offchain = { source: "x", url: "https://x.y" }), /exactly one of reads or offchain/],
   ["neither reads nor offchain", (d) => delete check(d, "price").offchain, /exactly one of reads or offchain/],
@@ -279,8 +280,8 @@ test("fractions round half up", () => {
 
 test("report links into monitoring files must resolve", () => {
   const docs = new Map([["demo", base()]]);
-  assert.deepEqual([...monitoringAnchors(base())].sort(), ["oracle", "price", "ratio", "role"]);
-  const ok = "See [the check](../monitoring/demo.yaml#oracle) and [the file](../monitoring/demo.yaml).";
+  assert.deepEqual([...monitoringAnchors(base())].sort(), ["oracle", "price", "ratio", "role", "safe", "timelock"]);
+  const ok = "See [the check](../monitoring/demo.yaml#oracle), [the Safe](../monitoring/demo.yaml#safe) and [the file](../monitoring/demo.yaml).";
   assert.deepEqual(checkReportMonitoringLinks(ok, docs), []);
   const bad = "[a](../monitoring/demo.yaml#nope) [b](../monitoring/other.yaml#oracle) `[c](../monitoring/none.yaml)`";
   assert.deepEqual(

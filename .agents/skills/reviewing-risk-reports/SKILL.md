@@ -18,8 +18,9 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   outside the assessed scope, dated snapshot sections or change narration,
   figures more precise than the claim needs, copied rubric or tier tables, a
   Reassessment Triggers or Contract Addresses section, a separate Critical
-  Risks list, a Snapshot header longer than a date, monitoring rows already
-  covered by the protocol's live monitoring page, and reports over 300 lines.
+  Risks list, a Snapshot header longer than a date, a Monitoring section
+  that repeats getters or limits the monitoring file holds, and reports over
+  300 lines.
   Also flag raw hex in prose where a named link would do, non-material
   emergency roles listed as permission-table rows, exit mechanics outside
   Liquidity Risk, and template tags or comments (`[If Applicable]`) left in
@@ -65,12 +66,19 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   wallet counted as a multisig, check the evidence for all three conditions of
   the [MPC wallet rule](../../../reports/README.md#mpc-wallet-rule), and that
   the report carries its validation notice.
-- One lean monitoring table with concrete addresses, getters, thresholds and
-  frequency, following the template's Monitoring rules. Flag rows that watch
-  settings only a timelock can change (the queue row covers them), a queue
-  row on an event that timelock never emits or checked less often than its
-  delay allows, missing event rows for zero-delay powers, and dependency
-  internals that are not a loss or exit path.
+- Monitoring. The report's Monitoring section is the template's three lines;
+  the detail is in the monitoring file. Run
+  `uv run scripts/verify_monitoring_params.py <slug>` and check the file
+  against the [monitoring skill](../generating-monitoring-files/SKILL.md).
+  Flag a zero-delay row of Critical Permission Paths with no entry and no
+  "(not monitored)" mark, an entry for a setting only a timelock can change, a
+  queue event that timelock never emits, a collateral check that reads
+  through the oracle it should detect, a `history` limit with no count or one
+  already breached at the snapshot, a `live` status the monitoring repository
+  does not confirm, a "Not covered" line that omits a `not-monitored` or
+  `planned` entry, and dependency internals that are not a loss or exit path.
+  An older report without a monitoring file keeps its table; note it for the
+  next reassessment.
 - Oracle dependencies: for Chainlink feeds, the published market-risk tier for
   the exact feed and chain.
 - Companion graph consistency with contracts, allocations, and mint authority.

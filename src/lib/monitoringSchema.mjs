@@ -7,7 +7,8 @@
  * what a page renders can't drift apart. Dependency-free on purpose: callers
  * pass in parsed YAML, the graph and the report date.
  *
- * Format reference: reports/monitoring/SCHEMA.md
+ * Format reference:
+ * .agents/skills/generating-monitoring-files/references/schema.md
  */
 
 export const SCHEMA_VERSION = 1;
@@ -244,11 +245,14 @@ export function levelCondition(level) {
   return found.length === 1 ? found[0] : null;
 }
 
-/** Page anchors a monitoring file defines: every event and check id. */
+/**
+ * Page anchors a monitoring file defines: every event and check id, and the
+ * node id of every timelock and Safe entry.
+ */
 export function monitoringAnchors(doc) {
   const ids = new Set();
-  for (const key of ["events", "checks"]) {
-    for (const it of Array.isArray(doc?.[key]) ? doc[key] : []) if (isObj(it) && typeof it.id === "string") ids.add(it.id);
+  for (const [key, field] of [["timelocks", "node"], ["safes", "node"], ["events", "id"], ["checks", "id"]]) {
+    for (const it of Array.isArray(doc?.[key]) ? doc[key] : []) if (isObj(it) && typeof it[field] === "string") ids.add(it[field]);
   }
   return ids;
 }
@@ -369,7 +373,8 @@ export function validateMonitoringFile(doc, ctx) {
   const events = list("events");
   const checkIds = new Set(checks.filter(isObj).map((c) => c.id).filter((id) => typeof id === "string"));
 
-  // Anchors are shared by events and checks, so their ids must not repeat.
+  // Every entry is a page anchor (a timelock or Safe by its node id), so ids
+  // must not repeat across the four lists.
   const seenIds = new Set();
   const claimId = (id, where) => {
     if (typeof id !== "string" || !ID.test(id)) return err(`${where}: needs a valid id`);
@@ -408,6 +413,7 @@ export function validateMonitoringFile(doc, ctx) {
   const claimHolder = (node, where) => {
     if (seenHolders.has(node)) err(`${where}: '${node}' already has an entry`);
     seenHolders.add(node);
+    seenIds.add(node);
   };
   for (const [i, t] of list("timelocks").entries()) {
     const where = `timelock ${isObj(t) && typeof t.node === "string" ? `'${t.node}'` : i + 1}`;

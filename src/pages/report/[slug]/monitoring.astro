@@ -87,7 +87,7 @@ const cards = [
       <h2>Timelock monitoring</h2>
       <p class="group-help">Every action behind a timelock shows in its queue before it can execute.</p>
       {plan.timelocks.map((t) => (
-        <div class="entry">
+        <div class="entry" id={t.anchor}>
           <div class="entry-head">
             <div class="entry-title">
               {t.party.url ? <a href={t.party.url} target="_blank" rel="noopener noreferrer">{t.party.label}</a> : t.party.label}
@@ -109,7 +109,7 @@ const cards = [
       <h2>Safe monitoring</h2>
       <p class="group-help">A Safe that can act with no delay is watched through its pending transactions.</p>
       {plan.safes.map((s) => (
-        <div class="entry">
+        <div class="entry" id={s.anchor}>
           <div class="entry-head">
             <div class="entry-title">
               {s.party.url ? <a href={s.party.url} target="_blank" rel="noopener noreferrer">{s.party.label}</a> : s.party.label}

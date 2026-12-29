@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Lints the monitoring files in reports/monitoring/ against schema version 1
- * (src/lib/monitoringSchema.mjs; format reference reports/monitoring/SCHEMA.md).
+ * (src/lib/monitoringSchema.mjs, which the site loader also uses).
  *
  * Errors break the build: schema violations, ids that don't resolve against
  * the graph or the file, `covers` edges the graph does not have, a read

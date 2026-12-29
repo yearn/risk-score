@@ -40,12 +40,16 @@ interface Shared {
 }
 
 export interface TimelockView extends Shared {
+  /** Page anchor: the entry's node id. */
+  anchor: string;
   party: Party;
   delay: string;
   events: string[];
 }
 
 export interface SafeView extends Shared {
+  /** Page anchor: the entry's node id. */
+  anchor: string;
   party: Party;
   signers: string;
   powers: string;
@@ -211,6 +215,7 @@ export function getMonitoringBySlug(slug: string): MonitoringPlan | undefined {
     timelocks: (raw.timelocks ?? []).map(
       (t: any): TimelockView => ({
         ...shared(t),
+        anchor: t.node,
         party: party(t.node),
         delay: formatSeconds(t.delay),
         events: [t.queue_event, ...(t.events ?? [])],
@@ -219,6 +224,7 @@ export function getMonitoringBySlug(slug: string): MonitoringPlan | undefined {
     safes: (raw.safes ?? []).map(
       (s: any): SafeView => ({
         ...shared(s),
+        anchor: s.node,
         party: party(s.node),
         signers: `${s.threshold}/${s.owners}`,
         powers: md(s.powers)!,

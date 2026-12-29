@@ -68,10 +68,10 @@ Run detailed swap or liquidation simulations only when explicitly requested.
    protocol is a dependency: cite it under Funds Management and Dependencies,
    never as this report's own audits, track record or governance.
    Link sibling reports as `./<slug>.md#anchor`; the site rewrites them to
-   report pages. Include monitoring addresses, getters, thresholds
-   and frequency, built by the template's Monitoring rules: a timelock-queue
-   row, event rows for each zero-delay holder (two for a Safe), and a few
-   health rows. Cross-check relevant independent
+   report pages. Note, as you verify each zero-delay power, backing
+   reconciliation and exit condition, the getter that shows it and its value:
+   the [monitoring file](../generating-monitoring-files/SKILL.md) is built
+   from them. Cross-check relevant independent
    research: [L2BEAT](https://l2beat.com/scaling/risk),
    [LlamaRisk](https://www.llamarisk.com/research),
    [Steakhouse](https://kitchen.steakhouse.financial/archive), and
@@ -112,6 +112,9 @@ When a holder's exit has more than one step or a delay (queue, cooldown, swap
 module, wrapper), create the [fund flows](../generating-fund-flows/SKILL.md)
 after the graph, and link the Liquidity Risk exit bullets to its route cards
 instead of describing the steps in the report.
+Create the [monitoring file](../generating-monitoring-files/SKILL.md) last,
+from the finished graph and flows, then write the report's Monitoring section
+and mark the zero-delay rows of Critical Permission Paths from it.
 Add or update the `scripts/dependencies/protocols.yaml` entry (with its `report:`
 field). Then run `uv run scripts/dependencies/render.py json` and commit the regenerated
 `src/data/dependencies.json`; `uv run scripts/check_dependency_coverage.py` fails
@@ -119,7 +122,7 @@ until it matches `protocols.yaml`.
 
 Before publishing, apply the template's writing rules. Check that the report
 states the material loss paths, links the evidence used to score them, and keeps
-monitoring to one table. Then cut: repeated facts, investigation narrative,
+the Monitoring section to the template's three lines. Then cut: repeated facts, investigation narrative,
 over-precise figures, copied rubric or tier tables, and prompt answers that do
 not affect a score or a key risk. Aim for under 300 lines. Put snapshot
 detail and investigation notes in the [PR template](../../../.github/pull_request_template.md).
