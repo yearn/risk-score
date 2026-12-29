@@ -9,7 +9,7 @@
 
 ## Overview + Links
 
-yvUSDT-1 is a Yearn V3 vault on Ethereum. Depositors supply USDT and receive shares that rise in value as the vault earns lending interest. At the snapshot it held $5.34M, all of it lent out: 60% through a Yearn-run Morpho vault, mainly against wstETH and WBTC, and 40% on Spark Lend. The split moves several times a day, and either side can hold nearly everything. There is no leverage, bridge or swap of deposits. Holders can redeem for USDT in one transaction, free, as long as the lending markets have cash; at the snapshot they had enough for everyone. An older Yearn vault holds 81% of the shares.
+yvUSDT-1 is a Yearn V3 vault on Ethereum. Depositors supply USDT and receive shares that rise in value as the vault earns lending interest. At the snapshot it held $5.34M, all of it lent out: 60% through a Yearn-run Morpho vault, mainly against wstETH and WBTC, and 40% on Spark Lend. Yearn shifts the split a few times a week, and either side can hold nearly everything. There is no leverage, bridge or swap of deposits. Holders can redeem for USDT in one transaction, free, as long as the lending markets have cash; at the snapshot they had enough for everyone. An older Yearn vault holds 81% of the shares.
 
 **Links:** [Docs](https://docs.yearn.fi/getting-started/products/yvaults/v3) · [App](https://yearn.fi/v3/1/0x310B7Ea7475A0B449Cfd73bE81522F1B88eFAFaa) · [DefiLlama](https://defillama.com/protocol/yearn-finance)
 
@@ -41,7 +41,7 @@ Yearn runs two programs, each paying up to $200,000: [Immunefi](https://immunefi
 
 ## Funds Management
 
-A [Debt Allocator](https://etherscan.io/address/0x1e9eB053228B1156831759401dE0E115356b8671) contract moves funds between the two strategies automatically. From September 28 to December 29 the average split was 57% Morpho and 43% Spark. Morpho reached 100% at times and Spark 94%.
+A [Debt Allocator](https://etherscan.io/address/0x1e9eB053228B1156831759401dE0E115356b8671) contract [moves funds](../flows/yearn-yvusdt.yaml#rebalance-venues) between the two strategies. It did so 18 times in the four weeks before the snapshot, and far more often in October. From September 28 to December 29 the average split was 57% Morpho and 43% Spark. Morpho reached 100% at times and Spark 94%.
 
 | Strategy | Assets | Share | What it does |
 |---|---|---|---|
@@ -59,11 +59,11 @@ The Morpho vault's markets, each isolated from the others:
 | [cbBTC](https://app.morpho.org/ethereum/market/0x45671fb8d5dea1c4fbca0b8548ad742f6643300eeb8dbd34ad64a658b2b05bca/) | $31.8K | 0.6% | 86% | $50M |
 | [3Jane USD3](https://app.morpho.org/ethereum/market/0xd10718e2454aab539f7b128f46fd4248347bf3da0b360f5e5496709b29d3a4b3/) | $0 | 0% | 91.5% | $1M |
 
-**The USD3 market is the weak one.** [3Jane USD3](./3jane-usd3.md) is a claim on private credit that scores 4.03 and closed redemptions on November 22. The curator [proposed the market](https://etherscan.io/tx/0x6824ae86e39cc7049646f3f735d79172ff87c81fcfc0c4da47b1c54ac800e173) on December 8. On December 11, two minutes after the cap took effect, the vault [lent $269K](https://etherscan.io/tx/0xc5a2bc60d3c0c98fe3afc36e879ed960a8071891452aef184edaf766f7c250fe) there, about 5% of yvUSDT-1. It was [fully withdrawn](https://etherscan.io/tx/0xdd169274125035b8f10af88c2cb4a015c30388cf7c9939d751edae15e0499b2a) by December 15, without a loss, but up to $1M can be lent again at any time.
+**The USD3 market is the weak one.** [3Jane USD3](./3jane-usd3.md) is a claim on private credit that scores 4.03 and closed redemptions on November 22. The curator [proposed the market](https://etherscan.io/tx/0x6824ae86e39cc7049646f3f735d79172ff87c81fcfc0c4da47b1c54ac800e173) on December 8. On December 11, two minutes after the cap took effect, the vault [lent $269K](https://etherscan.io/tx/0xc5a2bc60d3c0c98fe3afc36e879ed960a8071891452aef184edaf766f7c250fe) there, about 5% of yvUSDT-1. It was [fully withdrawn](https://etherscan.io/tx/0xdd169274125035b8f10af88c2cb4a015c30388cf7c9939d751edae15e0499b2a) by December 15, without a loss, but up to $1M can be [lent again](../flows/yearn-yvusdt.yaml#rebalance-markets) at any time.
 
 ### Accessibility
 
-Anyone can deposit USDT atomically, up to a $50M limit. There are no deposit, withdrawal or management fees. Yearn takes 10% of profit, and the Morpho vault takes 5% of its own interest.
+Anyone can [deposit](../flows/yearn-yvusdt.yaml#deposit-direct) USDT atomically, up to a $50M limit. There are no deposit, withdrawal or management fees. Yearn takes 10% of profit, and the Morpho vault takes 5% of its own interest.
 
 ### Collateralization
 
@@ -78,7 +78,7 @@ Anyone can deposit USDT atomically, up to a $50M limit. There are no deposit, wi
 
 ## Liquidity Risk
 
-- **Normal exit:** redeem for USDT in one transaction, free, with no queue or cooldown. At the snapshot both strategies could return their full balances, and a simulated exit of the largest holder paid out all $4.32M.
+- **Normal exit:** [redeem for USDT](../flows/yearn-yvusdt.yaml#redeem-queue) in one transaction, free, with no queue or cooldown. At the snapshot both strategies could return their full balances, and a simulated exit of the largest holder paid out all $4.32M.
 - **Under stress:** a redemption fails for any amount the lending markets cannot pay in cash. Spark's USDT market was 95% lent out, leaving [$12.8M](https://etherscan.io/address/0xe7dF13b8e3d6740fe17CBE928C7334243d86c92f) free against the vault's $2.15M. Every Morpho market had more free cash than the vault had lent there. The tightest was XAUt, with $367K free against $125K.
 - **Other way out:** none needed at current size; no DEX pool was checked.
 
@@ -105,7 +105,7 @@ The vault and its strategies cannot be upgraded. New strategies wait 7 days in Y
 ### Programmability
 
 - Deposits, redemptions, the share price and profit reporting run onchain.
-- The Debt Allocator splits funds between the strategies automatically. Inside the Morpho vault, a single key acting as a bot moves funds between approved markets; it has made about 1,000 such moves since May.
+- Yearn's keeper bots split funds between the strategies through the Debt Allocator. Inside the Morpho vault, a single key moves funds between approved markets; there were 68 such reallocations from September 28 to December 29.
 
 ### External Dependencies
 
