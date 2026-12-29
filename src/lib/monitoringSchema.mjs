@@ -4,12 +4,14 @@
  *
  * Shared by the CLI validator (scripts/check_monitoring.mjs) and the tests,
  * and written for a site loader to use as well, so what the build accepts and
- * what a page renders can't drift apart. Dependency-free on purpose: callers
- * pass in parsed YAML, the graph and the report date.
+ * what a page renders can't drift apart. Callers pass in parsed YAML, the
+ * graph and the report date; nothing here touches the filesystem.
  *
  * Format reference:
  * .agents/skills/generating-monitoring-files/references/schema.md
  */
+
+import { graphPowers, isTagged } from "./graphTags.mjs";
 
 export const SCHEMA_VERSION = 1;
 
@@ -21,7 +23,7 @@ export const CONDITIONS = ["changes", "above", "below", "outside", "falls", "dro
 export const BASES = ["invariant", "mechanism", "history", "exposure"];
 export const SEVERITIES = ["low", "medium", "high", "critical"];
 
-const TOP_FIELDS = ["version", "slug", "title", "as_of", "summary", "monitor", "nodes", "timelocks", "safes", "events", "checks"];
+const TOP_FIELDS = ["version", "slug", "title", "as_of", "summary", "monitor", "nodes", "timelocks", "safes", "events", "checks", "unwatched"];
 const SHARED_FIELDS = ["status", "reason", "covered_by", "covers", "note"];
 const TIMELOCK_FIELDS = ["node", "delay", "delay_getter", "queue_event", "events", ...SHARED_FIELDS];
 const SAFE_FIELDS = ["node", "threshold", "owners", "powers", "activity", ...SHARED_FIELDS];
@@ -239,6 +241,20 @@ export function checkValues(check) {
   return names.map((name) => ({ name: names.length > 1 ? name : "", value: numbers[name] }));
 }
 
+/**
+ * `checkValues` for a page: a schema-valid file can still hold reads its
+ * `expr` cannot combine (a ratio whose stored denominator is 0, such as a pool
+ * with no debt), and that must show as "no value", not fail the build.
+ * @returns {{ values: ReturnType<typeof checkValues>, error?: string }}
+ */
+export function snapshotValues(check) {
+  try {
+    return { values: checkValues(check) };
+  } catch (e) {
+    return { values: [], error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
 /** The single condition a level carries, or null when it has none or several. */
 export function levelCondition(level) {
   const found = CONDITIONS.filter((c) => isObj(level) && level[c] !== undefined);
@@ -408,6 +424,16 @@ export function validateMonitoringFile(doc, ctx) {
   const nonNegInt = (v) => Number.isInteger(v) && v >= 0;
   const posInt = (v) => Number.isInteger(v) && v > 0;
 
+  // What the coverage rules need, collected while the entries are checked.
+  const edgeKey = (e) => `${e.from}\u0000${e.to}`;
+  const timelockEntries = new Set();
+  const safeStatus = new Map();
+  const coveredEdges = new Set();
+  const collectCovers = (it) => {
+    for (const e of Array.isArray(it.covers) ? it.covers : []) if (isObj(e)) coveredEdges.add(edgeKey(e));
+  };
+  const holderOf = (id) => graphNodes.get(id)?.holder;
+
   // Timelocks
   const seenHolders = new Set();
   const claimHolder = (node, where) => {
@@ -424,6 +450,8 @@ export function validateMonitoringFile(doc, ctx) {
     unknownKeys(t, TIMELOCK_FIELDS, where);
     checkContract(t.node, where);
     claimHolder(t.node, where);
+    timelockEntries.add(t.node);
+    if (holderOf(t.node) !== undefined && holderOf(t.node) !== "timelock") err(`${where}: the graph tags '${t.node}' as a ${holderOf(t.node)}, not a timelock`);
     if (!nonNegInt(t.delay)) err(`${where}: delay must be an integer number of seconds`);
     if (t.delay_getter !== undefined && (typeof t.delay_getter !== "string" || !GETTER.test(t.delay_getter))) {
       err(`${where}: delay_getter must be a cast signature like 'delay()(uint256)'`);
@@ -445,6 +473,8 @@ export function validateMonitoringFile(doc, ctx) {
     unknownKeys(s, SAFE_FIELDS, where);
     checkContract(s.node, where);
     claimHolder(s.node, where);
+    safeStatus.set(s.node, s.status);
+    if (holderOf(s.node) !== undefined && holderOf(s.node) !== "safe") err(`${where}: the graph tags '${s.node}' as a ${holderOf(s.node)}, not a safe`);
     if (!posInt(s.threshold) || !posInt(s.owners)) err(`${where}: threshold and owners must be positive integers`);
     else if (s.threshold > s.owners) err(`${where}: threshold ${s.threshold} exceeds ${s.owners} owners`);
     checkText(s.powers, `${where} powers`, true);
@@ -468,6 +498,7 @@ export function validateMonitoringFile(doc, ctx) {
     checkText(e.when, `${where} when`);
     if (!MEANINGS.includes(e.meaning)) err(`${where}: meaning must be one of ${MEANINGS.join(", ")}`);
     checkShared(e, where);
+    collectCovers(e);
   }
 
   // Periodic checks
@@ -483,6 +514,7 @@ export function validateMonitoringFile(doc, ctx) {
     if (!PERIODS.includes(c.period)) err(`${where}: period must be one of ${PERIODS.join(", ")}`);
     if (!MEANINGS.includes(c.meaning)) err(`${where}: meaning must be one of ${MEANINGS.join(", ")}`);
     checkShared(c, where);
+    collectCovers(c);
     for (const k of ["blind_to", "reverts_when"]) checkText(c[k], `${where} ${k}`);
     if (c.see !== undefined) {
       if (c.blind_to === undefined) err(`${where}: see needs blind_to`);
@@ -602,6 +634,44 @@ export function validateMonitoringFile(doc, ctx) {
       checkText(l.basis_note, `${lw} basis_note`);
       if (l.severity !== undefined && !SEVERITIES.includes(l.severity)) err(`${lw}: severity must be one of ${SEVERITIES.join(", ")}`);
       if (l.meaning !== undefined && !MEANINGS.includes(l.meaning)) err(`${lw}: meaning must be one of ${MEANINGS.join(", ")}`);
+    }
+  }
+
+  // Zero-delay powers the file deliberately leaves with no entry.
+  const powers = graphPowers(ctx.graph);
+  const zeroDelay = new Map(powers.zeroDelay.map((e) => [edgeKey(e), e]));
+  const unwatched = new Set();
+  for (const [i, u] of list("unwatched").entries()) {
+    const where = `unwatched ${i + 1}`;
+    if (!isObj(u) || Object.keys(u).sort().join() !== "from,reason,to") {
+      err(`${where} must be { from, to, reason }`);
+      continue;
+    }
+    checkText(u.reason, `${where} reason`, true);
+    const key = edgeKey(u);
+    if (!graphEdges.has(key)) err(`${where}: '${u.from}' → '${u.to}' is not a graph edge`);
+    else if (!zeroDelay.has(key)) err(`${where}: the graph does not tag '${u.from}' → '${u.to}' as delay: none`);
+    if (unwatched.has(key)) err(`${where}: '${u.from}' → '${u.to}' is listed more than once`);
+    unwatched.add(key);
+  }
+
+  // Coverage, derived from the graph's `holder` and `delay` tags. A graph
+  // with no tags asks for nothing, so untagged reports are left alone.
+  if (isTagged(ctx.graph)) {
+    for (const message of powers.untagged) warn(`graph: ${message}`);
+    for (const id of powers.timelocks) {
+      if (!timelockEntries.has(id)) warn(`timelock '${id}' has no entry under timelocks`);
+    }
+    // A watched Safe's queue shows every action before it executes; any
+    // other zero-delay power needs an entry of its own or a stated reason.
+    const queued = (id) => ["live", "planned"].includes(safeStatus.get(id));
+    for (const [key, e] of zeroDelay) {
+      const accounted = coveredEdges.has(key) || queued(e.from);
+      const power = `'${e.from}' → '${e.to}'${e.label ? ` (${e.label})` : ""}`;
+      if (!accounted && !unwatched.has(key)) {
+        warn(`zero-delay power ${power} has no entry: cover it with a check or event, watch its Safe, or list it under unwatched with a reason`);
+      }
+      if (accounted && unwatched.has(key)) warn(`unwatched ${power} is already covered; remove it from unwatched`);
     }
   }
 

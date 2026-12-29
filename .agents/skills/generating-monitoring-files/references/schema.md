@@ -26,6 +26,7 @@ report's Monitoring tab, at `/report/<slug>/monitoring/`.
 | `safes` | no | See [Safe monitoring](#safe-monitoring). |
 | `events` | no | See [Events](#events). |
 | `checks` | no | See [Periodic checks](#periodic-checks). |
+| `unwatched` | no | See [Unwatched powers](#unwatched-powers). |
 
 The four lists are the four ways something is watched. The file names the
 mechanism and what it must catch. How often a queue or an event is polled is
@@ -38,7 +39,7 @@ the monitoring system's choice; only a periodic check states a period.
 | `status` | yes | One of the statuses below. |
 | `reason` | `not-monitored` only | Why it is left out, in one sentence. |
 | `covered_by` | no | Ids of periodic checks that catch the same action after it happens. |
-| `covers` | no | Graph edges this entry catches, as `{ from, to }` node ids. An authority edge with no delay that nothing covers is a gap. |
+| `covers` | no | Graph edges this entry catches, as `{ from, to }` node ids. On an event or check, it accounts for a zero-delay power; see [Coverage](#coverage). |
 | `note` | no | One line of context. |
 
 ### Statuses (3)
@@ -177,6 +178,31 @@ The basis says why the limit is where it is, and so when it needs another look.
 | `history` | Set from how often it would have fired. `basis_note` gives the count and period. | Every reassessment. |
 | `exposure` | An absolute amount that depends on supply or position size. | Every reassessment, and when the reference moves. |
 
+## Unwatched powers
+
+`unwatched` lists zero-delay powers the file deliberately leaves with no
+entry, each as `{ from, to, reason }`. The edge must be tagged `delay: none` in
+the graph. Use it for a power that cannot cause a material loss or block
+exits, and say why in one sentence. A material power that is not watched gets
+a `not-monitored` entry instead, so it has an anchor the report can link.
+
+## Coverage
+
+When the graph carries
+[holder and delay tags](../../generating-dependency-graphs/references/schema.md#holder-and-delay-tags),
+the validator derives what the file must account for:
+
+- Every node tagged `timelock` that acts on something has an entry under
+  `timelocks`.
+- Every edge tagged `delay: none` is accounted for in one of three ways: an
+  event or check names it in `covers`; its Safe has an entry that is `live` or
+  `planned`, whose queue shows every action before it executes; or it is
+  listed under `unwatched`.
+- A `safes` entry sits on a node tagged `safe`, and a `timelocks` entry on a
+  node tagged `timelock`.
+
+A graph with no tags asks for nothing.
+
 ## Text and anchors
 
 Text fields accept markdown. Addresses in text must be markdown links to their
@@ -198,7 +224,11 @@ the Monitoring tab.
   something that is not a numeric read; YAML anchors; report links to a
   missing monitoring file or anchor (`../monitoring/<slug>.yaml#<id>`).
 - **Warnings** (errors with `--strict`): `as_of` older than the report's latest
-  assessment date; unused `nodes`; a read that `expr` leaves out.
+  assessment date; unused `nodes`; a read that `expr` leaves out; and, on a
+  tagged graph, the [coverage](#coverage) gaps: a zero-delay power with no
+  entry, a timelock with no entry, an `unwatched` power that is already
+  covered, a signer's authority edge with no `delay`, and a governance node
+  that acts on something with no `holder`.
 
 `uv run scripts/verify_monitoring_params.py <slug>` re-reads every stored
 value at `as_of` and fails on a changed one: each `raw`, each timelock's
@@ -211,9 +241,11 @@ the intended change. Offchain checks are listed for a manual recheck.
 
 ## Limits of the format
 
-- Coverage is not derived. The graph does not yet say which authority edges
-  have no delay or which nodes are Safes, so `covers` is written by hand and
-  nothing flags a zero-delay power that no entry covers.
+- Coverage is derived only for a graph that carries the holder and delay
+  tags. Most graphs do not yet; each gets them when its report gets a
+  monitoring file.
+- `covers` and a watched Safe account for an edge as a whole. An edge that
+  carries two roles is accounted for when either is covered.
 - Checks that matter only to one integration, such as a lending market against
   the asset, have no place here yet. Keep them in the report's appendix for
   that integration.

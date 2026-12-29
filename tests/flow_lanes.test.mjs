@@ -157,3 +157,37 @@ test("a label on a short arrow may be wider than the arrow, but stays inside the
   assert.ok(call.labelX - widest / 2 >= 8 && call.labelX + widest / 2 <= d.width - 8);
   assert.equal(call.label.at(-1).endsWith("…"), false);
 });
+
+test("a blocker mark stays inside the drawing, also on the last lane", () => {
+  const blocked = [{ condition: "c", consequence: "d" }];
+  const long = "A token with quite a long descriptive name that fills the lane";
+  const steps = [
+    { type: "transfer", from: "user", to: "pool", asset: "X", blocked_when: blocked },
+    { type: "transfer", from: "pool", to: "user", asset: "X", blocked_when: blocked },
+    { type: "burn", holder: "pool", asset: long, blocked_when: blocked },
+    { type: "mint", to: "pool", asset: "X", blocked_when: blocked },
+    { type: "swap", at: "pool", from_asset: long, to_asset: long, blocked_when: blocked },
+    { type: "call", from: "pool", to: "pool", function: "poke", action: long, blocked_when: blocked },
+    { type: "burn", holder: "user", asset: long, blocked_when: blocked },
+    { type: "burn", holder: "pool", asset: long },
+  ];
+  const d = laneDiagram(steps, TEXT);
+  assert.equal(d.lanes.at(-1).id, "pool");
+  for (const r of d.rows.filter((row) => row.blocked)) {
+    assert.ok(r.markX - 7 >= 0 && r.markX + 7 <= d.width, `${r.kind} '${r.text ?? r.label}': mark at ${r.markX} of ${d.width}`);
+    if (r.kind === "pill") {
+      // The mark sits clear of the pill, and the pill stays inside too.
+      assert.equal(r.markX, r.x + r.width / 2 + 12);
+      assert.ok(r.x - r.width / 2 >= 4);
+    } else {
+      assert.ok(Math.min(r.x1, r.x2) < r.markX && r.markX < Math.max(r.x1, r.x2));
+    }
+  }
+  // A pill with no blocker has no mark and may use the full width.
+  const plain = d.rows.at(-1);
+  assert.equal(plain.markX, undefined);
+  assert.ok(plain.x + plain.width / 2 <= d.width - 4);
+  // A short blocked pill on the last lane is not moved: there is room already.
+  const mint = d.rows[3];
+  assert.equal(mint.x, d.lanes.at(-1).x);
+});

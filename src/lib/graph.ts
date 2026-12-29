@@ -3,6 +3,7 @@ import path from "node:path";
 import yaml from "js-yaml";
 import { getReportBySlug } from "./reports";
 import { FLOW_KINDS, graphHeading } from "./graphStyle";
+import { edgeTagProblem, nodeTagProblem } from "./graphTags.mjs";
 
 const GRAPH_DIR = path.resolve("reports/graph");
 
@@ -27,6 +28,12 @@ export interface GraphNode {
    * explicitly tagged nodes are probed — never detected from labels or IDs.
    */
   morphoVault?: "v1" | "v2";
+  /**
+   * What kind of account a governance node is (src/lib/graphTags.mjs). With
+   * the edges' `delay`, it lets the monitoring validator find a zero-delay
+   * power that nothing watches.
+   */
+  holder?: "safe" | "eoa" | "mpc" | "timelock" | "contract";
   /** Set at build time by expandCrossLinks; never present in YAML. */
   _inlinedFromSlug?: string;
 }
@@ -36,6 +43,8 @@ export interface GraphEdge {
   to: string;
   kind: string;
   label?: string;
+  /** How long an action through this authority edge waits: `none`, `48h`, `3d`. */
+  delay?: string;
 }
 
 export interface Graph {
@@ -133,6 +142,8 @@ function validate(slug: string, raw: unknown): Graph {
       throw new Error(
         `[graph:${slug}] node '${n.id}' has a non-https link '${n.link}'`,
       );
+    const tagProblem = nodeTagProblem(n);
+    if (tagProblem) throw new Error(`[graph:${slug}] ${tagProblem}`);
   }
   for (const e of g.edges) {
     if (!nodeIds.has(e.from))
@@ -148,6 +159,8 @@ function validate(slug: string, raw: unknown): Graph {
         `[graph:${slug}] edge '${e.from}' → '${e.to}' has unknown kind '${e.kind}'. ` +
           `Allowed: ${[...ALLOWED_EDGE_KINDS].sort().join(", ")}`,
       );
+    const tagProblem = edgeTagProblem(e);
+    if (tagProblem) throw new Error(`[graph:${slug}] ${tagProblem}`);
   }
   return {
     slug,

@@ -58,8 +58,8 @@ const HEAD = 8;
               {r.blocked && (
                 <g class:list={["mark", r.blocked]}>
                   <title>{BLOCK_TITLE[r.blocked]}</title>
-                  <circle cx={r.x + r.width / 2 + 12} cy={r.y} r="7" />
-                  <text x={r.x + r.width / 2 + 12} y={r.y} text-anchor="middle" dominant-baseline="central">!</text>
+                  <circle cx={r.markX} cy={r.y} r="7" />
+                  <text x={r.markX} y={r.y} text-anchor="middle" dominant-baseline="central">!</text>
                 </g>
               )}
             </g>
@@ -76,8 +76,8 @@ const HEAD = 8;
             {r.blocked && (
               <g class:list={["mark", r.blocked]}>
                 <title>{BLOCK_TITLE[r.blocked]}</title>
-                <circle cx={r.x2 - dir * 26} cy={r.y} r="7" />
-                <text x={r.x2 - dir * 26} y={r.y} text-anchor="middle" dominant-baseline="central">!</text>
+                <circle cx={r.markX} cy={r.y} r="7" />
+                <text x={r.markX} y={r.y} text-anchor="middle" dominant-baseline="central">!</text>
               </g>
             )}
           </g>

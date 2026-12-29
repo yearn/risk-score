@@ -251,6 +251,27 @@ const cards = [
     </section>
   )}
 
+  {plan.unwatched.length > 0 && (
+    <section class="group" id="unwatched">
+      <h2>Powers with no entry</h2>
+      <p class="group-help">Actions with no delay that are left unwatched on purpose, and why.</p>
+      {plan.unwatched.map((u) => (
+        <div class="entry">
+          <div class="entry-head">
+            <div class="entry-title">
+              {u.from.url ? <a href={u.from.url} target="_blank" rel="noopener noreferrer">{u.from.label}</a> : u.from.label}
+              {" → "}
+              {u.to.url ? <a href={u.to.url} target="_blank" rel="noopener noreferrer">{u.to.label}</a> : u.to.label}
+            </div>
+            <span class="status not-monitored">Not monitored</span>
+          </div>
+          {u.role && <p class="entry-sub">{u.role}</p>}
+          <p class="entry-text" set:html={u.reason} />
+        </div>
+      ))}
+    </section>
+  )}
+
   <SourceLink path={`reports/monitoring/${slug}.yaml`} label="Monitoring file" />
 </BaseLayout>
 

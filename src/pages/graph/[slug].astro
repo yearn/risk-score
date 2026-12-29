@@ -1,6 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ReportTabs from "../../components/ReportTabs.astro";
+import { delayText } from "../../lib/graphTags.mjs";
 import {
   getGraphSlugs,
   getGraphBySlug,
@@ -85,7 +86,7 @@ const cyData = {
     target: e.to,
     kind: e.kind,
     kindLabel: kindLabel(e.kind),
-    label: e.label ?? "",
+    label: [e.label, e.delay ? delayText(e.delay) : ""].filter(Boolean).join(" · "),
   })),
 };
 

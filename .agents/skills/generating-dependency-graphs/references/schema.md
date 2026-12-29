@@ -26,6 +26,7 @@ For complete examples, read [yearn-yvusdc.yaml](../../../../reports/graph/yearn-
 | `link` | no | HTTPS URL; useful for addressless dependencies. Market IDs belong here, never in `address`. |
 | `note` | no | Human-readable context shown in the details panel. |
 | `morphoVault` | no | `v1` or `v2`; requires `address`. See [Morpho expansion](morpho.md) before using. |
+| `holder` | no | What kind of account a governance node is; see [Holder and delay tags](#holder-and-delay-tags). |
 
 ## Edge fields
 
@@ -34,6 +35,7 @@ For complete examples, read [yearn-yvusdc.yaml](../../../../reports/graph/yearn-
 | `from`, `to` | yes | Existing node IDs. Direction follows the meanings below. |
 | `kind` | yes | One of the eleven edge kinds below. |
 | `label` | no | Include allocation percentages/amounts and actual authority role names where known. All labels appear in the panel; only `allocates-to` and `deposits-into` labels appear on the canvas. |
+| `delay` | no | How long an action through an authority edge waits; see [Holder and delay tags](#holder-and-delay-tags). |
 
 ## Vocabulary
 
@@ -72,3 +74,31 @@ changes in [graph.ts](../../../../src/lib/graph.ts),
 
 `allocates-to`, `deposits-into`, and `routes-through` carry capital flow and
 participate in downstream cross-graph expansion. Authority edges do not.
+
+### Holder and delay tags
+
+Two optional tags say who can act and how fast. The monitoring validator reads
+them to find a zero-delay power that nothing watches
+([monitoring schema](../../generating-monitoring-files/references/schema.md#checks)),
+so a graph whose report has a monitoring file should carry them.
+[graphTags.mjs](../../../../src/lib/graphTags.mjs) defines both.
+
+`holder`, on a governance node:
+
+| Value | Use for |
+|-------|---------|
+| `safe` | A Safe multisig. |
+| `eoa` | A single key. |
+| `mpc` | An MPC wallet. |
+| `timelock` | A timelock contract. |
+| `contract` | Anything code-governed with no signer: a governor, a vote-escrow token. |
+
+`delay`, on a `holds-role`, `controls`, `manages` or `mints` edge: `none`, or a
+whole number of minutes, hours or days (`30m`, `48h`, `3d`). It is the wait
+before an action through that edge takes effect. An edge from a Safe that
+holds a role directly is `none`; an edge from a timelock carries that
+timelock's delay. Write the delay here, not in the label: the page appends it.
+
+Tag every authority edge that leaves a `safe`, `eoa` or `mpc` node, and give a
+`holder` to every governance node that acts on something. `check-monitoring`
+warns about either gap once a graph uses the tags.

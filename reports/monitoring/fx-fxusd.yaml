@@ -474,3 +474,26 @@ checks:
         basis_note: >-
           The shared stablecoin monitor's limit. The Curve EMA dipped to
           0.9954 on November 4, 2026 and stayed above this.
+
+# Zero-delay powers in the graph that are left with no entry, and why.
+unwatched:
+  - from: operational-multisig
+    to: fxSP
+    reason: >-
+      It can move the pool's USDC only into the Aave strategy the timelock
+      chose, up to the capacity the timelock set.
+  - from: operational-multisig
+    to: fxsp-gauge
+    reason: >-
+      The role manages the gauge's reward tokens. The staked pool shares can
+      be withdrawn only by fxSAVE.
+  - from: operational-multisig
+    to: fxusd-oft-adapter
+    reason: >-
+      The adapter cannot mint Ethereum fxUSD. Its owner reaches only the fxUSD
+      it locks, 39,200 at the report's snapshot (0.41% of supply).
+  - from: base-bridge-owner
+    to: fxusd-base
+    reason: >-
+      It owns only the Base representation of fxUSD, 39,200 at the report's
+      snapshot.

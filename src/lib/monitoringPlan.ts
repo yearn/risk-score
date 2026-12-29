@@ -5,7 +5,7 @@ import { getGraphBySlug, explorerUrl } from "./graph";
 import { renderInline } from "./parseReport";
 import {
   validateMonitoringFile,
-  checkValues,
+  snapshotValues,
   conditionText,
   formatSeconds,
   formatValue,
@@ -90,6 +90,15 @@ export interface CheckView extends Shared {
   revertsWhen?: string;
 }
 
+/** A zero-delay power the file leaves with no entry, with its reason. */
+export interface UnwatchedView {
+  from: Party;
+  to: Party;
+  /** The graph edge's label: the role or ownership the power comes from. */
+  role?: string;
+  reason: string;
+}
+
 export interface MonitoringPlan {
   slug: string;
   title: string;
@@ -101,6 +110,7 @@ export interface MonitoringPlan {
   safes: SafeView[];
   events: EventView[];
   checks: CheckView[];
+  unwatched: UnwatchedView[];
   /** Entries per list, and how many of them run today. */
   counts: Record<"timelocks" | "safes" | "events" | "checks", { live: number; total: number }>;
   notMonitored: number;
@@ -181,7 +191,8 @@ export function getMonitoringBySlug(slug: string): MonitoringPlan | undefined {
   });
 
   const snapshot = (c: any): string[] => {
-    const numbers = checkValues(c);
+    const { values: numbers, error } = snapshotValues(c);
+    if (error) return [`No value at the snapshot: ${esc(error)}`];
     if (numbers.length) {
       return numbers.map(({ name, value }) => `${name ? `${esc(name)}: ` : ""}${esc(formatValue(value, c.value))}`);
     }
@@ -269,6 +280,13 @@ export function getMonitoringBySlug(slug: string): MonitoringPlan | undefined {
     ),
   };
 
+  const unwatched: UnwatchedView[] = (raw.unwatched ?? []).map((u: any) => ({
+    from: party(u.from),
+    to: party(u.to),
+    role: graph?.edges.find((e) => e.from === u.from && e.to === u.to)?.label,
+    reason: md(u.reason)!,
+  }));
+
   const all: Shared[] = [...view.timelocks, ...view.safes, ...view.events, ...view.checks];
   const count = (list: Shared[]) => ({ live: list.filter((i) => i.status === "live").length, total: list.length });
   const asOf = raw.as_of.date instanceof Date ? raw.as_of.date : new Date(String(raw.as_of.date));
@@ -280,13 +298,14 @@ export function getMonitoringBySlug(slug: string): MonitoringPlan | undefined {
     summary: md(raw.summary)!,
     monitorId: raw.monitor?.id,
     ...view,
+    unwatched,
     counts: {
       timelocks: count(view.timelocks),
       safes: count(view.safes),
       events: count(view.events),
       checks: count(view.checks),
     },
-    notMonitored: all.filter((i) => i.status === "not-monitored").length,
+    notMonitored: all.filter((i) => i.status === "not-monitored").length + unwatched.length,
     planned: all.filter((i) => i.status === "planned").length,
   };
 }

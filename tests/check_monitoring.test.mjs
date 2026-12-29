@@ -13,6 +13,7 @@ import {
   formatSeconds,
   conditionText,
   checkValues,
+  snapshotValues,
 } from "../src/lib/monitoringSchema.mjs";
 import { checkMonitoringCorpus, checkReportMonitoringLinks } from "../scripts/check_monitoring.mjs";
 import { KNOWN_CHAINS } from "../scripts/check_graphs.mjs";
@@ -333,4 +334,111 @@ test("check values come from the stored reads", () => {
   assert.deepEqual(show("price"), []);
   check(doc, "ratio").value = { format: "number" };
   assert.deepEqual(show("ratio"), ["collateral=3.00", "debt=1.00", "price=1.00"]);
+});
+
+// The same graph with holder and delay tags, which turn the coverage rules on.
+const TAGGED = {
+  ...GRAPH,
+  nodes: GRAPH.nodes.map((n) =>
+    n.id === "safe" ? { ...n, category: "governance", holder: "safe" } : n.id === "timelock" ? { ...n, category: "governance", holder: "timelock" } : n,
+  ),
+  edges: [
+    { from: "safe", to: "pool", kind: "holds-role", label: "ORACLE_ROLE", delay: "none" },
+    { from: "safe", to: "token", kind: "holds-role", label: "PAUSER", delay: "none" },
+    { from: "timelock", to: "token", kind: "controls", delay: "2d" },
+  ],
+};
+/** base(), with every zero-delay power of TAGGED accounted for. */
+const covered = (fn) =>
+  mutate((d) => {
+    check(d, "oracle").covers = [{ from: "safe", to: "pool" }];
+    d.unwatched = [{ from: "safe", to: "token", reason: "Pauses transfers only." }];
+    fn?.(d);
+  });
+const tagged = (doc) => run(doc, { graph: TAGGED });
+
+test("a tagged graph with every power accounted for has no issues", () => {
+  assert.deepEqual(tagged(covered()), []);
+});
+
+test("coverage: a zero-delay power needs a cover, a watched Safe or a stated reason", () => {
+  const uncovered = covered((d) => delete check(d, "oracle").covers);
+  assert.deepEqual(warns(tagged(uncovered)), [
+    "zero-delay power 'safe' → 'pool' (ORACLE_ROLE) has no entry: cover it with a check or event, watch its Safe, or list it under unwatched with a reason",
+  ]);
+  // The Safe's own `covers` does not count while it is not watched ...
+  assert.deepEqual(uncovered.safes[0].covers, [{ from: "safe", to: "pool" }]);
+  // ... but a watched Safe's queue accounts for every power it holds.
+  for (const status of ["live", "planned"]) {
+    const watched = covered((d) => {
+      delete check(d, "oracle").covers;
+      delete d.unwatched;
+      delete d.safes[0].reason;
+      d.safes[0].status = status;
+    });
+    assert.deepEqual(tagged(watched), [], status);
+  }
+  const event = covered((d) => {
+    delete check(d, "oracle").covers;
+    d.events[0].covers = [{ from: "safe", to: "pool" }];
+  });
+  assert.deepEqual(tagged(event), []);
+});
+
+test("coverage: an unwatched power must be a zero-delay edge, with a reason, and not covered as well", () => {
+  for (const [name, fn, pattern] of [
+    ["not an edge", (d) => (d.unwatched[0].to = "pool-oracle"), /unwatched 1: 'safe' → 'pool-oracle' is not a graph edge/],
+    ["an edge with a delay", (d) => (d.unwatched[0] = { from: "timelock", to: "token", reason: "x" }), /does not tag 'timelock' → 'token' as delay: none/],
+    ["no reason", (d) => delete d.unwatched[0].reason, /unwatched 1 must be \{ from, to, reason \}/],
+    ["extra key", (d) => (d.unwatched[0].note = "x"), /unwatched 1 must be \{ from, to, reason \}/],
+    ["listed twice", (d) => d.unwatched.push({ ...d.unwatched[0] }), /is listed more than once/],
+    ["not a list", (d) => (d.unwatched = {}), /'unwatched' must be a list/],
+  ]) {
+    const found = errors(tagged(covered(fn)));
+    assert.ok(found.some((m) => pattern.test(m)), `${name}: expected ${pattern}, got:\n${found.join("\n") || "(no errors)"}`);
+  }
+  const both = covered((d) => d.unwatched.push({ from: "safe", to: "pool", reason: "Covered too." }));
+  assert.deepEqual(warns(tagged(both)), ["unwatched 'safe' → 'pool' (ORACLE_ROLE) is already covered; remove it from unwatched"]);
+});
+
+test("coverage: a timelock that acts needs an entry, and entries sit on the right kind of node", () => {
+  assert.deepEqual(warns(tagged(covered((d) => (d.timelocks = [])))), ["timelock 'timelock' has no entry under timelocks"]);
+  const swapped = covered((d) => {
+    d.timelocks[0].node = "safe";
+    d.safes[0].node = "timelock";
+  });
+  const found = errors(tagged(swapped)).join("\n");
+  assert.match(found, /the graph tags 'safe' as a safe, not a timelock/);
+  assert.match(found, /the graph tags 'timelock' as a timelock, not a safe/);
+});
+
+test("coverage: a tagged graph must be tagged all the way", () => {
+  const partial = {
+    ...TAGGED,
+    nodes: [...TAGGED.nodes, { id: "council", category: "governance", address: A(7) }],
+    edges: [...TAGGED.edges, { from: "safe", to: "pool-oracle", kind: "controls" }, { from: "council", to: "safe", kind: "controls" }],
+  };
+  assert.deepEqual(warns(run(covered(), { graph: partial })), [
+    "graph: edge 'safe' → 'pool-oracle' has no delay tag",
+    "graph: governance node 'council' has no holder tag",
+  ]);
+});
+
+test("coverage: an untagged graph asks for nothing, but unwatched then has nothing to point at", () => {
+  assert.deepEqual(run(base()), []);
+  const found = errors(run(mutate((d) => (d.unwatched = [{ from: "safe", to: "pool", reason: "x" }]))));
+  assert.deepEqual(found, ["unwatched 1: the graph does not tag 'safe' → 'pool' as delay: none"]);
+});
+
+test("a value the stored reads cannot give is reported, not thrown", () => {
+  // Zero debt is a valid state for a pool, and the file that records it is
+  // valid: the page must still build.
+  const doc = mutate((d) => (check(d, "ratio").reads.debt.raw = "0"));
+  assert.deepEqual(run(doc), []);
+  assert.throws(() => checkValues(check(doc, "ratio")), /division by zero/);
+  assert.deepEqual(snapshotValues(check(doc, "ratio")), { values: [], error: "division by zero" });
+  const ok = snapshotValues(check(base(), "ratio"));
+  assert.equal(ok.error, undefined);
+  assert.equal(fractionToDecimal(ok.values[0].value, 2), "3.00");
+  assert.deepEqual(snapshotValues(check(base(), "oracle")), { values: [] });
 });

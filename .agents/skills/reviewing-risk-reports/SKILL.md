@@ -70,7 +70,9 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   the detail is in the monitoring file. Run
   `uv run scripts/verify_monitoring_params.py <slug>` and check the file
   against the [monitoring skill](../generating-monitoring-files/SKILL.md).
-  Flag a zero-delay row of Critical Permission Paths with no entry and no
+  Flag a graph with no holder and delay tags (nothing checks coverage without
+  them), an `unwatched` power that can cause a material loss or block exits,
+  a zero-delay row of Critical Permission Paths with no entry and no
   "(not monitored)" mark, an entry for a setting only a timelock can change, a
   queue event that timelock never emits, a collateral check that reads
   through the oracle it should detect, a `history` limit with no count or one

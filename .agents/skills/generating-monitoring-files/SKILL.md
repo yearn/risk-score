@@ -31,7 +31,11 @@ entry instead of repeating its getter or limit.
    and Liquidity Risk sections, the graph, and the flows file when there is
    one. Reuse graph node ids; declare only contracts the graph leaves out,
    such as price feeds.
-2. Read the [schema](references/schema.md) and the example it links.
+2. Read the [schema](references/schema.md) and the example it links. If the
+   graph has no
+   [holder and delay tags](../generating-dependency-graphs/references/schema.md#holder-and-delay-tags),
+   add them first: `npm run check-monitoring` then lists every zero-delay
+   power the file does not account for.
 3. **Timelocks.** One entry per timelock on a material control path, with the
    delay read onchain and the queue event as the contract emits it. It covers
    everything behind that timelock: add no entry for upgrades, parameters or
@@ -46,7 +50,10 @@ entry instead of repeating its getter or limit.
    role member) and write a periodic check on it. State works in any
    monitoring system and catches the change whoever made it. Add an `events`
    entry only where no getter shows the action: an EOA or MPC wallet, a facet
-   or module change, a transfer to an unexpected receiver.
+   or module change, a transfer to an unexpected receiver. Name the graph
+   edges each check or event catches in `covers`. A zero-delay power that
+   cannot cause a material loss or block exits goes under `unwatched` with the
+   reason; a material one that is not watched gets a `not-monitored` entry.
 6. **Invariants.** Every equality or bound the report's Provability or
    Collateralization section verified onchain becomes a check with a formula
    (`total_supply - debt - legacy`, escrow against bridged supply, assets
@@ -91,7 +98,7 @@ entry instead of repeating its getter or limit.
 
 ```bash
 uv run scripts/verify_monitoring_params.py <slug>   # every stored value matches at as_of
-npm run check-monitoring                            # strict: schema, ids, stale as_of, unused nodes
+npm run check-monitoring                            # strict: schema, ids, coverage, stale as_of
 npm test
 npm run build
 ```
