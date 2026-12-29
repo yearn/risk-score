@@ -1,0 +1,187 @@
+---
+import type { LaneDiagram } from "../lib/flows";
+
+/**
+ * Draws a route's lane diagram (layout: src/lib/flowLanes.mjs) as inline SVG.
+ * It keeps its natural size and scrolls sideways on a narrow screen, so the
+ * labels stay readable. The step list under it is the text alternative.
+ */
+interface Props {
+  diagram: LaneDiagram;
+  label: string;
+}
+
+const { diagram: d, label } = Astro.props;
+const BLOCK_TITLE = { active: "Blocked at the snapshot", potential: "Can block", unknown: "Unverified blocker" } as const;
+const HEAD = 8;
+---
+
+{d.lanes.length > 0 && (
+  <div class="lanes">
+    <svg width={d.width} height={d.height} viewBox={`0 0 ${d.width} ${d.height}`} role="img" aria-label={`${label}: steps as lanes`}>
+      {d.lanes.map((l) => (
+        <line class="lifeline" x1={l.x} y1={d.lifeline.top} x2={l.x} y2={d.lifeline.bottom} />
+      ))}
+      {d.lanes.map((l) => (
+        <g>
+          <title>{l.title}</title>
+          <rect class="lane-head" x={l.x - l.width / 2} y={d.header.top} width={l.width} height={d.header.height} rx="8" />
+          {l.role ? (
+            <>
+              <text class="lane-name" x={l.x} y={d.header.top + d.header.height / 2 - 8} text-anchor="middle" dominant-baseline="central">{l.label[0]}</text>
+              <text class="lane-role" x={l.x} y={d.header.top + d.header.height / 2 + 9} text-anchor="middle" dominant-baseline="central">{l.role}</text>
+            </>
+          ) : (
+            l.label.map((line, i) => (
+              <text class="lane-name" x={l.x} y={d.header.top + d.header.height / 2 + (i - (l.label.length - 1) / 2) * 16} text-anchor="middle" dominant-baseline="central">
+                {line}
+              </text>
+            ))
+          )}
+        </g>
+      ))}
+
+      {d.rows.map((r) => {
+        if (r.kind === "wait") {
+          return (
+            <g>
+              <rect class="wait" x={r.x} y={r.y - 15} width={r.width} height="30" rx="6" />
+              <text class="row-text" x={r.x + r.width / 2} y={r.y} text-anchor="middle" dominant-baseline="central">{r.text}</text>
+            </g>
+          );
+        }
+        if (r.kind === "pill") {
+          return (
+            <g>
+              <rect class:list={["pill", r.tone]} x={r.x - r.width / 2} y={r.y - 12} width={r.width} height="24" rx="12" />
+              <text class="row-text" x={r.x} y={r.y} text-anchor="middle" dominant-baseline="central">{r.text}</text>
+              {r.blocked && (
+                <g class:list={["mark", r.blocked]}>
+                  <title>{BLOCK_TITLE[r.blocked]}</title>
+                  <circle cx={r.x + r.width / 2 + 12} cy={r.y} r="7" />
+                  <text x={r.x + r.width / 2 + 12} y={r.y} text-anchor="middle" dominant-baseline="central">!</text>
+                </g>
+              )}
+            </g>
+          );
+        }
+        const dir = r.x2 > r.x1 ? 1 : -1;
+        return (
+          <g class={r.kind}>
+            {r.label.map((line, i) => (
+              <text class="arrow-label" x={r.labelX} y={r.labelY + i * 16} text-anchor="middle">{line}</text>
+            ))}
+            <line class="arrow-line" x1={r.x1} y1={r.y} x2={r.x2 - dir * (HEAD - 1)} y2={r.y} />
+            <polygon class="arrow-head" points={`${r.x2},${r.y} ${r.x2 - dir * HEAD},${r.y - 4} ${r.x2 - dir * HEAD},${r.y + 4}`} />
+            {r.blocked && (
+              <g class:list={["mark", r.blocked]}>
+                <title>{BLOCK_TITLE[r.blocked]}</title>
+                <circle cx={r.x2 - dir * 26} cy={r.y} r="7" />
+                <text x={r.x2 - dir * 26} y={r.y} text-anchor="middle" dominant-baseline="central">!</text>
+              </g>
+            )}
+          </g>
+        );
+      })}
+    </svg>
+  </div>
+)}
+
+<style>
+  .lanes {
+    --asset: #16a34a;
+    --amber: #d97706;
+    overflow-x: auto;
+    padding: 0.25rem 1rem 0.5rem;
+    border-top: 1px solid var(--border);
+  }
+  svg {
+    display: block;
+    max-width: none;
+    font-family: inherit;
+  }
+  .lifeline {
+    stroke: var(--border);
+    stroke-width: 1;
+    stroke-dasharray: 3 4;
+  }
+  .lane-head {
+    fill: var(--bg-primary);
+    stroke: var(--border);
+    stroke-width: 1;
+  }
+  .lane-name {
+    fill: var(--text-primary);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .lane-role {
+    fill: var(--text-secondary);
+    font-size: 11px;
+  }
+  .row-text,
+  .arrow-label {
+    fill: var(--text-primary);
+    font-size: 12px;
+  }
+  /* A halo in the card's colour keeps a label readable over a lifeline. */
+  .arrow-label {
+    paint-order: stroke;
+    stroke: var(--bg-secondary);
+    stroke-width: 5px;
+    stroke-linejoin: round;
+  }
+  .arrow-line {
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .transfer .arrow-line {
+    stroke: var(--asset);
+  }
+  .transfer .arrow-head {
+    fill: var(--asset);
+  }
+  .call .arrow-line {
+    stroke: var(--text-secondary);
+    stroke-dasharray: 5 4;
+  }
+  .call .arrow-head {
+    fill: var(--text-secondary);
+  }
+  .pill {
+    stroke-width: 1;
+  }
+  .pill.asset {
+    fill: color-mix(in srgb, var(--asset) 16%, var(--bg-secondary));
+    stroke: color-mix(in srgb, var(--asset) 50%, var(--bg-secondary));
+  }
+  .pill.swap,
+  .pill.call {
+    fill: var(--bg-primary);
+    stroke: var(--border);
+  }
+  .wait {
+    fill: color-mix(in srgb, var(--amber) 16%, var(--bg-secondary));
+    stroke: color-mix(in srgb, var(--amber) 50%, var(--bg-secondary));
+    stroke-width: 1;
+  }
+  .mark circle {
+    fill: var(--amber);
+  }
+  .mark.active circle {
+    fill: #dc2626;
+  }
+  .mark.unknown circle {
+    fill: var(--text-secondary);
+  }
+  .mark text {
+    fill: #fff;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  @media (max-width: 720px) {
+    .lanes {
+      padding: 0.25rem 0.8rem 0.5rem;
+    }
+  }
+</style>

@@ -11,7 +11,9 @@ import {
   displayParam,
   interpolate,
   assetIds,
+  mixShares,
 } from "./flowSchema.mjs";
+import { laneDiagram } from "./flowLanes.mjs";
 
 /**
  * Loads reports/flows/<slug>.yaml (schema: src/lib/flowSchema.mjs) and turns
@@ -83,8 +85,34 @@ export interface RouteView {
   terms: { label: string; value: string; note?: string }[];
   risks: RiskView[];
   blocked: BlockView[];
+  /** Risks and blockers the card shows: the route's own when the flow has a
+      comparison strip that already shows the shared ones, otherwise all. */
+  cardRisks: RiskView[];
+  cardBlocked: BlockView[];
+  /** Gives and receives are the same on every route, so the strip shows them. */
+  sharedEcon: boolean;
+  /** Calls the route's actor makes, out of all steps. */
+  actorCalls: number;
+  lanes: LaneDiagram;
   note?: string;
   steps: StepView[];
+}
+
+export type LaneDiagram = ReturnType<typeof laneDiagram>;
+
+/** What every route of a flow has in common, shown once above the routes. */
+export interface SharedView {
+  gives?: string;
+  receives?: string;
+  risks: RiskView[];
+  blocked: BlockView[];
+}
+
+export interface MixPart {
+  label: string;
+  /** 0–100, for the bar width. */
+  percent: number;
+  text: string;
 }
 
 export interface FlowView {
@@ -93,6 +121,9 @@ export interface FlowView {
   summary: string;
   outcome?: string;
   observed?: string;
+  /** Present when the flow has two or more routes to compare. */
+  shared?: SharedView;
+  mix?: MixPart[];
   routes: RouteView[];
 }
 
@@ -190,6 +221,22 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
     if (kind === "pro_rata") return `a pro-rata mix of ${listJoin(labels, "and")}`;
     return listJoin(labels, "and");
   };
+  // Plain text for the lane diagram, which draws SVG text and cannot hold HTML.
+  // A graph label often carries a role in parentheses ("fxSP (Stability
+  // Pool)"): the lane shows the name, with the role under it.
+  const plainLabel = (id: string) => party(id).label.replace(/\s*\(.*\)\s*$/, "");
+  const plainRole = (id: string) => party(id).label.match(/\(([^()]*)\)\s*$/)?.[1];
+  const plainAsset = (expr: any): string => {
+    if (typeof expr === "string") return assetLabel(expr);
+    const [kind] = Object.keys(expr);
+    const labels = assetIds(expr).map((id: string) => assetLabel(id));
+    if (kind === "one_of") return listJoin(labels, "or");
+    if (kind === "pro_rata") return `${labels.join(" + ")}, pro rata`;
+    return listJoin(labels, "and");
+  };
+  const plainText = (s: string) =>
+    (interpolate(s, params) as string).replace(/\[([^\]]*)\]\([^)\s]+\)/g, "$1").replace(/[`*_]/g, "");
+
   const evidenceOf = (ev: any) =>
     typeof ev === "string"
       ? { url: ev, label: "source" }
@@ -283,46 +330,84 @@ export function getFlowBySlug(slug: string): FlowDoc | undefined {
   };
 
   const order = { active: 0, unknown: 1, potential: 2 } as const;
-  const flows: FlowView[] = raw.flows.map((f: any) => ({
-    id: f.id,
-    title: text(f.title),
-    summary: md(f.summary),
-    outcome: f.outcome ? md(f.outcome) : undefined,
-    observed: f.observed ? md(f.observed) : undefined,
-    routes: f.routes.map((r0: any) => {
-      const r = resolveRoute(f, r0);
-      const steps = r.steps.map(stepView);
-      // Every blocker on the route (flow- and route-level, then each step's),
-      // de-duplicated, active ones first, so the collapsed card already shows
-      // what can stop this route.
-      const seen = new Set<string>();
-      const blocked = [...r.blocked_when.map(blockView), ...steps.flatMap((s: StepView) => s.blocked)]
-        .filter((b: BlockView) => !seen.has(b.condition + b.consequence) && seen.add(b.condition + b.consequence))
-        .sort((a: BlockView, b: BlockView) => order[a.status] - order[b.status]);
-      return {
-        id: r.id,
-        anchor: `${f.id}-${r.id}`,
-        label: text(r.label),
-        actor: party(r.actor).label,
-        when: r.when ? md(r.when) : undefined,
-        gives: r.gives ? assetText(r.gives) : undefined,
-        receives: r.receives ? assetText(r.receives) : undefined,
-        fee: valueOf(r.fee),
-        feeQualifier: qualifierOf(r.fee),
-        delay: valueOf(r.delay),
-        delayQualifier: qualifierOf(r.delay),
-        terms: r.terms.map((t: any) => ({ label: t.label, value: displayParam(params[t.param]), note: t.note ? md(t.note) : undefined })),
-        risks: r.risks.map((k: any) => ({
-          type: k.type,
-          html: md(k.description),
-          href: k.see ? `#${k.see}` : k.link ? rewriteReportLink(k.link) : undefined,
-        })),
-        blocked,
-        note: r.note ? md(r.note) : undefined,
-        steps,
-      };
-    }),
-  }));
+  const riskView = (k: any): RiskView => ({
+    type: k.type,
+    html: md(k.description),
+    href: k.see ? `#${k.see}` : k.link ? rewriteReportLink(k.link) : undefined,
+  });
+  const blockKey = (b: BlockView) => b.condition + b.consequence;
+  const waitText = (ref: string) => {
+    const max = qualifierOf(ref);
+    return `${valueOf(ref)}${max ? ` · ${max}` : ""}`;
+  };
+  const flows: FlowView[] = raw.flows.map((f: any) => {
+    const resolved = f.routes.map((r0: any) => resolveRoute(f, r0));
+    // With two or more routes, what they share is shown once in a strip above
+    // them and each card keeps only what is its own.
+    const compare = f.routes.length > 1;
+    const same = (key: "gives" | "receives") =>
+      resolved.every((r: any) => r[key] !== undefined && JSON.stringify(r[key]) === JSON.stringify(resolved[0][key]));
+    const sharedEcon = compare && same("gives") && same("receives");
+    const shared: SharedView | undefined = compare
+      ? {
+          gives: sharedEcon ? assetText(resolved[0].gives) : undefined,
+          receives: sharedEcon ? assetText(resolved[0].receives) : undefined,
+          risks: (f.risks ?? []).map(riskView),
+          blocked: (f.blocked_when ?? []).map(blockView),
+        }
+      : undefined;
+    const sharedBlocks = new Set((shared?.blocked ?? []).map(blockKey));
+    const percent = new Intl.NumberFormat("en-US", { style: "percent", maximumSignificantDigits: 3 });
+    return {
+      id: f.id,
+      title: text(f.title),
+      summary: md(f.summary),
+      outcome: f.outcome ? md(f.outcome) : undefined,
+      observed: f.observed ? md(f.observed) : undefined,
+      shared,
+      mix: f.mix
+        ? mixShares(f.mix, params).map(({ asset, share }: { asset: string; share: number }) => ({
+            label: assetLabel(asset),
+            percent: share * 100,
+            text: percent.format(share),
+          }))
+        : undefined,
+      routes: f.routes.map((r0: any, ri: number) => {
+        const r = resolved[ri];
+        const steps = r.steps.map(stepView);
+        // Every blocker on the route (flow- and route-level, then each step's),
+        // de-duplicated, active ones first, so the collapsed card already shows
+        // what can stop this route.
+        const seen = new Set<string>();
+        const blocked = [...r.blocked_when.map(blockView), ...steps.flatMap((s: StepView) => s.blocked)]
+          .filter((b: BlockView) => !seen.has(b.condition + b.consequence) && seen.add(b.condition + b.consequence))
+          .sort((a: BlockView, b: BlockView) => order[a.status] - order[b.status]);
+        return {
+          id: r.id,
+          anchor: `${f.id}-${r.id}`,
+          label: text(r.label),
+          actor: party(r.actor).label,
+          when: r.when ? md(r.when) : undefined,
+          gives: r.gives ? assetText(r.gives) : undefined,
+          receives: r.receives ? assetText(r.receives) : undefined,
+          fee: valueOf(r.fee),
+          feeQualifier: qualifierOf(r.fee),
+          delay: valueOf(r.delay),
+          delayQualifier: qualifierOf(r.delay),
+          terms: r.terms.map((t: any) => ({ label: t.label, value: displayParam(params[t.param]), note: t.note ? md(t.note) : undefined })),
+          risks: r.risks.map(riskView),
+          blocked,
+          cardRisks: (compare ? (r0.risks ?? []) : r.risks).map(riskView),
+          cardBlocked: blocked.filter((b: BlockView) => !sharedBlocks.has(blockKey(b))),
+          sharedEcon,
+          actorCalls: r.steps.filter((s: any) => s.type === "call" && s.from === r.actor).length,
+          lanes: laneDiagram(r.steps, { label: plainLabel, role: plainRole, asset: plainAsset, wait: waitText, action: plainText }),
+          note: r.note ? md(r.note) : undefined,
+          steps,
+        };
+      }),
+    };
+  });
 
   for (const p of Object.values(params) as any[]) if (p.todo) todoCount++;
   const asOf = raw.as_of.date instanceof Date ? raw.as_of.date : new Date(raw.as_of.date);
