@@ -200,4 +200,4 @@ All gates pass.
 | [May 11, 2026](https://github.com/yearn/risk-score/pull/148) | 1.3 | Initial assessment; ~46/54 Spark/Morpho Gauntlet split |
 | [July 13, 2026](https://github.com/yearn/risk-score/pull/315) | 1.25 | Strategy-queue replacement: MetaMorpho vault + new Spark USDT Lender; ~44/56 split; Sky dependency increased to ~56% |
 | [September 28, 2026](https://github.com/yearn/risk-score/pull/496) | 1.25 | Refresh: TVL $5.74M; unchanged queue and governance; continuous allocator rebalancing documented; MetaMorpho market collateral mapped |
-| [December 29, 2026](https://github.com/yearn/risk-score/pull/PRNUM) | 1.50 | The Morpho vault approved a 3Jane USD3 market with a $1M cap and used it for four days. Governance 1.0 → 3.5 comes from the newer weakest-path rule, not from a change at Yearn. Centralization 1.5 → 2.33; all other categories held. |
+| [December 29, 2026](https://github.com/yearn/risk-score/pull/662) | 1.50 | The Morpho vault approved a 3Jane USD3 market with a $1M cap and used it for four days. Governance 1.0 → 3.5 comes from the newer weakest-path rule, not from a change at Yearn. Centralization 1.5 → 2.33; all other categories held. |
