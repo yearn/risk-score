@@ -47,7 +47,7 @@ The contract surface is large: more than ten upgradeable core contracts, two sec
 ## Historical Track Record
 
 - **Time in production:** about 16 months, since August 19, 2025, with no known exploit.
-- **Scale:** [$107M protocol TVL](https://defillama.com/protocol/cap), which includes underwriters' collateral, down from a $484M peak on January 28, 2026. cUSD supply is [51.2M](https://etherscan.io/address/0xcCcc62962d17b8914c62D74FfB843d73B2a3cccC#readProxyContract).
+- **Scale:** [$105M protocol TVL](https://defillama.com/protocol/cap), which includes underwriters' collateral, down from a $484M peak on January 28, 2026. cUSD supply is [51.2M](https://etherscan.io/address/0xcCcc62962d17b8914c62D74FfB843d73B2a3cccC#readProxyContract).
 - **Share price:** `convertToAssets` never fell across daily readings since September 2025 and stands at [1.0970 cUSD](https://etherscan.io/address/0x88887bE419578051FF9F4eb6C858A951921D8888#readProxyContract).
 - **First sizeable liquidation:** earlier ones were under $160 each. On December 5, 2026, the largest borrower fell below its liquidation threshold. Five outside liquidators repaid $100,000 in total ([first](https://etherscan.io/tx/0xa147a0bc60d6564f2aca6e00e2e5b9e194d4150ee65a6a4607b4fdbcd1828cd4), [last](https://etherscan.io/tx/0xda3a36f7d4c7a0fc80b611723055849232ec3dbf8e5e8e8b7f5581ca91cd6eeb)), and depositors took no loss. A full default has not been tested.
 - **Largest repayment:** a borrower that owed $28.9M in October had repaid all but about $170 by December 17, including a [final $9.57M payment](https://etherscan.io/tx/0xa5ab0ee3dfa09977ac7c65ef7117a6a74b2e5d2157734b4cfdc5f6703c8fd933).
