@@ -6,7 +6,9 @@ import { hasMonitoring } from "../lib/monitoringPlan";
 /**
  * The views of one report: the report itself, its fund flows, its monitoring
  * and its dependency graph. A tab shows only when its file exists. `compact`
- * is for the graph page's one-line header.
+ * is for the graph page's one-line header. The first three are panels of one
+ * page (ReportView switches them in place through `data-tab`); the graph is a
+ * page of its own.
  */
 interface Props {
   slug: string;
@@ -26,7 +28,7 @@ const tabs = [
 
 <nav class:list={["report-tabs", { compact }]} aria-label="Report views">
   {tabs.map((t) => (
-    <a href={t.href} aria-current={t.id === active ? "page" : undefined}>
+    <a href={t.href} data-tab={t.id === "graph" ? undefined : t.id} aria-current={t.id === active ? "page" : undefined}>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         {t.id === "report" && (
           <>
