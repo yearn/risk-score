@@ -1,0 +1,133 @@
+# Monitoring for the Yearn yvUSDT-1 report (reports/report/yearn-yvusdt.md).
+# Schema (version 1): .agents/skills/generating-monitoring-files/references/schema.md
+# Node ids resolve against reports/graph/yearn-yvusdt.yaml.
+
+version: 1
+slug: yearn-yvusdt
+title: Yearn yvUSDT-1 — Monitoring
+as_of:
+  date: 2026-12-29
+  blocks:
+    - { chain: ethereum, number: 26739043 }
+summary: >-
+  What is watched for yvUSDT-1, and what is not. The report explains the powers
+  behind each entry under
+  [Critical Permission Paths](../report/yearn-yvusdt.md#critical-permission-paths-and-weakest-link).
+
+monitor:
+  id: yearn
+
+
+timelocks:
+  - node: timelock
+    delay: 604800
+    queue_event: CallScheduled
+    events: [MinDelayChange, RoleGranted, RoleRevoked]
+    status: live
+    note: Covers new strategies, the accountant and Role Manager settings.
+  - node: ymv-usdt
+    delay: 259200
+    delay_getter: "timelock()(uint256)"
+    queue_event: SubmitCap
+    events: [SetCurator, SetIsAllocator, SubmitTimelock, SubmitGuardian]
+    status: live
+    note: The Morpho governance monitor lists this vault. It covers new markets, higher caps and guardian changes.
+
+safes:
+  - node: brain
+    threshold: 3
+    owners: 6
+    powers: >-
+      Change the withdrawal queue; move funds between the two strategies; and,
+      together with Daddy, take the vault out of the timelock's control.
+    activity: { executed: 55, days: 30 }
+    status: live
+    note: It executes about two transactions a day across all Yearn vaults, so alerts need review one by one.
+  - node: daddy
+    threshold: 6
+    owners: 9
+    powers: >-
+      Write off a strategy; limit withdrawals; change the withdrawal queue. It
+      can also cancel new markets in the Morpho vault, and proposes to the timelock.
+    activity: { executed: 7, days: 30 }
+    status: live
+
+events:
+  - id: usd3-market
+    label: Lending against 3Jane USD3
+    node: ymv-usdt
+    event: ReallocateSupply
+    when: "the market is [USD3/USDT](https://app.morpho.org/ethereum/market/0xd10718e2454aab539f7b128f46fd4248347bf3da0b360f5e5496709b29d3a4b3/)"
+    meaning: warning
+    status: planned
+    covers:
+      - { from: allocator-1, to: ymv-usdt }
+      - { from: allocator-2, to: ymv-usdt }
+    note: >-
+      Nothing was lent there at the snapshot; the cap allows $1M. Pair it with
+      the vault's position in that market on Morpho Blue. Remove it if the cap
+      is set to zero.
+
+checks:
+  - id: share-price
+    label: yvUSDT-1 share price
+    period: 1h
+    meaning: loss
+    status: planned
+    reads:
+      price: { contract: yvUSDT, getter: "convertToAssets(uint256)(uint256)", args: ["1000000"], decimals: 6, raw: "1102678" }
+    value: { format: number, precision: 6 }
+    levels:
+      - falls: true
+        severity: high
+        basis: invariant
+        basis_note: It did not fall in the report's 102 samples since launch.
+    blind_to: A strategy whose loss has not been reported yet.
+
+  - id: vault-reconciles
+    label: Debt plus idle equals total assets
+    period: 1h
+    meaning: loss
+    status: planned
+    reads:
+      assets: { contract: yvUSDT, getter: "totalAssets()(uint256)", decimals: 6, raw: "5336090244880" }
+      debt: { contract: yvUSDT, getter: "totalDebt()(uint256)", decimals: 6, raw: "5336090244880" }
+      idle: { contract: yvUSDT, getter: "totalIdle()(uint256)", decimals: 6, raw: "0" }
+    value: { expr: assets - debt - idle, format: amount, unit: USDT }
+    levels:
+      - outside: [-1, 1]
+        severity: critical
+        basis: invariant
+
+  - id: exit-liquidity
+    label: Share of assets redeemable at once
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      idle: { contract: yvUSDT, getter: "totalIdle()(uint256)", decimals: 6, raw: "0" }
+      morpho: { contract: ymv-usdt, getter: "maxWithdraw(address)(uint256)", args: [{ node: yvUSDT }], decimals: 6, raw: "3189420357110" }
+      spark: { contract: spark-usdt-lender, getter: "maxWithdraw(address)(uint256)", args: [{ node: yvUSDT }], decimals: 6, raw: "2148838631456" }
+      assets: { contract: yvUSDT, getter: "totalAssets()(uint256)", decimals: 6, raw: "5336090244880" }
+    value: { expr: (idle + morpho + spark) / assets, format: percent }
+    levels:
+      - below: 0.99
+        severity: high
+        basis: exposure
+        basis_note: Everything was redeemable at the snapshot.
+      - below: 0.81
+        severity: critical
+        basis: exposure
+        basis_note: The largest holder has 80.9% of the shares and could no longer leave in one transaction.
+    note: Update the two strategies when the withdrawal queue changes.
+
+unwatched:
+  - from: security
+    to: yvUSDT
+    reason: It moves funds only between the two approved strategies and raises their limits.
+  - from: security
+    to: ymv-usdt
+    reason: As owner it can replace the curator and allocators, but new markets and higher caps still wait 3 days.
+  - from: security
+    to: spark-usdt-lender
+    reason: It can only shut the strategy down and return its funds.

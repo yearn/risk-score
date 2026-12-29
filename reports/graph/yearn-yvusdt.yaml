@@ -34,26 +34,45 @@ nodes:
     label: Daddy / ySafe (6-of-9)
     address: "0xFEB4acf3df3cDEA7399794D0869ef76A6EfAff52"
     category: governance
+    holder: safe
   - id: brain
-    label: Brain (3-of-8)
+    label: Brain (3-of-6)
     address: "0x16388463d60FFE0661Cf7F1f31a7D658aC790ff7"
     category: governance
+    holder: safe
   - id: security
     label: Security (4-of-7)
     address: "0xe5e2Baf96198c56380dDD5E992D7d1ADa0e989c0"
     category: governance
+    holder: safe
   - id: curator
     label: Curator (2-of-3)
     address: "0x90D0f26025571295D18a6c041E47450B81886B51"
     category: governance
+    holder: safe
   - id: timelock
     label: Strategy Manager (7-day Timelock)
     address: "0x88Ba032be87d5EF1fbE87336b7090767F367BF73"
     category: governance
+    holder: timelock
   - id: role-manager
     label: Yearn V3 Role Manager
     address: "0xb3bd6B2E61753C311EFbCF0111f75D29706D9a41"
     category: governance
+    holder: contract
+
+  - id: allocator-1
+    label: "Allocator key 0x75a1…780D"
+    address: "0x75a1253432356f90611546a487b5350CEF08780D"
+    category: governance
+    holder: eoa
+    note: "Moves funds between the Morpho vault's approved markets; does almost all rebalancing"
+  - id: allocator-2
+    label: "Allocator key 0x50B7…A8fA"
+    address: "0x50B75d586929Ab2F75dC15f07E1B921b7C4Ba8fA"
+    category: governance
+    holder: eoa
+    note: "Same powers; last used in June 2026"
 
   # Infra / bots
   - id: keeper
@@ -71,17 +90,33 @@ nodes:
 
   # Strategies
   - id: spark-usdt-lender
-    label: Spark USDT Lender (27.88%)
+    label: Spark USDT Lender (40.3%)
     address: "0x176Caf15f1793fc16898458E0ba295ec6523E9E2"
     category: strategy
-  - id: metamorpo-usdt
-    label: MetaMorpho Vault (ymv-USDT) (72.12%)
+  - id: ymv-usdt
+    label: Yearn USDT Morpho Vault (59.7%)
     address: "0x0963232eB842BAF53E8e517691f81745C1F228a0"
     category: strategy
     morphoVault: v1
     link: "https://app.morpho.org/ethereum/vault/0x0963232eB842BAF53E8e517691f81745C1F228a0/"
 
+  # Largest holder
+  - id: yvusdt-v2
+    label: "USDT yVault V2 (holds 80.9%)"
+    address: "0x3B27F92C0e212C671EA351827EDF93DB27cc0c65"
+    category: vault
+
   # External dependencies
+  - id: usd3-market
+    label: "USD3/USDT · 91.5% LLTV (approved, $0)"
+    category: dependency
+    link: "https://app.morpho.org/ethereum/market/0xd10718e2454aab539f7b128f46fd4248347bf3da0b360f5e5496709b29d3a4b3/"
+    note: "3Jane USD3 collateral; $1M cap; $269K lent December 11 to 15, 2026"
+  - id: spark-governance
+    label: Spark Governance (SubProxy)
+    address: "0x3300f198988e4C9C63F75dF86De36421f06af8c4"
+    category: dependency
+    note: Owner and ACL admin of the Spark Lend pool; controlled by Sky governance
   - id: spark-lend-usdt
     label: Spark Lend USDT Market
     address: "0xC13e21B648A5Ee794902342038FF3aDAB66BE987"
@@ -110,6 +145,11 @@ nodes:
     category: dependency
     link: "https://app.morpho.org/ethereum/market/0x3274643db77a064abd3bc851de77556a4ad2e2f502f4f0c80845fa8f909ecf0b/"
     note: "Morpho market 0x3274643db77a064abd3bc851de77556a4ad2e2f502f4f0c80845fa8f909ecf0b"
+  - id: morpho-market-45671fb8d5de
+    label: "cbBTC/USDT · 86% LLTV"
+    category: dependency
+    link: "https://app.morpho.org/ethereum/market/0x45671fb8d5dea1c4fbca0b8548ad742f6643300eeb8dbd34ad64a658b2b05bca/"
+    note: "Morpho market 0x45671fb8d5dea1c4fbca0b8548ad742f6643300eeb8dbd34ad64a658b2b05bca"
 # END GENERATED MORPHO MARKET NODES
 
 edges:
@@ -129,29 +169,33 @@ edges:
   - from: yvUSDT
     to: spark-usdt-lender
     kind: allocates-to
-    label: "27.88%"
+    label: "40.3%"
   - from: yvUSDT
-    to: metamorpo-usdt
+    to: ymv-usdt
     kind: allocates-to
-    label: "72.12%"
+    label: "59.7%"
 
   # Governance roles on vault
   - from: daddy
     to: yvUSDT
     kind: holds-role
-    label: "12 of 14 roles"
+    label: "force revoke, withdraw limit, debt, queue"
+    delay: none
   - from: brain
     to: yvUSDT
     kind: holds-role
-    label: "REVOKE / QUEUE / DEBT / EMERGENCY"
+    label: "debt, queue, deposit limit, emergency"
+    delay: none
   - from: security
     to: yvUSDT
     kind: holds-role
-    label: "DEBT / MAX_DEBT / EMERGENCY"
+    label: "debt, max debt, emergency"
+    delay: none
   - from: timelock
     to: yvUSDT
     kind: holds-role
-    label: "ADD_STRATEGY (7d)"
+    label: "add strategy, accountant, max debt"
+    delay: 7d
   - from: keeper
     to: yvUSDT
     kind: holds-role
@@ -163,25 +207,57 @@ edges:
 
   # MetaMorpho vault ownership — Security is the owner
   - from: security
-    to: metamorpo-usdt
+    to: ymv-usdt
     kind: controls
-    label: "MetaMorpho owner"
+    label: "owner: curator, allocators, fee"
+    delay: none
   - from: curator
-    to: metamorpo-usdt
+    to: ymv-usdt
     kind: holds-role
-    label: "curator"
+    label: "curator: new markets and caps"
+    delay: 3d
   - from: daddy
-    to: metamorpo-usdt
+    to: ymv-usdt
     kind: holds-role
-    label: "MetaMorpho guardian"
+    label: "guardian: can cancel new caps"
+    delay: none
+
+  - from: allocator-1
+    to: ymv-usdt
+    kind: holds-role
+    label: "allocator: approved markets only"
+    delay: none
+  - from: allocator-2
+    to: ymv-usdt
+    kind: holds-role
+    label: "allocator: approved markets only"
+    delay: none
+  - from: brain
+    to: spark-usdt-lender
+    kind: controls
+    label: "management"
+    delay: none
+  - from: security
+    to: spark-usdt-lender
+    kind: holds-role
+    label: "emergency admin"
+    delay: none
+  - from: yvusdt-v2
+    to: yvUSDT
+    kind: deposits-into
+    label: "80.9% of supply"
 
   # Role manager wiring
-  - from: daddy
+  - from: timelock
     to: role-manager
     kind: controls
-  - from: security
+    label: "governance"
+    delay: 7d
+  - from: brain
     to: role-manager
     kind: controls
+    label: "can remove the vault; Daddy then accepts control"
+    delay: none
   - from: role-manager
     to: yvUSDT
     kind: manages
@@ -197,6 +273,14 @@ edges:
     label: CANCELLER
 
   # Strategy → underlying protocol
+  - from: ymv-usdt
+    to: usd3-market
+    kind: deposits-into
+    label: "approved, $0"
+  - from: spark-governance
+    to: spark-lend-usdt
+    kind: controls
+    label: "pool admin"
   - from: spark-usdt-lender
     to: spark-lend-usdt
     kind: deposits-into
@@ -204,20 +288,24 @@ edges:
 
 # BEGIN GENERATED MORPHO MARKET EDGES
 # Managed by scripts/update_morpho_graph_markets.mjs — do not edit.
-  - from: metamorpo-usdt
+  - from: ymv-usdt
     to: morpho-market-e7e9694b754c
     kind: deposits-into
-    label: "66.3%"
-  - from: metamorpo-usdt
+    label: "56.4%"
+  - from: ymv-usdt
     to: morpho-market-a921ef34e2fc
     kind: deposits-into
-    label: "26.3%"
-  - from: metamorpo-usdt
+    label: "37.6%"
+  - from: ymv-usdt
     to: morpho-market-b7843fe78e7e
     kind: deposits-into
-    label: "4.8%"
-  - from: metamorpo-usdt
+    label: "3.9%"
+  - from: ymv-usdt
     to: morpho-market-3274643db77a
     kind: deposits-into
-    label: "2.4%"
+    label: "1.0%"
+  - from: ymv-usdt
+    to: morpho-market-45671fb8d5de
+    kind: deposits-into
+    label: "0.9%"
 # END GENERATED MORPHO MARKET EDGES
