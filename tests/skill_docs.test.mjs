@@ -85,6 +85,28 @@ test("fund-flow schema reference documents exactly the validator's enums", async
   }
 });
 
+test("monitoring schema reference documents exactly the validator's enums", async () => {
+  const schema = await import("../src/lib/monitoringSchema.mjs");
+  const doc = read(".agents/skills/generating-monitoring-files/references/schema.md");
+  for (const [heading, values] of [
+    ["Statuses", schema.STATUSES],
+    ["Breach meanings", schema.MEANINGS],
+    ["Conditions", schema.CONDITIONS],
+    ["Bases", schema.BASES],
+  ]) {
+    const start = doc.search(new RegExp(`^#{3,4} ${heading} \\((\\d+)\\)`, "m"));
+    assert.notEqual(start, -1, `'${heading} (n)' not found in the monitoring schema reference`);
+    const next = doc.indexOf("\n#", start + 5);
+    const section = doc.slice(start, next === -1 ? undefined : next);
+    const fromDoc = [...section.matchAll(/^\| `([a-z_-]+)` \|/gm)].map((m) => m[1]);
+    assert.deepEqual([...fromDoc].sort(), [...values].sort(), `${heading} drifted from monitoringSchema.mjs`);
+    assert.equal(Number(/\((\d+)\)/.exec(section)[1]), values.length, `${heading} count`);
+  }
+  for (const value of [...schema.PERIODS, ...schema.VALUE_FORMATS, ...schema.SEVERITIES]) {
+    assert.ok(doc.includes(`\`${value}\``), `'${value}' is not documented in the monitoring schema reference`);
+  }
+});
+
 const skillsDir = join(ROOT, ".agents/skills");
 const skillNames = readdirSync(skillsDir).filter((name) =>
   existsSync(join(skillsDir, name, "SKILL.md")),
@@ -126,7 +148,7 @@ test("Codex, Claude, and Pi discover the same canonical skills", () => {
 test("Claude and Pi commands share the canonical prompts", () => {
   const commandsDir = join(ROOT, ".agents/commands");
   const names = readdirSync(commandsDir).sort();
-  assert.deepEqual(names, ["flows.md", "graph.md", "reassess.md", "report.md", "review-report.md"]);
+  assert.deepEqual(names, ["flows.md", "graph.md", "monitoring.md", "reassess.md", "report.md", "review-report.md"]);
   for (const adapter of [".claude/commands", ".pi/prompts"]) {
     assert.equal(realpathSync(join(ROOT, adapter)), commandsDir);
     for (const name of names) {

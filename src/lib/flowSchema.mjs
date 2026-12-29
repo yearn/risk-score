@@ -43,7 +43,7 @@ const STEP_COMMON = ["type", "note", "when", "by", "optional", "todo", "blocked_
 const INHERITED = ["actor", "when", "gives", "receives", "fee", "delay"];
 
 const TOP_FIELDS = ["version", "slug", "title", "as_of", "summary", "actors", "nodes", "assets", "params", "flows"];
-const FLOW_FIELDS = ["id", "title", "summary", "outcome", "observed", "risks", "terms", "blocked_when", ...INHERITED, "routes"];
+const FLOW_FIELDS = ["id", "title", "summary", "outcome", "observed", "risks", "terms", "blocked_when", "mix", ...INHERITED, "routes"];
 const ROUTE_FIELDS = ["id", "label", "note", "risks", "terms", "blocked_when", ...INHERITED, "steps"];
 // `estimate: true` marks a stated or typical value nothing onchain enforces
 // (Maple's "most withdrawals within 24 hours"); `limit` is always an enforced
@@ -159,6 +159,18 @@ export function formatParamValue(param, raw = param.raw) {
 /** Display value of a parameter in text; estimates read "~1 day". */
 export function displayParam(param) {
   return `${param.estimate ? "~" : ""}${formatParamValue(param)}`;
+}
+
+/**
+ * Shares of a flow's `mix`: each part's amount (raw / 10^decimals) over the
+ * sum. Amounts are compared as numbers, so the parts must be in comparable
+ * units. An empty sum gives zero shares.
+ * @returns {Array<{ asset: string, share: number }>}
+ */
+export function mixShares(mix, params) {
+  const amounts = mix.map((m) => Number(scaleRaw(params[m.param].raw, params[m.param].decimals ?? 0)));
+  const total = amounts.reduce((a, b) => a + b, 0);
+  return mix.map((m, i) => ({ asset: m.asset, share: total > 0 ? amounts[i] / total : 0 }));
 }
 
 /** Replace `{{id}}` and `{{id.limit}}` with formatted parameter values. */
@@ -519,6 +531,25 @@ export function validateFlowFile(flow, ctx) {
     checkInherited(f, fw);
     checkRisks(f.risks, fw);
     checkTerms(f.terms, fw);
+    // What the flow pays out or holds at the snapshot, as amounts whose
+    // shares the page draws as one bar.
+    if (f.mix !== undefined) {
+      if (!Array.isArray(f.mix) || f.mix.length < 2) err(`${fw}: mix needs a list of two or more { asset, param }`);
+      else {
+        const seenAsset = new Set();
+        for (const [mi, m] of f.mix.entries()) {
+          const mw = `${fw} mix ${mi + 1}`;
+          if (!isObj(m) || Object.keys(m).sort().join() !== "asset,param" || typeof m.asset !== "string") {
+            err(`${mw} must be { asset, param }`);
+            continue;
+          }
+          checkAsset(m.asset, mw);
+          checkParamRef(m.param, mw, false, ["amount"]);
+          if (seenAsset.has(m.asset)) err(`${mw}: asset '${m.asset}' is listed more than once`);
+          seenAsset.add(m.asset);
+        }
+      }
+    }
     if (!Array.isArray(f.routes) || f.routes.length === 0) {
       err(`${fw}: needs at least one route`);
       continue;

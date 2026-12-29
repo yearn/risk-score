@@ -149,32 +149,38 @@ nodes:
     label: Operational Multisig (6-of-9)
     address: "0x26B2ec4E02ebe2F54583af25b647b1D619e67BbF"
     category: governance
+    holder: safe
     note: PROPOSER + EXECUTOR + CANCELLER on Timelock
   - id: emergency-multisig
     label: Emergency Multisig (3-of-4)
     address: "0x28c921adAC4c1072658eB01a28DA06b5F651eF62"
     category: governance
+    holder: safe
     note: Can replace all four long and short pool oracles, pause managers and fund configured strategies without delay; 4 owners overlap both 6/9 Safes
   - id: fxsave-admin
     label: fxSAVE Administrator (6-of-9)
     address: "0xa0fb1b11cca5871fb0225b64308e249b97804e99"
     category: governance
+    holder: safe
     note: Same 9 owners as operational Safe; direct DEFAULT_ADMIN_ROLE on fxSAVE; can grant claim-for permission without delay
   - id: base-bridge-owner
     label: Base Bridge Owner (3-of-4)
     address: "0x44E4158d93ACCf19F7B97a28B88A26DfF3c3D6d2"
     chain: base
     category: governance
+    holder: safe
     note: Owns the Base fxUSD OFT
   - id: timelock
     label: TimelockController (3-day)
     address: "0x68863fb8855b04509a835082478D6E3D0bE4E61a"
     category: governance
+    holder: timelock
     note: Owns ProxyAdmin since Apr 20 2026 and both price oracles since Oct 5 2026
   - id: vefxn
     label: veFXN (Vote Escrow)
     address: "0xEC6B8A3F3605B083F7044C0F31f2cac0caf1d469"
     category: governance
+    holder: contract
     note: Snapshot voting power (fxn.eth)
   - id: fxn-token
     label: FXN Governance Token
@@ -249,7 +255,8 @@ edges:
   - from: timelock
     to: proxy-admin
     kind: controls
-    label: owner (3d delay)
+    delay: 3d
+    label: owner
   - from: proxy-admin
     to: fxUSD
     kind: manages
@@ -263,59 +270,73 @@ edges:
   - from: emergency-multisig
     to: pool-manager
     kind: holds-role
-    label: EMERGENCY_ROLE + ASSET_MANAGER_ROLE (no timelock)
+    delay: none
+    label: EMERGENCY_ROLE + ASSET_MANAGER_ROLE
   - from: emergency-multisig
     to: short-pool-manager
     kind: holds-role
-    label: pause + POOL_KILLER_ROLE (no timelock)
+    delay: none
+    label: pause + POOL_KILLER_ROLE
   - from: emergency-multisig
     to: xsteth-pool
     kind: holds-role
-    label: EMERGENCY_ROLE — updatePriceOracle (no timelock)
+    delay: none
+    label: EMERGENCY_ROLE — updatePriceOracle
   - from: emergency-multisig
     to: xwbtc-pool
     kind: holds-role
-    label: EMERGENCY_ROLE — updatePriceOracle (no timelock)
+    delay: none
+    label: EMERGENCY_ROLE — updatePriceOracle
   - from: operational-multisig
     to: xsteth-pool
     kind: holds-role
-    label: EMERGENCY_ROLE — updatePriceOracle (no timelock)
+    delay: none
+    label: EMERGENCY_ROLE — updatePriceOracle
   - from: operational-multisig
     to: xwbtc-pool
     kind: holds-role
-    label: EMERGENCY_ROLE — updatePriceOracle (no timelock)
+    delay: none
+    label: EMERGENCY_ROLE — updatePriceOracle
   - from: operational-multisig
     to: short-pool-manager
     kind: holds-role
-    label: EMERGENCY_ROLE — pause (no timelock)
+    delay: none
+    label: EMERGENCY_ROLE — pause
   - from: emergency-multisig
     to: steth-short-pool
     kind: holds-role
-    label: EMERGENCY_ROLE — updatePriceOracle (no timelock)
+    delay: none
+    label: EMERGENCY_ROLE — updatePriceOracle
   - from: emergency-multisig
     to: wbtc-short-pool
     kind: holds-role
-    label: EMERGENCY_ROLE — updatePriceOracle (no timelock)
+    delay: none
+    label: EMERGENCY_ROLE — updatePriceOracle
   - from: operational-multisig
     to: steth-short-pool
     kind: holds-role
-    label: EMERGENCY_ROLE — updatePriceOracle (no timelock)
+    delay: none
+    label: EMERGENCY_ROLE — updatePriceOracle
   - from: operational-multisig
     to: wbtc-short-pool
     kind: holds-role
-    label: EMERGENCY_ROLE — updatePriceOracle (no timelock)
+    delay: none
+    label: EMERGENCY_ROLE — updatePriceOracle
   - from: timelock
     to: steth-short-pool
     kind: holds-role
+    delay: 3d
     label: DEFAULT_ADMIN_ROLE + EMERGENCY_ROLE
   - from: timelock
     to: wbtc-short-pool
     kind: holds-role
+    delay: 3d
     label: DEFAULT_ADMIN_ROLE + EMERGENCY_ROLE
   - from: fxsave-admin
     to: fxSAVE
     kind: holds-role
-    label: DEFAULT_ADMIN_ROLE — grant CLAIM_FOR_ROLE; redirect matured exits (no timelock)
+    delay: none
+    label: DEFAULT_ADMIN_ROLE — grant CLAIM_FOR_ROLE; redirect matured exits
   - from: claim-router
     to: fxSAVE
     kind: holds-role
@@ -323,62 +344,77 @@ edges:
   - from: operational-multisig
     to: claim-router
     kind: controls
-    label: Diamond owner — can add facets (no timelock)
+    delay: none
+    label: Diamond owner — can add facets
   - from: timelock
     to: fxSAVE
     kind: holds-role
+    delay: 3d
     label: DEFAULT_ADMIN_ROLE (additional direct Safe admin exists)
   - from: timelock
     to: xsteth-pool
     kind: holds-role
+    delay: 3d
     label: DEFAULT_ADMIN_ROLE + EMERGENCY_ROLE
   - from: timelock
     to: xwbtc-pool
     kind: holds-role
+    delay: 3d
     label: DEFAULT_ADMIN_ROLE + EMERGENCY_ROLE
   - from: operational-multisig
     to: fxSP
     kind: holds-role
-    label: ASSET_MANAGER_ROLE (no timelock)
+    delay: none
+    label: ASSET_MANAGER_ROLE
   - from: timelock
     to: steth-oracle
     kind: controls
-    label: existing oracle owner setters (3d delay; pool can replace source)
+    delay: 3d
+    label: existing oracle owner setters (pool can replace source)
   - from: timelock
     to: wbtc-oracle
     kind: controls
-    label: existing oracle owner setters (3d delay; pool can replace source)
+    delay: 3d
+    label: existing oracle owner setters (pool can replace source)
   - from: operational-multisig
     to: pool-manager
     kind: holds-role
-    label: EMERGENCY_ROLE + ASSET_MANAGER_ROLE (no timelock)
+    delay: none
+    label: EMERGENCY_ROLE + ASSET_MANAGER_ROLE
   - from: operational-multisig
     to: fxusd-oft-adapter
     kind: controls
-    label: owner (no timelock)
+    delay: none
+    label: owner
   - from: base-bridge-owner
     to: fxusd-base
     kind: controls
+    delay: none
     label: owner (3-of-4 Safe)
   - from: emergency-multisig
     to: fxSP
     kind: holds-role
-    label: ASSET_MANAGER_ROLE (no timelock)
+    delay: none
+    label: ASSET_MANAGER_ROLE
   - from: timelock
     to: pool-manager
     kind: controls
+    delay: 3d
     label: DEFAULT_ADMIN_ROLE
   - from: timelock
     to: configuration
     kind: controls
+    delay: 3d
     label: DEFAULT_ADMIN_ROLE
   - from: timelock
     to: fxSP
     kind: controls
+    delay: 3d
     label: DEFAULT_ADMIN_ROLE
   - from: timelock
     to: fxUSD
     kind: controls
+    delay: 3d
     label: DEFAULT_ADMIN_ROLE
   - from: fxn-token
     to: vefxn
@@ -415,10 +451,12 @@ edges:
   - from: timelock
     to: fxsp-gauge
     kind: holds-role
-    label: DEFAULT_ADMIN_ROLE + proxy admin (3-day delay)
+    delay: 3d
+    label: DEFAULT_ADMIN_ROLE + proxy admin
   - from: operational-multisig
     to: fxsp-gauge
     kind: holds-role
+    delay: none
     label: REWARD_MANAGER_ROLE (reward tokens only)
   - from: morpho-fxsave-market
     to: fxSAVE
@@ -445,11 +483,13 @@ edges:
   - from: operational-multisig
     to: legacy-wsteth-treasury
     kind: holds-role
-    label: DEFAULT_ADMIN_ROLE — can grant itself the market role and mint fTokens (no timelock)
+    delay: none
+    label: DEFAULT_ADMIN_ROLE — can grant itself the market role and mint fTokens
   - from: operational-multisig
     to: legacy-sfrxeth-treasury
     kind: holds-role
-    label: DEFAULT_ADMIN_ROLE — can grant itself the market role and mint fTokens (no timelock)
+    delay: none
+    label: DEFAULT_ADMIN_ROLE — can grant itself the market role and mint fTokens
   - from: legacy-wsteth-treasury
     to: fxUSD
     kind: mints
@@ -525,6 +565,7 @@ edges:
   - from: timelock
     to: fxusd-price-oracle
     kind: holds-role
+    delay: 3d
     label: DEFAULT_ADMIN_ROLE
   - from: pool-manager
     to: configuration

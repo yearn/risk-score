@@ -93,7 +93,7 @@ Only the PoolManager can mint V2 fxUSD, and only in the transaction that opens o
 
 ### Provability
 
-- Collateral, debt and prices are onchain and readable by anyone. Supply reconciles exactly: 9,524,702 fxUSD equals 9,524,629 of V2 pool debt plus 73.7 of legacy supply.
+- Collateral, debt and prices are onchain and readable by anyone. Supply reconciles exactly: 9,524,702 fxUSD equals 9,524,629 of V2 pool debt plus 73.7 of legacy supply ([checked hourly](../monitoring/fx-fxusd.yaml#supply-reconciles)).
 - fxSP and fxSAVE share prices are computed onchain from pool balances; no role sets a rate, and `previewRedeem` on the pool shows the fxUSD and USDC behind a share.
 - The exception is WBTC, whose BTC backing rests on the custodians' own reserve reporting.
 - **fxSAVE's NAV.** `nav()` values the pool's fxUSD at the Curve USDC/fxUSD EMA and its USDC at Chainlink USDC/USD, per pool share, times fxSAVE's share rate. It does not check whether fxUSD is backed, so if either Critical path were used to mint unbacked fxUSD, the NAV would not change ([simulated attack](#simulated-attack-unbacked-fxusd-drains-stability-pool-usdc)). No zero-delay role sets an input: the [peg oracle](https://etherscan.io/address/0x3eC677Ba393f2257ED0E1d37aA8442EB7F0953Fa)'s Curve pool, the pool's USDC strategy and the code of fxSAVE, the pool and the peg oracle change only through the 3-day timelock, which can point the first two at contracts reporting any price or balance.
@@ -121,18 +121,18 @@ Every V2 core contract is an upgradeable proxy. Its upgrades, role grants and pa
 
 | Power | Controlled by | Limits & delay | At risk |
 |-------|---------------|----------------|---------|
-| Replace a long pool's price oracle | Emergency Safe (3/4), Operational Safe (6/9) or Timelock | None for either Safe | All $17.5M of collateral, and with it the fxUSD that the Stability Pool and fxSAVE hold |
-| Replace a short pool's price oracle | Same three holders | None; borrowing capped at 50% of each long pool's collateral | Up to $8.75M of the same collateral, plus 58,600 fxUSD of short collateral |
+| Replace a long pool's price oracle | Emergency Safe (3/4), Operational Safe (6/9) or Timelock | None for either Safe ([monitored](../monitoring/fx-fxusd.yaml#pool-oracles)) | All $17.5M of collateral, and with it the fxUSD that the Stability Pool and fxSAVE hold |
+| Replace a short pool's price oracle | Same three holders | None ([monitored](../monitoring/fx-fxusd.yaml#pool-oracles)); borrowing capped at 50% of each long pool's collateral | Up to $8.75M of the same collateral, plus 58,600 fxUSD of short collateral |
 | Mint fxUSD against V2 collateral | [PoolManager](https://etherscan.io/address/0x250893CA4Ba5d05626C785e8da758026928FCD24) contract only | Collateral at up to 85.5% loan-to-value under the pool oracle; debt caps | Unbacked supply only through the oracle rows above |
-| Mint unbacked fxUSD through a legacy treasury | Operational Safe (6/9), admin of both legacy treasuries and markets | None; treasury caps of 20,000 wstETH and 5,000 sfrxETH are set by the same Safe | fxUSD's backing; the Stability Pool's 20.9M USDC, without fxSAVE's NAV falling ([simulation](#simulated-attack-unbacked-fxusd-drains-stability-pool-usdc)); Curve's 3.93M USDC |
-| Redirect matured fxSAVE exits to another address | [fxSAVE-admin Safe (6/9)](https://etherscan.io/address/0xa0fb1b11cca5871fb0225b64308e249b97804e99) by granting `CLAIM_FOR_ROLE`; Operational Safe (6/9) by adding a facet to the [Router](https://etherscan.io/address/0x33636d49fbefbe798e15e7f356e8dbef543cc708), which holds that role | No delay; the request's cooldown must have passed | $34,200 in 35 matured requests at the snapshot; any request left unclaimed later |
+| Mint unbacked fxUSD through a legacy treasury | Operational Safe (6/9), admin of both legacy treasuries and markets | None ([monitored](../monitoring/fx-fxusd.yaml#legacy-supply)); treasury caps of 20,000 wstETH and 5,000 sfrxETH are set by the same Safe | fxUSD's backing; the Stability Pool's 20.9M USDC, without fxSAVE's NAV falling ([simulation](#simulated-attack-unbacked-fxusd-drains-stability-pool-usdc)); Curve's 3.93M USDC |
+| Redirect matured fxSAVE exits to another address | [fxSAVE-admin Safe (6/9)](https://etherscan.io/address/0xa0fb1b11cca5871fb0225b64308e249b97804e99) by granting `CLAIM_FOR_ROLE`; Operational Safe (6/9) by adding a facet to the [Router](https://etherscan.io/address/0x33636d49fbefbe798e15e7f356e8dbef543cc708), which holds that role | No delay; the request's cooldown must have passed. Safe role grants are [monitored](../monitoring/fx-fxusd.yaml#fxsave-admin); Router facets are [not monitored](../monitoring/fx-fxusd.yaml#router-facets) | $34,200 in 35 matured requests at the snapshot; any request left unclaimed later |
 | Lengthen the Stability Pool exit: wait up to 7 days, instant-exit fee up to 5% | Operational Safe (6/9) through the Timelock | 3-day delay | Speed and cost of every fxSAVE exit |
-| Change the Curve USDC/fxUSD pool's EMA window, amplification or fee | Curve DAO vote, or Curve's [Emergency DAO Safe (5/9)](https://etherscan.io/address/0x467947EE34aF926cF1DCac093870f613C96B1E0c), through the [owner proxy](https://etherscan.io/address/0xeDA010c47aeF0574fe98D02B0de3648f81Daf149) (dependency path) | None for the Emergency Safe | A one-second window makes the peg price and fxSAVE's NAV follow the last block's spot; the fee on the main fxUSD exit can go to 50% |
+| Change the Curve USDC/fxUSD pool's EMA window, amplification or fee | Curve DAO vote, or Curve's [Emergency DAO Safe (5/9)](https://etherscan.io/address/0x467947EE34aF926cF1DCac093870f613C96B1E0c), through the [owner proxy](https://etherscan.io/address/0xeDA010c47aeF0574fe98D02B0de3648f81Daf149) (dependency path) | None for the Emergency Safe (not monitored yet; [check planned](../monitoring/fx-fxusd.yaml#curve-ema-window)) | A one-second window makes the peg price and fxSAVE's NAV follow the last block's spot; the fee on the main fxUSD exit can go to 50% |
 | Upgrade contracts, grant roles, set parameters and strategies | Operational Safe (6/9) through the Timelock | 3-day delay | All collateral, Stability Pool and fxSAVE assets |
 
 The Router's current facets claim only for the caller. Its owner can add facets without a delay, so integrators should not leave token approvals on it.
 
-**Emergency roles:** both Safes can pause the PoolManager and ShortPoolManager and stop borrowing or redemption on a pool, and the Emergency Safe can kill a short pool once it is undercollateralized. These block activity; none can send funds to an address of the holder's choosing.
+**Emergency roles:** both Safes can pause the PoolManager and ShortPoolManager and stop borrowing or redemption on a pool, and the Emergency Safe can kill a short pool once it is undercollateralized. A paused manager stops every action on its pools, including rebalances and liquidations ([PoolManager](https://etherscan.io/address/0xa70dddb8ddd06b1c26061d998e041748b18ecf85#code), [ShortPoolManager](https://etherscan.io/address/0x73a7b27308f2c8b3769fb88734f561c23a4afb66#code)); a pool's own flags stop only new borrowing and, on a long pool, fxUSD redemption. None can send funds to an address of the holder's choosing.
 
 ### Simulated Attack: Unbacked fxUSD Drains Stability Pool USDC
 
@@ -166,25 +166,10 @@ f(x) is built by AladdinDAO, which was launched by a [group of known DeFi contri
 
 ## Monitoring
 
-Actions through the 3-day timelock are covered by its queue; the Safes' zero-delay powers are watched by their events; the last four rows track backing, NAV and exit liquidity.
+What is watched, and the limits that raise an alert, are in the [monitoring file](../monitoring/fx-fxusd.yaml). Live alerts: [f(x) monitoring](https://curation.yearn.fi/monitoring/fx/).
 
-| Target | Getter or event | Threshold | Frequency |
-|--------|-----------------|-----------|-----------|
-| [Timelock](https://etherscan.io/address/0x68863fb8855b04509a835082478D6E3D0bE4E61a) | `CallScheduled`, `MinDelayChange`, `RoleGranted`, `RoleRevoked` | Any; review each call within its 3-day delay | Hourly |
-| [Emergency Safe (3/4)](https://etherscan.io/address/0x28c921adAC4c1072658eB01a28DA06b5F651eF62) | `AddedOwner`, `RemovedOwner`, `ChangedThreshold`, `EnabledModule`, `ChangedGuard` | Any | Every block |
-| Emergency Safe powers: pools ([xstETH](https://etherscan.io/address/0x6ecfa38fee8a5277b91efda204c235814f0122e8), [xWBTC](https://etherscan.io/address/0xab709e26fa6b0a30c119d8c55b887ded24952473), [stETH short](https://etherscan.io/address/0x25707b9e6690b52c60ae6744d711cf9c1dfc1876), [WBTC short](https://etherscan.io/address/0xa0cc8162c523998856d59065faa254f87d20a5b0)), [PoolManager](https://etherscan.io/address/0x250893CA4Ba5d05626C785e8da758026928FCD24), [ShortPoolManager](https://etherscan.io/address/0xaCDc0AB51178d0Ae8F70c1EAd7d3cF5421FDd66D) | Pools: `UpdatePriceOracle`, `UpdateBorrowStatus`, `UpdateRedeemStatus`; managers: `Paused` | Any | Every block |
-| [Operational Safe (6/9)](https://etherscan.io/address/0x26B2ec4E02ebe2F54583af25b647b1D619e67BbF) | `AddedOwner`, `RemovedOwner`, `ChangedThreshold`, `EnabledModule`, `ChangedGuard` | Any | Every block |
-| Operational Safe powers: the same pool and manager events, legacy treasuries ([wstETH](https://etherscan.io/address/0xED803540037B0ae069c93420F89Cd653B6e3Df1f), [sfrxETH](https://etherscan.io/address/0xcfEEfF214b256063110d3236ea12Db49d2dF2359)), [fxUSD](https://etherscan.io/address/0x085780639CC2cACd35E474e71f4d000e2405d8f6), [Router](https://etherscan.io/address/0x33636d49fbefbe798e15e7f356e8dbef543cc708) | Treasuries: `RoleGranted`, `UpdateBaseTokenCap`; fxUSD: `Wrap`; Router: `DiamondCut` | Any; `legacyTotalSupply()` above 73.7 fxUSD | Every block |
-| [fxSAVE-admin Safe (6/9)](https://etherscan.io/address/0xa0fb1b11cca5871fb0225b64308e249b97804e99) | `AddedOwner`, `RemovedOwner`, `ChangedThreshold`, `EnabledModule`, `ChangedGuard` | Any | Every block |
-| fxSAVE-admin Safe powers: [fxSAVE](https://etherscan.io/address/0x7743e50F534a7f9F1791DdE7dCD89F7783Eefc39) | `RoleGranted`; `Claim(owner, receiver)` | Any grant; a receiver that is neither the owner nor the Router | Every block |
-| [PoolManager](https://etherscan.io/address/0x250893CA4Ba5d05626C785e8da758026928FCD24) | `getPoolInfo(pool)` for xstETH and xWBTC at the pool oracle price | Collateral ratio below 125%; critical below 100% | Hourly |
-| [fxSAVE](https://etherscan.io/address/0x7743e50F534a7f9F1791DdE7dCD89F7783Eefc39) | `convertToAssets(1e18)`, `nav()` | Share rate below the last read; NAV down 0.25% in a day | Hourly |
-| [Stability Pool](https://etherscan.io/address/0x65C9A641afCEB9C0E6034e558A319488FA0FA3be) | fxUSD share of `previewRedeem(1e18)` | Above 50% (warning) or 90% (critical) | Hourly |
-| [Curve USDC/fxUSD](https://etherscan.io/address/0x5018BE882DccE5E3F2f3B0913AE2096B9b3fB61f) | `price_oracle(0)`, `balances(0)` | EMA price outside $0.995–$1.005; USDC side below 2M | Every 15 minutes |
-
-## Appendix: Contract Architecture
-
-Deposit, redeem and rebalance flows for fxSAVE and the Stability Pool, drawn from the deployed contracts: [flow diagrams](https://gist.github.com/spalen0/bb31c1db50d3a1cf3d5de51c2590fb1e).
+- **Covered:** the pending transactions of the [Emergency Safe](../monitoring/fx-fxusd.yaml#emergency-multisig) and the [fxSAVE-admin Safe](../monitoring/fx-fxusd.yaml#fxsave-admin), and hourly checks on the pool oracles, fxUSD supply against recorded debt, collateral ratios at Chainlink prices, fxSAVE's share rate and NAV, the Stability Pool's mix, the Curve pool and pauses.
+- **Not covered:** the [3-day timelock's queue](../monitoring/fx-fxusd.yaml#timelock) is planned but not indexed yet, so upgrades and parameter changes raise no alert today. The [Operational Safe](../monitoring/fx-fxusd.yaml#operational-multisig) is too busy to watch; its oracle and legacy-mint powers are caught only after they execute. Router facet changes and redirected fxSAVE claims are not watched. A [check on the Curve pool's EMA window](../monitoring/fx-fxusd.yaml#curve-ema-window) is planned but does not run yet.
 
 ## Appendix: Morpho fxSAVE Lending Market
 

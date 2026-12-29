@@ -65,6 +65,9 @@ Writing rules. A reviewer will flag violations.
   - Fund flows: step-by-step deposit, redemption, harvest or rebalance
     sequences go in reports/flows/<slug>.yaml (shown at /flows/<slug>/), not
     in the report. Link a route card where the text needs it.
+  - Monitoring: getters, snapshot values, alert limits and frequencies go in
+    reports/monitoring/<slug>.yaml (shown at /report/<slug>/monitoring/), not
+    in the report. Link an entry where the text needs it.
   - Length: target under 300 lines. If a report needs more, say why in the PR.
     Snapshot blocks, exact figures and investigation notes go in the PR
     description (see .github/pull_request_template.md).
@@ -136,7 +139,9 @@ Omit this section when the token has no privileged mint path.
 
 ### Provability
 
-- How can reserves be proven where the docs claim they are?
+- How can reserves be proven where the docs claim they are? State a
+  reconciliation you verified (supply against debt, escrow against bridged
+  supply) in one sentence; its formula goes in the monitoring file as a check.
 - Is the exchange rate or yield computed onchain, or set by a privileged role?
 - For offchain collateral: reporting frequency and third-party verification (Chainlink PoR, Merkle proofs, attestations).
 
@@ -204,6 +209,13 @@ Describe each power in plain English (Upgrade vault, Withdraw collateral). Add
 the function name in code only when it matters. List only material loss paths;
 the table must fit the site's 960px column without wide cells.
 
+End the "Limits & delay" cell of every row that has no delay with how it is
+watched: "(monitored)" linked to its entry in the monitoring file
+(`../monitoring/<slug>.yaml#<id>`), or "(not monitored)". When the entry is
+planned but does not run yet, write "(not monitored yet; check planned)" with
+"check planned" as the link. A row behind a timelock needs no mark: the
+timelock's entry covers it.
+
 An EOA or low-threshold Safe that can move funds, mint unbacked tokens, change
 an oracle, set loss-causing parameters (slippage tolerance, swap or recipient
 allowlists, fees, strategy approvals), or acquire those powers must be called
@@ -229,11 +241,12 @@ in code; an "emergency" role that can do any of them is a material path.
 | Power | Controlled by | Limits & delay | At risk |
 |-------|---------------|----------------|---------|
 | [e.g. Upgrade vault] | [[Governance Safe (3/5)](URL) via [Timelock](URL)] | [48h timelock] | [all deposits] |
-| [e.g. Mint unbacked tokens] | [[Minter](URL)] | [rate limit, cap, or none] | [unbacked supply possible] |
+| [e.g. Mint unbacked tokens] | [[Minter](URL)] | [rate limit, cap, or "None (monitored)"] | [unbacked supply possible] |
 
 **Emergency roles:** [One line: holder, threshold and what it can do, e.g.
 "[Guardian (2/7)](URL) can pause deposits and withdrawals; it cannot
-upgrade or move funds." Omit when there are none.]
+upgrade or move funds." Say what each pause blocks: new deposits, exits, or
+liquidations. Omit when there are none.]
 
 ### Programmability
 
@@ -256,41 +269,48 @@ quality, legal structure, and incident response.
 
 ## Monitoring
 
-One lean table. Each row must catch a way depositors can lose funds or be
-blocked from exiting, or track the asset's health. Build it from
-[Critical Permission Paths](#critical-permission-paths-and-weakest-link):
+What is watched lives in the monitoring file, `reports/monitoring/<slug>.yaml`
+([monitoring skill](../.agents/skills/generating-monitoring-files/SKILL.md)),
+which the site shows as the report's Monitoring tab. It holds every getter,
+snapshot value, alert limit and frequency. This section only tells a reader
+whether the asset is watched, in three lines:
 
-- **Timelocked actions:** one row on the timelock's queue event, named as the
-  contract emits it (OpenZeppelin `CallScheduled`, Compound-style
-  `QueueTransaction`), plus its delay and admin or role changes. If it emits
-  no queue event, watch calls to its queue function instead. Check hourly
-  when the delay is 24h or more and every block when it is shorter. This row
-  covers everything behind that timelock: add no rows for upgrades,
-  parameters or roles that only the timelock controls.
-- **Zero-delay powers:** for each multisig, MPC wallet or EOA that can cause
-  a material loss or block exits without a delay, one row on the events of
-  those powers (oracle, mint, pause, role or recipient changes). A Safe gets
-  a second row on its signer set (`AddedOwner`, `RemovedOwner`,
-  `ChangedThreshold`, `EnabledModule`, `ChangedGuard`); an EOA or MPC wallet
-  has no onchain signer set, so it gets only the powers row. These rows run
-  every block.
-- **Health:** a few getter checks on backing, share price or NAV, and exit
-  liquidity (peg, pool depth). Leave out dependency internals such as oracle
-  owners, gauges, strategy balances or feed staleness unless they meet one of
-  the rules above.
+[One sentence linking the file, written as `../monitoring/<slug>.yaml`, e.g.
+"What is watched, and the limits that raise an alert, are in the monitoring
+file."]
 
-Rows that matter only to one integration, such as a lending market against the
-asset, go with that integration's appendix, not this table. If the protocol has a
-live monitoring page on the site, link it, e.g.
-`Live alerts: [Cap monitoring](https://curation.yearn.fi/monitoring/cap/)`, and
-list only checks that page does not already cover. The page exists when this
-report's slug is a value in `SLUG_TO_REPORT` in `src/data/monitoring.ts`; the
-URL uses that entry's key (`/monitoring/maker/` for `sky-usds`), not the
-`FALLBACK_PROTOCOLS` id.
+- **Covered:** [In plain words: the timelock queue, the Safes whose pending
+  transactions are watched, and the checks on backing, price and exit
+  liquidity.]
+- **Not covered:** [Each zero-delay power or exit condition that nothing
+  watches, and why. Say so when an entry is planned but does not run yet.
+  Write "Nothing material." when there is none.]
 
-| Target | Getter or event | Threshold | Frequency |
-|--------|-----------------|-----------|-----------|
-| [linked contract] | [`function()` or `Event`] | [value or change] | [every block / hourly / daily] |
+The file is built from
+[Critical Permission Paths](#critical-permission-paths-and-weakest-link) and
+stays lean. Each entry must catch a way depositors can lose funds or be
+blocked from exiting, or track the asset's health:
+
+- **Timelock monitoring:** one entry per timelock. It covers everything behind
+  that timelock: no entries for upgrades, parameters or roles that only the
+  timelock controls.
+- **Safe monitoring:** one entry per Safe that can cause a material loss or
+  block exits without a delay.
+- **Zero-delay powers:** a check on the getter the action changes (an oracle
+  address, a pause flag, a supply), or an event where no getter shows it.
+- **Health:** a few checks on backing, share price or NAV, and exit liquidity
+  (peg, pool depth), each reconciliation from Provability among them. Leave
+  out dependency internals such as oracle owners, gauges or strategy balances
+  unless they meet one of the rules above.
+
+Do not repeat getters, limits or frequencies here. Rows that matter only to
+one integration, such as a lending market against the asset, go with that
+integration's appendix. If the protocol has a live monitoring page on the
+site, link it, e.g.
+`Live alerts: [Cap monitoring](https://curation.yearn.fi/monitoring/cap/)`.
+The page exists when this report's slug is a value in `SLUG_TO_REPORT` in
+`src/data/monitoring.ts`; the URL uses that entry's key (`/monitoring/maker/`
+for `sky-usds`), not the `FALLBACK_PROTOCOLS` id.
 
 ## Appendix: Contract Architecture
 

@@ -128,6 +128,20 @@ params:
     unit: shares
     raw: "10000000000000000000000"
     read: { contract: pool-manager, getter: "permissionedLiquidationThreshold()(uint256)" }
+  pool-fxusd-per-share:
+    label: fxUSD paid per Stability Pool share
+    format: amount
+    unit: fxUSD
+    decimals: 18
+    raw: "206403129654582033"
+    read: { contract: fxSP, getter: "previewRedeem(uint256)(uint256,uint256)", args: ["1000000000000000000"], index: 0 }
+  pool-usdc-per-share:
+    label: USDC paid per Stability Pool share
+    format: amount
+    unit: USDC
+    decimals: 6
+    raw: "806131"
+    read: { contract: fxSP, getter: "previewRedeem(uint256)(uint256,uint256)", args: ["1000000000000000000"], index: 1 }
 
 flows:
   - id: deposit
@@ -219,10 +233,14 @@ flows:
     title: Redeem
     summary: >-
       Every route pays a pro-rata mix of fxUSD and USDC priced at payout time;
-      the holder cannot choose USDC.
+      the holder cannot choose USDC. The mix is
+      [watched in Monitoring](../monitoring/fx-fxusd.yaml#pool-mix).
     actor: user
     gives: fxSAVE
     receives: { pro_rata: [fxUSD, USDC] }
+    mix:
+      - { asset: fxUSD, param: pool-fxusd-per-share }
+      - { asset: USDC, param: pool-usdc-per-share }
     risks:
       - type: payout
         description: Paid in whatever mix the pool holds. Below the fxUSD peg, rebalances fill the pool with fxUSD.
