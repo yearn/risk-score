@@ -7,6 +7,8 @@ on:
       - 'reports/report/**'
       - 'scripts/dependencies/protocols.yaml'
       - 'scripts/check_dependency_coverage.py'
+      - 'scripts/dependencies/render.py'
+      - 'src/data/dependencies.json'
   workflow_dispatch:
 
 permissions:
@@ -27,5 +29,5 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
-      - name: Assert reports and protocols.yaml are in sync
+      - name: Assert reports, protocols.yaml and dependencies.json are in sync
         run: uv run scripts/check_dependency_coverage.py

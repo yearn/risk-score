@@ -897,6 +897,7 @@ protocols:
     - Chainlink
     - Curve
     - Uniswap
+    - Convex
   kerneldao_hgeth:
     name: KernelDAO Kelp Gain (hgETH)
     chain: ethereum

@@ -44,12 +44,21 @@ export function assignHeadingIds(markdown: string): Map<string, string[]> {
 }
 
 /**
- * A relative link to a sibling report (`./flex.md#audits`, `flex.md`) works on
- * GitHub but not on the site; point it at the report page instead. Other links
- * are returned unchanged.
+ * Relative links between reports and their fund-flow and monitoring files work on GitHub but not on
+ * the site; point them at the site pages instead:
+ *
+ *   flex.md, ./flex.md#audits, ../report/flex.md  → /report/flex/…
+ *   ../flows/flex.yaml#redeem                      → /flows/flex/#redeem
+ *   ../monitoring/flex.yaml#pool-oracles           → /report/flex/monitoring/#pool-oracles
+ *
+ * Other links are returned unchanged.
  */
 export function rewriteReportLink(href: string): string {
-  const match = href.match(/^(?:\.\/)?([a-z0-9][a-z0-9-]*)\.md(#[^\s]*)?$/i);
-  if (!match) return href;
-  return `/report/${match[1].toLowerCase()}/${match[2] ?? ""}`;
+  const report = href.match(/^(?:\.\/|\.\.\/report\/)?([a-z0-9][a-z0-9-]*)\.md(#[^\s]*)?$/i);
+  if (report) return `/report/${report[1].toLowerCase()}/${report[2] ?? ""}`;
+  const flows = href.match(/^\.\.\/flows\/([a-z0-9][a-z0-9-]*)\.ya?ml(#[^\s]*)?$/i);
+  if (flows) return `/flows/${flows[1].toLowerCase()}/${flows[2] ?? ""}`;
+  const monitoring = href.match(/^\.\.\/monitoring\/([a-z0-9][a-z0-9-]*)\.ya?ml(#[^\s]*)?$/i);
+  if (monitoring) return `/report/${monitoring[1].toLowerCase()}/monitoring/${monitoring[2] ?? ""}`;
+  return href;
 }

@@ -18,8 +18,9 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   outside the assessed scope, dated snapshot sections or change narration,
   figures more precise than the claim needs, copied rubric or tier tables, a
   Reassessment Triggers or Contract Addresses section, a separate Critical
-  Risks list, a Snapshot header longer than a date, monitoring rows already
-  covered by the protocol's live monitoring page, and reports over 300 lines.
+  Risks list, a Snapshot header longer than a date, a Monitoring section
+  that repeats getters or limits the monitoring file holds, and reports over
+  300 lines.
   Also flag raw hex in prose where a named link would do, non-material
   emergency roles listed as permission-table rows, exit mechanics outside
   Liquidity Risk, and template tags or comments (`[If Applicable]`) left in
@@ -65,11 +66,33 @@ for corrections. Follow [AGENTS.md](../../../AGENTS.md).
   wallet counted as a multisig, check the evidence for all three conditions of
   the [MPC wallet rule](../../../reports/README.md#mpc-wallet-rule), and that
   the report carries its validation notice.
-- One monitoring table with concrete addresses, getters, thresholds and frequency.
+- Monitoring. The report's Monitoring section is the template's three lines;
+  the detail is in the monitoring file. Run
+  `uv run scripts/verify_monitoring_params.py <slug>` and check the file
+  against the [monitoring skill](../generating-monitoring-files/SKILL.md).
+  Flag a graph with no holder and delay tags (nothing checks coverage without
+  them), an `unwatched` power that can cause a material loss or block exits,
+  a zero-delay row of Critical Permission Paths with no entry and no
+  "(not monitored)" mark, an entry for a setting only a timelock can change, a
+  queue event that timelock never emits, a collateral check that reads
+  through the oracle it should detect, a `history` limit with no count or one
+  already breached at the snapshot, a `live` status the monitoring repository
+  does not confirm, a "Not covered" line that omits a `not-monitored` or
+  `planned` entry, and dependency internals that are not a loss or exit path.
+  An older report without a monitoring file keeps its table; note it for the
+  next reassessment.
 - Oracle dependencies: for Chainlink feeds, the published market-risk tier for
   the exact feed and chain.
 - Companion graph consistency with contracts, allocations, and mint authority.
   Check bridge-index coverage using the [bridge skill](../assessing-bridge-dependencies/SKILL.md).
+- Companion flows file, when present: run
+  `uv run scripts/verify_flow_params.py <slug>` and check that the report's
+  fees, delays, caps and exit paths agree with the route cards. Flag a route
+  without the liquidity, cap or pause blocker the report describes, an
+  `active` blocker without evidence, a protocol's stated maximum used as a
+  `limit`, and a wrapper or module rate shown as 1:1 when it is not. A new
+  report whose exit has more than one step or a delay needs a flows file
+  ([fund-flows skill](../generating-fund-flows/SKILL.md#when-a-flows-file-is-needed)).
 
 ## Output
 

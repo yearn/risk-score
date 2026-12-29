@@ -11,11 +11,22 @@ async function cached(req: Request, ctx: ExecutionContext, handler: (req: Reques
   return res
 }
 
+const PREFLIGHT_HEADERS = {
+  'access-control-allow-methods': 'GET, OPTIONS',
+  'access-control-allow-headers': '*',
+  'access-control-max-age': '86400',
+}
+
 async function route(req: Request, env: { ASSETS: Fetcher }, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(req.url)
   const path = url.pathname
-  if (path.startsWith('/cdn/') || path.startsWith('/api/cdn')) return cdn(req, env.ASSETS)
-  if (path.startsWith('/api/monitoring/')) return cached(req, ctx, monitoring)
+  const isCdn = path.startsWith('/cdn/') || path.startsWith('/api/cdn/')
+  const isMonitoring = path.startsWith('/api/monitoring/')
+  if ((isCdn || isMonitoring) && req.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: PREFLIGHT_HEADERS })
+  }
+  if (isCdn) return cdn(req, env.ASSETS)
+  if (isMonitoring) return cached(req, ctx, monitoring)
   if (path.startsWith('/proxy/plausible/')) {
     const fwd = new Request(`https://plausible.io/${path.slice(17)}${url.search}`, req)
     fwd.headers.delete('cookie')
@@ -32,6 +43,7 @@ export default {
       res.status >= 400 && !res.headers.has('content-type')
         ? new Response(STATUS_CODES[res.status], { status: res.status })
         : new Response(res.body, res)
+    // The one place CORS is set: every response, from assets or a handler, is public.
     out.headers.set('access-control-allow-origin', '*')
     return out
   },

@@ -4,15 +4,23 @@ import { parseReport, type ReportData } from "./parseReport";
 
 const REPORTS_DIR = path.resolve("reports/report");
 
-export function getAllReports(): ReportData[] {
-  const files = fs.readdirSync(REPORTS_DIR).filter((f) => f.endsWith(".md"));
+// Each report is read and rendered once per build, not once per page that asks
+// for it. Off in `astro dev`, where the markdown changes under a long-lived module.
+const reportCache = new Map<string, ReportData>();
 
-  return files
-    .map((file) => {
-      const slug = file.replace(".md", "");
-      const content = fs.readFileSync(path.join(REPORTS_DIR, file), "utf-8");
-      return parseReport(slug, content);
-    })
+export function getReportBySlug(slug: string): ReportData | undefined {
+  const cached = reportCache.get(slug);
+  if (cached) return cached;
+  const file = path.join(REPORTS_DIR, `${slug}.md`);
+  if (!fs.existsSync(file)) return undefined;
+  const report = parseReport(slug, fs.readFileSync(file, "utf-8"));
+  if (!import.meta.env.DEV) reportCache.set(slug, report);
+  return report;
+}
+
+export function getAllReports(): ReportData[] {
+  return getAllSlugs()
+    .map((slug) => getReportBySlug(slug)!)
     .sort((a, b) => {
       // Not Rated (null score) reports sort to the end.
       if (a.finalScore == null && b.finalScore == null) return 0;
@@ -20,13 +28,6 @@ export function getAllReports(): ReportData[] {
       if (b.finalScore == null) return -1;
       return a.finalScore - b.finalScore;
     });
-}
-
-export function getReportBySlug(slug: string): ReportData | undefined {
-  const file = path.join(REPORTS_DIR, `${slug}.md`);
-  if (!fs.existsSync(file)) return undefined;
-  const content = fs.readFileSync(file, "utf-8");
-  return parseReport(slug, content);
 }
 
 /**
@@ -44,11 +45,4 @@ export function getAllSlugs(): string[] {
     .readdirSync(REPORTS_DIR)
     .filter((f) => f.endsWith(".md"))
     .map((f) => f.replace(".md", ""));
-}
-
-export function getRecentReports(n = 5): ReportData[] {
-  return getListedReports()
-    .slice()
-    .sort((a, b) => b.dateSortable - a.dateSortable)
-    .slice(0, n);
 }
