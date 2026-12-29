@@ -4,7 +4,7 @@
 - **Token:** yvUSD (USD yVault)
 - **Chain:** Ethereum
 - **Token Address:** [`0x696d02Db93291651ED510704c9b286841d506987`](https://etherscan.io/address/0x696d02Db93291651ED510704c9b286841d506987)
-- **Final Score: 2.51/5.0**
+- **Final Score: 2.46/5.0**
 - **Snapshot:** December 29, 2026
 
 ## Overview + Links
@@ -167,7 +167,7 @@ All gates pass.
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 
-**Score: 3.17/5** - Governance 4.0, Programmability 2.5, Dependencies 3.0. The weakest path is a 3-of-6 multisig with no delay and no loss limit over most deposits, which is row 4 of the rubric; the immutable vault and the 7-day timelock do not protect against it. Pendle positions need manual work by Yearn. Sky is the main dependency, but infiniFi, Flex and 3Jane are newer protocols.
+**Score: 3.0/5** - Governance 3.5, Programmability 2.5, Dependencies 3.0. The weakest path is a 3-of-6 multisig with no delay and no loss limit over most deposits, which matches row 4 of the rubric. It is held at 3.5, as for [yvDAI-1](./yearn-yvdai.md) under the same multisig, because the vault and strategies are immutable and new strategies wait 7 days. Pendle positions need manual work by Yearn. Sky is the main dependency, but infiniFi, Flex and 3Jane are newer protocols.
 
 #### Category 3: Funds Management (Weight: 30%)
 
@@ -186,15 +186,15 @@ All gates pass.
 | Category | Score | Weight | Weighted |
 |----------|-------|--------|----------|
 | Audits & Historical | 2.0 | 20% | 0.40 |
-| Centralization & Control | 3.17 | 30% | 0.95 |
+| Centralization & Control | 3.0 | 30% | 0.90 |
 | Funds Management | 2.5 | 30% | 0.75 |
 | Liquidity Risk | 2.25 | 15% | 0.34 |
 | Operational Risk | 1.5 | 5% | 0.075 |
-| **Final Score** | | | **2.51/5.0** |
+| **Final Score** | | | **2.46/5.0** |
 
 ### Risk Tier
 
-**Final Risk Tier: Medium Risk**
+**Final Risk Tier: Low Risk**
 
 ---
 
@@ -207,4 +207,4 @@ All gates pass.
 | [June 8, 2026](https://github.com/yearn/risk-score/pull/241) | 2.4 | Reassessment: TVL +187% to ~$11.56M; Morpho V2 Sentora PYUSD/RLUSD convertors and Katana cross-chain leg funded |
 | [August 8, 2026](https://github.com/yearn/risk-score/pull/390) | 2.45 | Reassessment: convertors and Arbitrum looper de-funded; Morpho V1 OG to 62.4%; three June 26 strategies funded at 20.2% — 7.90x leveraged Cap stcUSD looper (9.5%) and two Pendle PT positions (10.7%) that are currently non-withdrawable. Collateralization, Provability, Programmability and Liquidity subscores all raised |
 | [October 12, 2026](https://github.com/yearn/risk-score/pull/523) | 2.46 | Reassessment: TVL to ~$11.60M; new Grove USDS Compounder funded at 8.6% (Sky GROVE farm, in default queue), lifting queue coverage to 75.8% and Sky exposure to 19.9%; Morpho V1 OG 3Jane collateral share up to 60.4% (~40% look-through); Pawn Broker Market now ~30.7% of yvUSDC-1. Dependencies raised to 3.5 (3Jane concentration); Liquidity lowered to 3.25 |
-| [December 29, 2026](https://github.com/yearn/risk-score/pull/661) | 2.51 | Most assets moved to Sky through yvUSDS-1 (72.4%), Katana was exited, and the levered position switched from Cap to infiniFi. Governance 1.0 → 4.0 and Historical both come from newer rubric rules, not from a change at Yearn. Audits & Historical 2.5 → 2.0; Centralization 2.17 → 3.17; Liquidity 3.25 → 2.25; Funds Management held. |
+| [December 29, 2026](https://github.com/yearn/risk-score/pull/661) | 2.46 | Most assets moved to Sky through yvUSDS-1 (72.4%), Katana was exited, and the levered position switched from Cap to infiniFi. Governance 1.0 → 3.5 and Historical both come from newer rubric rules, not from a change at Yearn. Audits & Historical 2.5 → 2.0; Centralization 2.17 → 3.0; Liquidity 3.25 → 2.25; Funds Management held. |
