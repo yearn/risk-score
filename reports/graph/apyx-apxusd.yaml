@@ -28,7 +28,7 @@ nodes:
     label: UnlockReceipt (apyUSD exit queue)
     address: "0x9bf51f33955ec70f87c4b5c49441815589043237"
     category: infra
-    note: Live apyUSD exit queue holding ~7.13M apxUSD; 3-day minimum, fee 2.5% decaying to 0% at 20 days; UUPS proxy with 0-second target-admin delay (Admin Safe can make it instantly upgradeable)
+    note: Live apyUSD exit queue holding ~8.42M apxUSD; 3-day minimum, fee 2.5% decaying to 0% at 20 days; UUPS proxy with 0-second target-admin delay (Admin Safe can make it instantly upgradeable)
   - id: unlock-token
     label: UnlockToken (legacy)
     address: "0x93775e2dfa4e716c361a1f53f212c7ae031bf4e6"
@@ -74,21 +74,25 @@ nodes:
 
   # === Governance ===
   - id: admin-safe
+    holder: safe
     label: Admin Safe (4-of-6)
     address: "0xabdd8c8ee69e5f5180eb9352aeffc5ceead65e96"
     category: governance
     note: ADMIN_ROLE; 0 exec delay
   - id: guardian-safe
+    holder: safe
     label: Guardian / Upgrader Safe (4-of-7)
     address: "0xf9862efc1704ac05e687f66e5cd8c130e5663ce2"
     category: governance
     note: requestMint (0), UPGRADER (3d), PAUSER + setFeeCurve + setUnlockReceipt (0), UNPAUSER (4h), supply cap (1d), YIELD_OPERATOR (0); CCIP pool owner (can set rebalancer and withdraw ~20.23M escrow with no delay). Holds ~47.0M apxUSD + ~3.39M apyUSD of unbacked inventory (Dec 20, 2026). All six Admin Safe owners are also owners
   - id: liquidity-safe
+    holder: safe
     label: Liquidity Safe (2-of-4)
     address: "0xe6f8ad24367c1038ad1ce15af72a62408ba33c46"
     category: governance
     note: Weakest link (gate failure). No AccessManager roles; holds ~4.23M apxUSD + ~3.08M apyUSD of unbacked inventory and 99.98% of the Curve v3 LP (~12.4M apxUSD-equivalent, Dec 20, 2026); moved 45M apxUSD to the Guardian Safe on Dec 18; receives CoW and redemption-contract proceeds
   - id: ops-safe
+    holder: safe
     label: Operations Safe (3-of-6)
     address: "0x37b0779a66edc491df83e59a56d485835323a555"
     category: governance
@@ -153,7 +157,8 @@ nodes:
     link: https://solscan.io/token/HAYQtfJEQ9DbDbaHEhxfGsWbSZ3ywthdsVB3PuB72DYe
     note: ~7.07M supply; mint authority is a 1-of-2 SPL multisig (CCIP pool signer PDA or Apyx Squads vault); freeze authority is the Squads vault
   - id: solana-squads
-    label: Solana Squads (threshold 3, no time lock)
+    holder: safe
+    label: Solana Squads (threshold 3 of 6 voters)
     category: governance
     link: https://solscan.io/account/4RkAxZdhbLKxTi3G7okdMG7xqBZPi9QfemDUtHgZRMp5
     note: Squads v4 multisig, 9 members (6 voting), threshold 3, time_lock 0; vault 5CcTTUPtSxF1iB5d2fGR7gYHbUBHL1orwzbuZdQGJ1CG administers the Solana CCIP pool
@@ -179,11 +184,13 @@ nodes:
     link: https://bscscan.com/token/0x6b3788fd6604bbf03c5378d24e57bb334baad4af
     note: BridgedApyxToken proxies; only the address set by setCCIPPool can mint. Supplies ~9.65M (Base), ~2.75M (BNB), ~0.77M (Monad)
   - id: remote-admin-safe
+    holder: safe
     label: Remote 3-of-6 Safe at 0xf986…3cE2 (Base / BNB / Monad)
     category: governance
     link: https://bscscan.com/address/0xf9862efc1704ac05e687f66e5cd8c130e5663ce2
     note: Different Safe from the Ethereum Guardian at the same address; six Ethereum Admin/Guardian signers. Owns the remote CCIP pools; ADMIN_ROLE on BNB Chain with zero delays (instant setCCIPPool/upgrade, fork-tested)
   - id: strcx-safe
+    holder: safe
     label: STRCx Safe (3-of-6)
     address: "0x7860c40ea085a2b4c275900def5f894570b452d1"
     category: governance
@@ -194,11 +201,13 @@ edges:
   - from: admin-safe
     to: access-manager
     kind: holds-role
-    label: ADMIN_ROLE (0 delay)
+    label: ADMIN_ROLE
+    delay: none
   - from: guardian-safe
     to: access-manager
     kind: holds-role
-    label: UPGRADER (3d) + PAUSER + UNPAUSER + supply cap (1d) + YIELD_OPERATOR
+    label: PAUSER, deny-list add, exit-queue fee and receipt; UPGRADER (3d); supply cap (1d)
+    delay: none
   - from: access-manager
     to: peg-contract
     kind: manages
@@ -214,7 +223,8 @@ edges:
   - from: guardian-safe
     to: dep-ccip
     kind: controls
-    label: token pool owner; setRebalancer + withdrawLiquidity (no delay)
+    label: token pool owner; setRebalancer + withdrawLiquidity
+    delay: none
   - from: access-manager
     to: apxUSD
     kind: manages
@@ -249,23 +259,28 @@ edges:
   - from: admin-safe
     to: unlock-receipt
     kind: controls
-    label: instant upgrade via setTargetFunctionRole (fork-tested)
+    label: upgrade via setTargetFunctionRole (0-second admin delay, fork-tested)
+    delay: none
   - from: guardian-safe
     to: unlock-receipt
     kind: controls
-    label: setFeeCurve (0 delay, max 5%)
+    label: setFeeCurve (max 5% fee, 90-day wait)
+    delay: none
   - from: guardian-safe
     to: minter-v0
     kind: holds-role
-    label: requestMint / executeMint (role 2)
+    label: requestMint / executeMint (role 2); mint executes after the 4-hour role-4 delay
+    delay: 4h
   - from: guardian-safe
     to: apxUSD
     kind: controls
-    label: ~52.0M unbacked inventory, no timelock
+    label: ~52.0M unbacked inventory
+    delay: none
   - from: liquidity-safe
     to: apxUSD
     kind: controls
-    label: ~12.4M unbacked inventory, no timelock (weakest link)
+    label: ~12.4M unbacked inventory (weakest link)
+    delay: none
   - from: access-manager
     to: redemption-contracts
     kind: manages
@@ -392,6 +407,16 @@ edges:
     to: strcx-safe
     kind: routes-through
     label: self-custody (406,248 STRCx)
+  - from: ops-safe
+    to: dep-strcx
+    kind: controls
+    label: can transfer its 248,832 STRCx of reserves
+    delay: none
+  - from: strcx-safe
+    to: dep-strcx
+    kind: controls
+    label: can transfer its 406,248 STRCx of reserves
+    delay: none
   - from: dep-ccip
     to: remote-apxusd
     kind: mints
@@ -399,11 +424,13 @@ edges:
   - from: remote-admin-safe
     to: remote-apxusd
     kind: mints
-    label: BNB - instant setCCIPPool via ADMIN_ROLE (no delay)
+    label: BNB Chain - setCCIPPool or upgrade via ADMIN_ROLE
+    delay: none
   - from: admin-safe
     to: remote-apxusd
     kind: mints
-    label: Base - self-grant role 25 then setCCIPPool (no delay)
+    label: Base - self-grant role 25 then setCCIPPool
+    delay: none
   - from: dep-ccip
     to: solana-apxusd
     kind: mints
@@ -411,4 +438,5 @@ edges:
   - from: solana-squads
     to: solana-apxusd
     kind: mints
-    label: Squads vault co-signer (1-of-2), no time lock; freeze authority
+    label: Squads vault co-signer (1-of-2); freeze authority
+    delay: none
