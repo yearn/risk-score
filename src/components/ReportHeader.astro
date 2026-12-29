@@ -1,0 +1,118 @@
+---
+import ScoreBadge from "./ScoreBadge.astro";
+import ReportTabs from "./ReportTabs.astro";
+import { getReportBySlug } from "../lib/reports";
+
+/**
+ * Header shared by a report and its fund-flow and monitoring views, so they
+ * read as one page: back link, name, score, token and dates, then the tabs.
+ * The default slot sits between the back link and the name (the report view
+ * puts its new/updated badge and status banner there).
+ */
+interface Props {
+  slug: string;
+  active: "report" | "flows" | "monitoring";
+}
+
+const { slug, active } = Astro.props;
+const report = getReportBySlug(slug);
+---
+
+<a href="/reports/" class="back-link">&larr; All Reports</a>
+<slot />
+
+<div class="report-header">
+  <div class="header-top">
+    <div class="header-title">
+      {report?.iconUrl && (
+        <img src={report.iconUrl} alt="" width="32" height="32" class="report-protocol-icon" loading="lazy" />
+      )}
+      <h1>{report?.name ?? slug}</h1>
+    </div>
+    {report &&
+      (report.finalScore != null ? (
+        <ScoreBadge score={report.finalScore} size="large" />
+      ) : (
+        <span class="na-badge">Not Rated</span>
+      ))}
+  </div>
+  {report && (
+    <div class="meta">
+      <span>{report.token}</span>
+      <span class="sep">/</span>
+      <span>{report.chain}</span>
+      <span class="sep">/</span>
+      {report.isUpdated ? (
+        <>
+          <span>Latest: {report.latestDate}</span>
+          {report.originalDate !== report.latestDate && (
+            <>
+              <span class="sep">/</span>
+              <span>Original: {report.originalDate}</span>
+            </>
+          )}
+        </>
+      ) : (
+        <span>{report.latestDate}</span>
+      )}
+    </div>
+  )}
+  <div class="tabs">
+    <ReportTabs slug={slug} active={active} />
+  </div>
+</div>
+
+<style>
+  .back-link {
+    display: inline-block;
+    margin-bottom: 1.5rem;
+    /* Separates it from a badge that follows on the same line. */
+    margin-right: 1rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+  .report-header {
+    margin-bottom: 2rem;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+  .header-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .report-protocol-icon {
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  h1 {
+    font-size: 1.5rem;
+  }
+  .na-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.4rem 0.8rem;
+  }
+  .meta {
+    margin-top: 0.5rem;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+  }
+  .sep {
+    margin: 0 0.25rem;
+    opacity: 0.4;
+  }
+  .tabs {
+    margin-top: 1rem;
+  }
+</style>

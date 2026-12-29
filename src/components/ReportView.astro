@@ -1,0 +1,326 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ReportHeader from "./ReportHeader.astro";
+import ReportPanel from "./ReportPanel.astro";
+import FlowsPanel from "./FlowsPanel.astro";
+import MonitoringPanel from "./MonitoringPanel.astro";
+import { getReportBySlug } from "../lib/reports";
+import { getFlowBySlug } from "../lib/flows";
+import { getMonitoringBySlug } from "../lib/monitoringPlan";
+import { formatScore, scoreTier } from "../lib/colors";
+
+/**
+ * One report as a single page: the header, then the Report, Fund flows and
+ * Monitoring panels. Each tab keeps its own URL, and every URL renders all the
+ * panels with its own one showing, so switching tabs swaps panels in place
+ * (script below) while a direct link, a new tab or a browser without
+ * JavaScript still lands on the right view. Dependencies stays its own page.
+ */
+interface Props {
+  slug: string;
+  active: "report" | "flows" | "monitoring";
+}
+
+const { slug, active } = Astro.props;
+const report = getReportBySlug(slug)!;
+const flows = getFlowBySlug(slug);
+const plan = getMonitoringBySlug(slug);
+
+const ogDescription =
+  report.finalScore != null
+    ? `${report.name} — Score: ${formatScore(report.finalScore)}/5.0 (${scoreTier(report.finalScore)}). ${report.token} on ${report.chain}.`
+    : `${report.name} — ${report.status ?? "Not Rated"} (Not Rated). ${report.token} on ${report.chain}.`;
+
+const views = [
+  { id: "report", path: `/report/${slug}/`, title: `${report.name} — Yearn Curation`, description: ogDescription },
+  ...(flows
+    ? [
+        {
+          id: "flows",
+          path: `/flows/${slug}/`,
+          title: `${flows.title} — Yearn Curation`,
+          description: `How funds move through ${report.name}: routes, costs, delays and what can block them.`,
+        },
+      ]
+    : []),
+  ...(plan
+    ? [
+        {
+          id: "monitoring",
+          path: `/report/${slug}/monitoring/`,
+          title: `${plan.title} — Yearn Curation`,
+          description: `What is monitored for ${report.name}: timelocks, Safes, events and periodic checks, with the limits that raise an alert.`,
+        },
+      ]
+    : []),
+];
+const current = views.find((v) => v.id === active) ?? views[0];
+
+// Structured data: an Article carrying the editorial risk rating, so report
+// pages are eligible for rich results. author/publisher reference the
+// Organization node BaseLayout emits site-wide via @id; BaseLayout merges what
+// we return here into that same @graph so those references resolve.
+// Astro.url.origin is a plain string, so it has to be wrapped before .href.
+const origin = (Astro.site ?? new URL(Astro.url.origin)).href;
+const orgId = `${origin}#organization`;
+const toIsoDate = (human: string): string | undefined => {
+  // Assessment dates are human strings ("April 2, 2026") that Date.parse reads
+  // as *local* midnight, so going back out through toISOString() (UTC) would
+  // shift the date a day earlier on any build machine ahead of UTC. Read the
+  // components back in the same frame they were parsed in.
+  const iso = human.trim().match(/^\d{4}-\d{2}-\d{2}/);
+  if (iso) return iso[0];
+  const t = Date.parse(human);
+  if (Number.isNaN(t)) return undefined;
+  const d = new Date(t);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+const published = toIsoDate(report.originalDate);
+const modified = toIsoDate(report.latestDate);
+const reportUrl = new URL(`/report/${report.slug}/`, origin).href;
+const articleSchema = {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": report.name,
+  "description": ogDescription,
+  "url": reportUrl,
+  "mainEntityOfPage": reportUrl,
+  "image": new URL(`/og/${report.slug}.png`, origin).href,
+  ...(published ? { datePublished: published } : {}),
+  ...(modified ? { dateModified: modified } : {}),
+  "author": { "@id": orgId },
+  "publisher": { "@id": orgId },
+  ...(report.finalScore != null ? { mainEntity: { "@id": `${reportUrl}#review` } } : {}),
+};
+
+// The review covers the asset, not this article, so it is its own node with an
+// explicit itemReviewed. The lower-is-better risk score is a product property,
+// not a schema.org Rating, whose bestRating must be the highest scale value.
+const reviewSchema =
+  report.finalScore != null
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Review",
+        "@id": `${reportUrl}#review`,
+        "url": reportUrl,
+        "author": { "@id": orgId },
+        "itemReviewed": {
+          "@type": ["FinancialProduct", "Product"],
+          "name": report.name,
+          "description": `${report.token} on ${report.chain}`,
+          "additionalProperty": {
+            "@type": "PropertyValue",
+            "name": "Yearn Curation risk score",
+            "value": formatScore(report.finalScore),
+            "minValue": 1,
+            "maxValue": 5,
+            "description": "Lower values indicate lower risk.",
+            "alternateName": scoreTier(report.finalScore),
+          },
+        },
+      }
+    : null;
+// The article is the report view; the other tab URLs carry no page schema.
+const jsonLd = active !== "report" ? undefined : reviewSchema ? [articleSchema, reviewSchema] : [articleSchema];
+---
+
+<BaseLayout
+  title={current.title}
+  description={current.description}
+  ogImage={`/og/${report.slug}.png`}
+  ogUrl={current.path}
+  bare
+  jsonLd={jsonLd}
+>
+  <ReportHeader slug={report.slug} active={active}>
+    <div class:list={["assessment-badge", report.isUpdated ? "updated" : "new"]}>
+      <span class="dot" aria-hidden="true"></span>
+      <strong>{report.isUpdated ? "Updated report" : "New report"}</strong>
+    </div>
+
+    {report.status && (
+      <div class:list={["status-banner", report.statusKind]}>
+        <strong>
+          &#9888; {report.status}
+          {report.statusKind === "terminal"
+            ? " — Not Rated (superseded by a terminal event)"
+            : report.status === "GATED"
+              ? " — score capped by a critical gate"
+              : ""}
+        </strong>
+      </div>
+    )}
+  </ReportHeader>
+
+  {views.map((v) => (
+    <div class="tab-panel" data-tab={v.id} data-path={v.path} data-title={v.title} hidden={v.id !== current.id}>
+      {v.id === "report" && <ReportPanel slug={slug} />}
+      {v.id === "flows" && <FlowsPanel slug={slug} />}
+      {v.id === "monitoring" && <MonitoringPanel slug={slug} />}
+    </div>
+  ))}
+</BaseLayout>
+
+<script is:inline>
+  // Tab switching in place. A link to one of this report's tab URLs (a tab, or
+  // a link inside the report to a check or a route) shows that panel and
+  // updates the address without loading a page. Anchors are looked up inside
+  // the showing panel, because the panels share one document and the hidden
+  // ones may hold the same id. A target inside a collapsed <details> is opened
+  // before the jump.
+  (function () {
+    var panels = {};
+    var byPath = {};
+    var active = null;
+    var marked = null;
+
+    function norm(path) {
+      return path.charAt(path.length - 1) === '/' ? path : path + '/';
+    }
+
+    function show(tab) {
+      if (tab === active) return;
+      for (var id in panels) panels[id].hidden = id !== tab;
+      document.querySelectorAll('.report-tabs a[data-tab]').forEach(function (a) {
+        if (a.getAttribute('data-tab') === tab) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      document.title = panels[tab].getAttribute('data-title');
+      if (marked) marked.classList.remove('is-target');
+      marked = null;
+      active = tab;
+    }
+
+    function reveal(hash, smooth) {
+      if (!hash || !active) return false;
+      var id = hash;
+      try { id = decodeURIComponent(hash); } catch (e) { /* keep the raw hash */ }
+      var target = panels[active].querySelector('#' + CSS.escape(id));
+      if (!target) return false;
+      for (var el = target; el && el !== panels[active]; el = el.parentElement) {
+        if (el.tagName === 'DETAILS') el.open = true;
+      }
+      if (marked) marked.classList.remove('is-target');
+      target.classList.add('is-target');
+      marked = target;
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: smooth && !reduce ? 'smooth' : 'auto', block: 'start' });
+      return true;
+    }
+
+    function onClick(e) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var link = e.target.closest && e.target.closest('a[href]');
+      if (!link || link.target === '_blank' || link.hasAttribute('download')) return;
+      if (link.hasAttribute('data-opens-details')) return;
+      var url = new URL(link.href, location.href);
+      if (url.origin !== location.origin) return;
+      var tab = byPath[norm(url.pathname)];
+      if (!tab) return;
+      var hash = url.hash.slice(1);
+
+      if (tab === active) {
+        if (hash) {
+          // No such anchor in this panel: leave the link to the browser.
+          if (!reveal(hash, true)) return;
+          e.preventDefault();
+          history.pushState(null, '', '#' + hash);
+        } else {
+          e.preventDefault();
+          if (location.hash) history.pushState(null, '', url.pathname);
+          window.scrollTo(0, 0);
+        }
+        return;
+      }
+
+      e.preventDefault();
+      show(tab);
+      history.pushState(null, '', url.pathname + url.search + url.hash);
+      if (hash) {
+        reveal(hash, false);
+      } else {
+        // Keep the place when the tabs are in view; otherwise start at the top.
+        var tabs = document.querySelector('.report-tabs');
+        if (!tabs || tabs.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
+      }
+    }
+
+    function sync() {
+      var tab = byPath[norm(location.pathname)];
+      if (tab) show(tab);
+      if (location.hash) reveal(location.hash.slice(1), false);
+    }
+
+    function init() {
+      document.querySelectorAll('.tab-panel').forEach(function (el) {
+        var id = el.getAttribute('data-tab');
+        panels[id] = el;
+        byPath[el.getAttribute('data-path')] = id;
+        if (!el.hidden) active = id;
+      });
+      document.addEventListener('click', onClick);
+      window.addEventListener('popstate', sync);
+      window.addEventListener('hashchange', sync);
+      if (location.hash) reveal(location.hash.slice(1), false);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+</script>
+
+<style>
+  .assessment-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    line-height: 1.3;
+    border: 1px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+  }
+  .assessment-badge strong {
+    color: var(--text-primary);
+  }
+  .assessment-badge .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: var(--text-secondary);
+  }
+  .assessment-badge.updated {
+    border-color: color-mix(in srgb, var(--brand-blue) 40%, transparent);
+    background: color-mix(in srgb, var(--brand-blue) 10%, transparent);
+  }
+  .assessment-badge.updated .dot {
+    background: var(--brand-blue);
+  }
+  .assessment-badge.new {
+    border-color: color-mix(in srgb, #16a34a 40%, transparent);
+    background: color-mix(in srgb, #16a34a 10%, transparent);
+  }
+  .assessment-badge.new .dot {
+    background: #16a34a;
+  }
+  .status-banner {
+    background: #dc2626;
+    color: #fff;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-size: 1rem;
+    text-align: center;
+  }
+  .status-banner.caution {
+    background: #b45309;
+  }
+</style>

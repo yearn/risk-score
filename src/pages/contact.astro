@@ -1,11 +1,11 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import stats from "../data/stats.json";
+import { getListedReports } from "../lib/reports";
 
 const EMAIL = "curation@yearn.finance";
 const DEFILLAMA_URL = "https://defillama.com/protocol/yearn";
 
-const reportCount = stats.reportCount;
+const reportCount = getListedReports().length;
 
 // ContactPage schema so search engines can surface the enquiry route directly.
 const jsonLd = {

@@ -51,6 +51,8 @@ def collect_paths(args: list[str]) -> list[Path]:
             collected.extend(sorted(p.rglob("*.md")))
         elif p.is_file():
             collected.append(p)
+        else:
+            logger.warning("skipping %s: not a file or directory", arg)
     return [p for p in collected if not _is_excluded(p)]
 
 

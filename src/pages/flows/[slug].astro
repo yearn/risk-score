@@ -1,0 +1,17 @@
+---
+import ReportView from "../../components/ReportView.astro";
+import { getFlowSlugs } from "../../lib/flows";
+import { getReportBySlug } from "../../lib/reports";
+
+// The Fund flows tab of a report: the same page as the report, opened on
+// this tab. A flows file with no report has no page (check-flows rejects it).
+export function getStaticPaths() {
+  return getFlowSlugs()
+    .filter((slug) => getReportBySlug(slug))
+    .map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+---
+
+<ReportView slug={slug!} active="flows" />

@@ -10,17 +10,10 @@ const MIXED = "0xABCDEF1234567890ABCDEF1234567890ABCDEF12";
 const cdn = (path) => getPath(new URL(`http://localhost${path}`));
 const upstream = (path) => getUpstreamPath(new URL(`http://localhost${path}`));
 
-test("cdn resolves query params, then /api/cdn/ and /cdn/ prefixes", () => {
-  assert.deepEqual(cdn("/api/cdn?schema=vaults&file=1.json"), { type: "direct", path: "vaults/1.json" });
-  assert.deepEqual(cdn("/api/cdn/ignored?schema=vaults&file=1.json"), { type: "direct", path: "vaults/1.json" });
-  assert.deepEqual(cdn("/api/cdn/vaults/42161.json"), { type: "direct", path: "vaults/42161.json" });
-  assert.deepEqual(cdn("/cdn/asset/ETHplus.md"), { type: "direct", path: "asset/ETHplus.md" });
-});
-
-test("cdn rejects unknown paths and partial query params", () => {
+test("cdn rejects unknown paths and ignores the retired schema/file query form", () => {
   assert.equal(cdn("/other/path"), undefined);
-  assert.equal(cdn("/api/cdn?schema=vaults"), undefined);
-  assert.equal(cdn("/cdn?file=1.json"), undefined);
+  assert.equal(cdn("/api/cdn?schema=vaults&file=1.json"), undefined);
+  assert.equal(cdn("/cdn/"), undefined);
 });
 
 test("cdn detects single-vault paths and lowercases the address", () => {

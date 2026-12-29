@@ -2,7 +2,6 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import ScoreBadge from "../components/ScoreBadge.astro";
 import ScoreBar from "../components/ScoreBar.astro";
-import stats from "../data/stats.json";
 import { getListedReports } from "../lib/reports";
 import type { ReportData } from "../lib/parseReport";
 import { scoreColor, scoreTier } from "../lib/colors";
@@ -26,13 +25,14 @@ const excerpt = (html: string, maxLen = 180): string => {
   return text.slice(0, maxLen).replace(/\s+\S*$/, "") + "…";
 };
 
-const reportCount = stats.reportCount;
+const listed = getListedReports();
+const reportCount = listed.length;
 
 const morphoUrl = "https://app.morpho.org/ethereum/curator/yearn";
 const defillamaUrl = "https://defillama.com/protocol/yearn";
 
 // Homepage highlights scored assessments; Not Rated (terminal) reports live on /reports.
-const recent = getListedReports()
+const recent = listed
   .filter((r): r is ReportData & { finalScore: number } => r.finalScore != null)
   .sort((a, b) => b.dateSortable - a.dateSortable)
   .slice(0, 4);

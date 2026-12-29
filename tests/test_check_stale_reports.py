@@ -152,11 +152,6 @@ class ReassessmentListTests(unittest.TestCase):
             [self.reports / "asset.md", self.reports / "yearn-vault.md"],
         )
 
-    def test_empty_list_is_valid(self):
-        self.scope.write_text("[]")
-
-        self.assertEqual(stale_reports.load_reassessment_reports(), [])
-
     def test_empty_dependency_list_still_includes_new_yearn_reports(self):
         self.scope.write_text("[]")
         self.write_report("yearn-new-vault")

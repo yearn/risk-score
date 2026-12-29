@@ -1,5 +1,7 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import ReportTabs from "../../components/ReportTabs.astro";
+import { delayText } from "../../lib/graphTags.mjs";
 import {
   getGraphSlugs,
   getGraphBySlug,
@@ -84,7 +86,7 @@ const cyData = {
     target: e.to,
     kind: e.kind,
     kindLabel: kindLabel(e.kind),
-    label: e.label ?? "",
+    label: [e.label, e.delay ? delayText(e.delay) : ""].filter(Boolean).join(" · "),
   })),
 };
 
@@ -116,7 +118,7 @@ const heading = graphHeading(title, slug!);
 >
   <div class="graph-shell">
     <div class="graph-header">
-      <a href={`/report/${slug}/`} class="graph-back">&larr; Risk report</a>
+      <ReportTabs slug={slug!} active="graph" compact />
       <div class="graph-title">
         <h1>{heading}</h1>
       </div>
@@ -1148,21 +1150,6 @@ const heading = graphHeading(title, slug!);
     gap: 1rem;
     padding: 0.45rem 1rem;
     border-bottom: 1px solid var(--graph-border);
-  }
-  .graph-back {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.4rem 0.7rem;
-    font-size: 0.78rem;
-    color: var(--text-secondary);
-    background: var(--graph-surface);
-    border: 1px solid var(--graph-border);
-    border-radius: 6px;
-    white-space: nowrap;
-  }
-  .graph-back:hover {
-    color: var(--text-primary);
-    text-decoration: none;
   }
   .graph-title {
     text-align: center;

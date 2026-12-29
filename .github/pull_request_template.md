@@ -22,8 +22,12 @@
 
 ## Companion artifacts
 
-<!-- Dependency graph, protocols.yaml entry, bridge index, reassessment.json:
-     updated, unchanged, or not applicable. -->
+<!-- Dependency graph, fund flows (reports/flows/<slug>.yaml, with the
+     verify_flow_params.py result), monitoring file
+     (reports/monitoring/<slug>.yaml, with the verify_monitoring_params.py
+     result), protocols.yaml entry and regenerated
+     dependencies.json, bridge index, reassessment.json: updated, unchanged,
+     or not applicable. -->
 
 ## Self-review
 
