@@ -22,24 +22,26 @@ import yaml from "js-yaml";
 import { marked } from "marked";
 import { KNOWN_CHAINS } from "./check_graphs.mjs";
 import { reportLatestTime } from "./check_flows.mjs";
-import { monitoringAnchors, validateMonitoringFile } from "../src/lib/monitoringSchema.mjs";
+import { monitoringAnchors, monitoringStatuses, validateMonitoringFile } from "../src/lib/monitoringSchema.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const MONITORING_HREF = /^\.\.\/monitoring\/([a-z0-9][a-z0-9-]*)\.ya?ml(?:#(.+))?$/i;
 
 /**
- * Issues for report links into monitoring files that don't resolve. Links
- * come from the markdown parser the site uses, so titled and reference-style
- * links are checked and examples inside code are not.
+ * Issues for report links into monitoring files: links that don't resolve
+ * (errors), and a "monitored" or "not monitored" mark whose entry has another
+ * status (warning). Links come from the markdown parser the site uses, so
+ * titled and reference-style links are checked and examples inside code are
+ * not.
  */
 export function checkReportMonitoringLinks(reportContent, docsBySlug) {
   const issues = [];
-  const hrefs = [];
+  const links = [];
   marked.walkTokens(marked.lexer(reportContent), (t) => {
-    if (t.type === "link" && typeof t.href === "string") hrefs.push(t.href);
+    if (t.type === "link" && typeof t.href === "string") links.push({ href: t.href, text: String(t.text ?? "") });
   });
-  for (const href of hrefs) {
+  for (const { href, text } of links) {
     const m = href.match(MONITORING_HREF);
     if (!m) continue;
     const [, slug, anchor] = m;
@@ -47,6 +49,14 @@ export function checkReportMonitoringLinks(reportContent, docsBySlug) {
     if (!doc) issues.push({ level: "error", message: `links to a missing monitoring file: ${href}` });
     else if (anchor && !monitoringAnchors(doc).has(anchor)) {
       issues.push({ level: "error", message: `links to a missing monitoring anchor: ${href}` });
+    } else if (anchor) {
+      // The template's two marks state a status, so they must match the entry.
+      const mark = text.trim().toLowerCase();
+      const status = monitoringStatuses(doc).get(anchor);
+      const wanted = mark === "monitored" ? "live" : mark === "not monitored" ? "not-monitored" : undefined;
+      if (wanted && status && status !== wanted) {
+        issues.push({ level: "warning", message: `marks ${href} as "${mark}" but its entry is ${status}` });
+      }
     }
   }
   return issues;

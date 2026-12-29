@@ -9,6 +9,8 @@ import {
   conditionText,
   formatSeconds,
   formatValue,
+  knownAddress,
+  nodeChain,
   rawKind,
 } from "./monitoringSchema.mjs";
 
@@ -163,21 +165,20 @@ export function getMonitoringBySlug(slug: string): MonitoringPlan | undefined {
   }
 
   const md = (s?: string) => (s ? renderInline(s) : undefined);
-  const graphChain = graph?.chain ?? "ethereum";
+  const chainOf = (id: string): string => nodeChain(id, raw, graph);
   const party = (id: string): Party => {
     const n = raw.nodes?.[id] ?? graph?.nodes.find((g) => g.id === id);
     if (!n) return { label: id };
-    return { label: n.label, url: n.address ? explorerUrl(n.address, n.chain ?? graphChain) : n.link };
+    return { label: n.label, url: n.address ? explorerUrl(n.address, chainOf(id)) : n.link };
   };
-  // A stored address is shown by name when the graph knows the contract.
-  const byAddress = new Map<string, Party>();
-  for (const n of graph?.nodes ?? []) if (n.address) byAddress.set(n.address.toLowerCase(), party(n.id));
   const link = (p: Party) =>
     p.url ? `<a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.label)}</a>` : esc(p.label);
-  const addressHtml = (address: string) => {
-    const known = byAddress.get(address.toLowerCase());
-    if (known) return link(known);
-    return link({ label: `${address.slice(0, 6)}…${address.slice(-4)}`, url: explorerUrl(address, graphChain) });
+  // A stored address lives on the chain of the contract it was read from. It
+  // is shown by name when the file or the graph knows a contract there.
+  const addressHtml = (address: string, chain: string) => {
+    const id = knownAddress(address, chain, raw, graph);
+    if (id) return link(party(id));
+    return link({ label: `${address.slice(0, 6)}…${address.slice(-4)}`, url: explorerUrl(address, chain) });
   };
 
   const checks: any[] = raw.checks ?? [];
@@ -196,13 +197,13 @@ export function getMonitoringBySlug(slug: string): MonitoringPlan | undefined {
     if (numbers.length) {
       return numbers.map(({ name, value }) => `${name ? `${esc(name)}: ` : ""}${esc(formatValue(value, c.value))}`);
     }
-    const reads = Object.entries((c.reads ?? {}) as Record<string, { raw: string }>);
+    const reads = Object.entries((c.reads ?? {}) as Record<string, { raw: string; contract: string }>);
     if (!reads.length) return [];
     if (reads.every(([, r]) => rawKind(r.raw) === "flag") && new Set(reads.map(([, r]) => r.raw)).size === 1) {
       return [reads.length > 1 ? `All ${reads[0][1].raw} (${reads.length} flags)` : reads[0][1].raw];
     }
     return reads.map(([name, r]) => {
-      const value = rawKind(r.raw) === "address" ? addressHtml(r.raw) : esc(r.raw);
+      const value = rawKind(r.raw) === "address" ? addressHtml(r.raw, chainOf(r.contract)) : esc(r.raw);
       return reads.length > 1 ? `${esc(name)}: ${value}` : value;
     });
   };

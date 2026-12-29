@@ -224,8 +224,9 @@ the Monitoring tab.
   something that is not a numeric read; YAML anchors; report links to a
   missing monitoring file or anchor (`../monitoring/<slug>.yaml#<id>`).
 - **Warnings** (errors with `--strict`): `as_of` older than the report's latest
-  assessment date; unused `nodes`; a read that `expr` leaves out; and, on a
-  tagged graph, the [coverage](#coverage) gaps: a zero-delay power with no
+  assessment date; unused `nodes`; a read that `expr` leaves out; a report
+  link whose text is "monitored" or "not monitored" to an entry with another
+  status (a `planned` entry is neither); and, on a tagged graph, the [coverage](#coverage) gaps: a zero-delay power with no
   entry, a timelock with no entry, an `unwatched` power that is already
   covered, a signer's authority edge with no `delay`, and a governance node
   that acts on something with no `holder`.
