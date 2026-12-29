@@ -5,6 +5,10 @@ Usage:
     uv run scripts/dependencies/render.py mermaid      # Mermaid only
     uv run scripts/dependencies/render.py table        # full table only
     uv run scripts/dependencies/render.py shared       # shared exposure only
+    uv run scripts/dependencies/render.py json         # src/data/dependencies.json only
+
+`scripts/check_dependency_coverage.py` fails when the committed
+src/data/dependencies.json differs from build_json(load_data()).
 """
 
 import json
@@ -48,8 +52,8 @@ KNOWN_ADDRESSES: dict[str, str] = {
 }
 
 
-def load_data() -> dict:
-    with open(YAML_PATH) as f:
+def load_data(path: Path = YAML_PATH) -> dict:
+    with open(path) as f:
         data = yaml.safe_load(f)
     # Dynamically classify PT-* tokens as Pendle
     pt = data.get("protocol_tokens", {})
@@ -74,8 +78,7 @@ def _build_address_map(data: dict) -> dict[str, str]:
 def get_assets(protocol: dict) -> list[str]:
     """Extract asset symbols from a protocol's collateral list."""
     return [
-        c["asset"] if isinstance(c, dict) else c
-        for c in protocol.get("collateral", [])
+        c["asset"] if isinstance(c, dict) else c for c in protocol.get("collateral", [])
     ]
 
 
@@ -91,7 +94,11 @@ def _ys_label(ys, protocols: dict) -> str:
         if label:
             return label
         pid = ys["protocol"]
-        name = protocols[pid]["name"] if pid in protocols else pid.replace("_", " ").title()
+        name = (
+            protocols[pid]["name"]
+            if pid in protocols
+            else pid.replace("_", " ").title()
+        )
         assets = ys.get("assets", [])
         return f"{name} ({', '.join(assets)})" if assets else name
     return protocols[ys]["name"] if ys in protocols else ys.replace("_", " ").title()
@@ -150,7 +157,7 @@ def render_mermaid(data: dict) -> str:
             if ys_pid in protocols:
                 assets = _ys_assets(ys)
                 edge_label = f"|{', '.join(assets)}|" if assets else "|yield|"
-                lines.append(f"    {pid} -.->{ edge_label} {ys_pid}")
+                lines.append(f"    {pid} -.->{edge_label} {ys_pid}")
             else:
                 ys_id = _node_id(ys_pid)
                 if ys_id not in seen_ys_nodes:
@@ -158,7 +165,7 @@ def render_mermaid(data: dict) -> str:
                     seen_ys_nodes.add(ys_id)
                 assets = _ys_assets(ys)
                 edge_label = f"|{', '.join(assets)}|" if assets else "|yield|"
-                lines.append(f"    {pid} -.->{ edge_label} {ys_id}")
+                lines.append(f"    {pid} -.->{edge_label} {ys_id}")
 
     # Style: protocols get a distinct look
     protocol_ids = " ".join(protocols.keys())
@@ -191,7 +198,7 @@ def render_table(data: dict) -> str:
         for c in pdata.get("collateral", []):
             if isinstance(c, dict):
                 asset = c["asset"]
-                alloc = f'{c["allocation"]}%' if c.get("allocation") else "-"
+                alloc = f"{c['allocation']}%" if c.get("allocation") else "-"
             else:
                 asset = c
                 alloc = "-"
@@ -240,7 +247,13 @@ def render_shared_exposure(data: dict) -> str:
 
 def _node_id(name: str) -> str:
     """Sanitize a name for use as a Mermaid node ID."""
-    return name.replace(" ", "_").replace("-", "_").replace("/", "_").replace("(", "").replace(")", "")
+    return (
+        name.replace(" ", "_")
+        .replace("-", "_")
+        .replace("/", "_")
+        .replace("(", "")
+        .replace(")", "")
+    )
 
 
 def build_json(data: dict) -> dict:
@@ -256,7 +269,9 @@ def build_json(data: dict) -> dict:
             asset_protocols[asset].append(pdata["name"])
 
     shared = []
-    for asset in sorted(asset_protocols, key=lambda a: len(asset_protocols[a]), reverse=True):
+    for asset in sorted(
+        asset_protocols, key=lambda a: len(asset_protocols[a]), reverse=True
+    ):
         ps = asset_protocols[asset]
         if len(ps) > 1:
             entry: dict = {
@@ -276,20 +291,32 @@ def build_json(data: dict) -> dict:
         chain = pdata.get("chain", "ethereum")
         base = pdata.get("base_asset")
         if base:
-            dep: dict = {"protocol": name, "asset": base, "type": "base", "parent": protocol_tokens.get(base, ""), "allocation": ""}
+            dep: dict = {
+                "protocol": name,
+                "asset": base,
+                "type": "base",
+                "parent": protocol_tokens.get(base, ""),
+                "allocation": "",
+            }
             if base in addr_map:
                 dep["address"] = addr_map[base]
             full.append(dep)
         for c in pdata.get("collateral", []):
             if isinstance(c, dict):
                 asset = c["asset"]
-                alloc = f'{c["allocation"]}%' if c.get("allocation") else ""
+                alloc = f"{c['allocation']}%" if c.get("allocation") else ""
                 addr = c.get("address", addr_map.get(asset, ""))
             else:
                 asset = c
                 alloc = ""
                 addr = addr_map.get(asset, "")
-            dep = {"protocol": name, "asset": asset, "type": "collateral", "parent": protocol_tokens.get(asset, ""), "allocation": alloc}
+            dep = {
+                "protocol": name,
+                "asset": asset,
+                "type": "collateral",
+                "parent": protocol_tokens.get(asset, ""),
+                "allocation": alloc,
+            }
             if addr:
                 dep["address"] = addr
             full.append(dep)
@@ -297,19 +324,29 @@ def build_json(data: dict) -> dict:
             label = _ys_label(ys, protocols)
             assets = _ys_assets(ys)
             asset_str = ", ".join(assets) if assets else ""
-            full.append({"protocol": name, "asset": label, "type": "yield_source", "parent": asset_str, "allocation": ""})
+            full.append(
+                {
+                    "protocol": name,
+                    "asset": label,
+                    "type": "yield_source",
+                    "parent": asset_str,
+                    "allocation": "",
+                }
+            )
 
     # Protocol summaries
     summaries = []
     for pid, pdata in protocols.items():
-        summaries.append({
-            "id": pid,
-            "name": pdata["name"],
-            "chain": pdata.get("chain", ""),
-            "type": pdata.get("type", ""),
-            "address": pdata.get("address", ""),
-            "assetCount": len(pdata.get("collateral", [])),
-        })
+        summaries.append(
+            {
+                "id": pid,
+                "name": pdata["name"],
+                "chain": pdata.get("chain", ""),
+                "type": pdata.get("type", ""),
+                "address": pdata.get("address", ""),
+                "assetCount": len(pdata.get("collateral", [])),
+            }
+        )
 
     return {
         "protocols": summaries,

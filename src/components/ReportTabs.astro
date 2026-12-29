@@ -1,0 +1,136 @@
+---
+import { hasGraph } from "../lib/graph";
+import { hasFlows } from "../lib/flows";
+import { hasMonitoring } from "../lib/monitoringPlan";
+
+/**
+ * The views of one report: the report itself, its fund flows, its monitoring
+ * and its dependency graph. A tab shows only when its file exists. `compact`
+ * is for the graph page's one-line header. The first three are panels of one
+ * page (ReportView switches them in place through `data-tab`); the graph is a
+ * page of its own.
+ */
+interface Props {
+  slug: string;
+  active: "report" | "graph" | "flows" | "monitoring";
+  compact?: boolean;
+}
+
+const { slug, active, compact = false } = Astro.props;
+
+const tabs = [
+  { id: "report", label: "Report", href: `/report/${slug}/`, show: true },
+  { id: "flows", label: "Fund flows", href: `/flows/${slug}/`, show: hasFlows(slug) },
+  { id: "monitoring", label: "Monitoring", href: `/report/${slug}/monitoring/`, show: hasMonitoring(slug) },
+  { id: "graph", label: "Dependencies", href: `/graph/${slug}/`, show: hasGraph(slug) },
+].filter((t) => t.show);
+---
+
+<nav class:list={["report-tabs", { compact }]} aria-label="Report views">
+  {tabs.map((t) => (
+    <a href={t.href} data-tab={t.id === "graph" ? undefined : t.id} aria-current={t.id === active ? "page" : undefined}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        {t.id === "report" && (
+          <>
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+            <path d="M14 3v5h5" />
+            <path d="M9 13h6" />
+            <path d="M9 17h6" />
+          </>
+        )}
+        {t.id === "graph" && (
+          <>
+            <circle cx="5" cy="6" r="2.5" />
+            <circle cx="19" cy="6" r="2.5" />
+            <circle cx="12" cy="18" r="2.5" />
+            <line x1="6.8" y1="7.6" x2="10.2" y2="16.4" />
+            <line x1="17.2" y1="7.6" x2="13.8" y2="16.4" />
+            <line x1="7.5" y1="6" x2="16.5" y2="6" />
+          </>
+        )}
+        {t.id === "flows" && (
+          <>
+            <path d="M3 7h13" />
+            <path d="M13 4l3 3-3 3" />
+            <path d="M21 17H8" />
+            <path d="M11 14l-3 3 3 3" />
+          </>
+        )}
+        {t.id === "monitoring" && (
+          <>
+            <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7 2.5 7h-17S6 15 6 9" />
+            <path d="M10 20a2 2 0 0 0 4 0" />
+          </>
+        )}
+      </svg>
+      <span>{t.label}</span>
+    </a>
+  ))}
+</nav>
+
+<style>
+  .report-tabs {
+    display: flex;
+    gap: 1.75rem;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .report-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.65rem 0;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .report-tabs a:hover {
+    color: var(--text-primary);
+    text-decoration: none;
+  }
+  .report-tabs a[aria-current="page"] {
+    color: var(--text-primary);
+    border-bottom-color: var(--brand-blue);
+  }
+  .report-tabs svg {
+    flex-shrink: 0;
+  }
+
+  /* One-line variant: small pills, no rule under them. */
+  .report-tabs.compact {
+    gap: 0.35rem;
+    border-bottom: none;
+  }
+  .report-tabs.compact a {
+    padding: 0.35rem 0.6rem;
+    margin-bottom: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 0.78rem;
+  }
+  .report-tabs.compact a[aria-current="page"] {
+    border-color: var(--border);
+    background: var(--bg-secondary);
+  }
+  .report-tabs.compact svg {
+    width: 14px;
+    height: 14px;
+  }
+  /* Four labels fit a phone only without their icons. */
+  @media (max-width: 540px) {
+    .report-tabs:not(.compact) {
+      gap: 1rem;
+    }
+    .report-tabs:not(.compact) a {
+      font-size: 0.88rem;
+    }
+    .report-tabs svg {
+      display: none;
+    }
+  }
+</style>

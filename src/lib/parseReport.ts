@@ -494,6 +494,11 @@ function parseScoreDetails(
   };
 }
 
+/** Inline markdown with the report renderer's link rewriting (used by flow pages). */
+export function renderInline(markdown: string): string {
+  return marked.parseInline(markdown, { async: false }) as string;
+}
+
 export function parseReport(slug: string, content: string): ReportData {
   const meta = parseMeta(slug, content);
 
