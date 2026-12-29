@@ -8,6 +8,7 @@ import {
   interpolate,
   resolveRoute,
   scaleRaw,
+  mixShares,
 } from "../src/lib/flowSchema.mjs";
 import { checkFlowCorpus, reportLatestTime, checkReportFlowLinks, flowAnchors } from "../scripts/check_flows.mjs";
 import { assignHeadingIds } from "../src/lib/markdownAnchors.ts";
@@ -368,4 +369,41 @@ test("every report anchor a flows file links to exists", () => {
       assert.ok(ids.includes(anchor), `${file}: ${slug}.md#${anchor} is not a heading`);
     }
   }
+});
+
+test("a flow's mix names two or more assets with amount parameters", () => {
+  const withMix = (fn) =>
+    mutate((f) => {
+      f.params.a = { label: "A per share", format: "amount", unit: "A", decimals: 18, raw: "250000000000000000", evidence: "https://example.com" };
+      f.params.b = { label: "B per share", format: "amount", unit: "B", decimals: 6, raw: "750000", evidence: "https://example.com" };
+      f.flows[0].mix = [
+        { asset: "vault", param: "a" },
+        { asset: "USDC", param: "b" },
+      ];
+      fn?.(f);
+    });
+  assert.deepEqual(run(withMix()), []);
+  const shares = mixShares(withMix().flows[0].mix, withMix().params);
+  assert.deepEqual(shares, [
+    { asset: "vault", share: 0.25 },
+    { asset: "USDC", share: 0.75 },
+  ]);
+  for (const [name, fn, pattern] of [
+    ["one part", (f) => f.flows[0].mix.pop(), /mix needs a list of two or more/],
+    ["not a list", (f) => (f.flows[0].mix = { asset: "vault", param: "a" }), /mix needs a list of two or more/],
+    ["extra key", (f) => (f.flows[0].mix[0].note = "x"), /mix 1 must be \{ asset, param \}/],
+    ["unknown asset", (f) => (f.flows[0].mix[0].asset = "nope"), /unknown asset 'nope'/],
+    ["unknown parameter", (f) => (f.flows[0].mix[1].param = "nope"), /'nope' is not a parameter id/],
+    ["a duration parameter", (f) => (f.flows[0].mix[1].param = "cooldown"), /parameter 'cooldown' is a duration; expected amount/],
+    ["the same asset twice", (f) => (f.flows[0].mix[1].asset = "vault"), /asset 'vault' is listed more than once/],
+  ]) {
+    const found = errors(run(withMix(fn)));
+    assert.ok(found.some((m) => pattern.test(m)), `${name}: expected ${pattern}, got:\n${found.join("\n") || "(no errors)"}`);
+  }
+  // Nothing to divide by: every share is zero rather than NaN.
+  const empty = withMix((f) => {
+    f.params.a.raw = "0";
+    f.params.b.raw = "0";
+  });
+  assert.deepEqual(mixShares(empty.flows[0].mix, empty.params).map((m) => m.share), [0, 0]);
 });

@@ -1,0 +1,18 @@
+---
+import ReportView from "../../../components/ReportView.astro";
+import { getMonitoringSlugs } from "../../../lib/monitoringPlan";
+import { getReportBySlug } from "../../../lib/reports";
+
+// The Monitoring tab of a report: the same page as the report, opened on
+// this tab. A monitoring file with no report has no page (check-monitoring
+// rejects it).
+export function getStaticPaths() {
+  return getMonitoringSlugs()
+    .filter((slug) => getReportBySlug(slug))
+    .map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+---
+
+<ReportView slug={slug!} active="monitoring" />

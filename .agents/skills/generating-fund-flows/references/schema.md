@@ -54,7 +54,13 @@ participants, contracts and assets; do not redeclare them.
 
 A flow is one thing a holder or the system does (Deposit, Redeem, Harvest,
 Rebalance). A route is one path through it that a holder could choose or that
-the system takes. Each route renders as a card; its steps expand below it.
+the system takes. Each route renders as a card with a lane diagram drawn from
+its steps: one column per participant, a dashed arrow per `call`, a solid
+arrow per `transfer`, a pill for a `mint`, `burn` or `swap`, and a band for a
+`wait`. The step list folds below it. A flow with two or more routes also gets
+a comparison strip: what the routes share (flow-level risks and blockers, the
+`mix`, and `gives`/`receives` when every route has the same) shown once, then
+fee, delay and each route's own risks side by side.
 
 | Flow field | Required | Notes |
 |------------|----------|-------|
@@ -63,6 +69,7 @@ the system takes. Each route renders as a card; its steps expand below it.
 | `routes` | yes | One or more routes. |
 | `actor`, `when`, `gives`, `receives`, `fee`, `delay` | no | Defaults for every route; a route's own value wins. |
 | `risks`, `terms`, `blocked_when` | no | Shared by every route; added to each route's own. |
+| `mix` | no | `[{ asset, param }]`, two or more: what the flow pays out or holds at the snapshot. Each `param` is an `amount`; the page draws their shares of the sum as one bar, so the amounts must be in comparable units. |
 
 | Route field | Required | Notes |
 |-------------|----------|-------|

@@ -1,0 +1,499 @@
+# Monitoring for the f(x) Protocol fxUSD report (reports/report/fx-fxusd.md).
+# Schema (version 1): .agents/skills/generating-monitoring-files/references/schema.md
+# Node ids resolve against reports/graph/fx-fxusd.yaml.
+
+version: 1
+slug: fx-fxusd
+title: f(x) Protocol fxUSD and fxSAVE — Monitoring
+as_of:
+  date: 2026-12-21
+  blocks:
+    - { chain: ethereum, number: 26678250 }
+summary: >-
+  What is watched for fxUSD and fxSAVE, and what is not. The report explains
+  the powers behind each entry under
+  [Critical Permission Paths](../report/fx-fxusd.md#critical-permission-paths-and-weakest-link).
+
+monitor:
+  id: fx
+
+# Contracts a check reads that the graph leaves out.
+nodes:
+  feed-eth-usd:
+    label: Chainlink ETH/USD
+    address: "0x5f4eC3Df9cbd43714FE2740f5E3616155c5b8419"
+  feed-btc-usd:
+    label: Chainlink BTC/USD
+    address: "0xF4030086522a5bEEa4988F8cA5B36dbC97BeE88c"
+  feed-wbtc-btc:
+    label: Chainlink WBTC/BTC
+    address: "0xfdFD9C85aD200c506Cf9e21F1FD8dd01932FBB23"
+
+timelocks:
+  - node: timelock
+    delay: 259200
+    queue_event: CallScheduled
+    events: [MinDelayChange, RoleGranted, RoleRevoked]
+    status: planned
+    note: >-
+      Covers upgrades, role grants, parameters and strategies of every V2 core
+      contract, including the Stability Pool exit fee and wait. The monitoring
+      repository lists this timelock, but the indexer it reads did not index
+      it on its main branch on December 29, 2026.
+
+safes:
+  - node: emergency-multisig
+    threshold: 3
+    owners: 4
+    powers: Replace any pool's price oracle; pause the managers and the pools.
+    activity: { executed: 11, days: 30 }
+    status: live
+    covers:
+      - { from: emergency-multisig, to: xsteth-pool }
+      - { from: emergency-multisig, to: xwbtc-pool }
+      - { from: emergency-multisig, to: steth-short-pool }
+      - { from: emergency-multisig, to: wbtc-short-pool }
+      - { from: emergency-multisig, to: pool-manager }
+      - { from: emergency-multisig, to: short-pool-manager }
+  - node: fxsave-admin
+    threshold: 6
+    owners: 9
+    powers: Grant the role that claims matured fxSAVE exits to another address.
+    activity: { executed: 1, days: 30 }
+    status: live
+    covers:
+      - { from: fxsave-admin, to: fxSAVE }
+  - node: operational-multisig
+    threshold: 6
+    owners: 9
+    powers: >-
+      Replace any pool's price oracle; mint fxUSD through the legacy
+      treasuries; pause; add Router facets. It also proposes to the timelock.
+    activity: { executed: 33, days: 30 }
+    status: not-monitored
+    reason: >-
+      It executes about one transaction a day, mostly token transfers, so its
+      queue is too noisy to alert on.
+    covered_by: [pool-oracles, legacy-supply, manager-pauses, pool-pauses]
+    note: Calls it schedules are covered by the timelock entry. Router changes are not covered.
+
+events:
+  - id: router-facets
+    label: Router facet change
+    node: claim-router
+    event: DiamondCut
+    meaning: loss
+    status: not-monitored
+    reason: >-
+      The monitor reads state and scans no events. The exposure is matured
+      fxSAVE exits left unclaimed.
+    covers:
+      - { from: operational-multisig, to: claim-router }
+  - id: claim-redirect
+    label: fxSAVE exit claimed for another address
+    node: fxSAVE
+    event: Claim
+    when: The receiver is neither the owner nor the Router.
+    meaning: loss
+    status: not-monitored
+    reason: >-
+      The monitor reads state and scans no events. A role grant by the
+      fxSAVE-admin Safe shows in its queue first.
+
+checks:
+  - id: pool-oracles
+    label: Pool price oracles
+    period: 1h
+    meaning: loss
+    status: live
+    reads:
+      xsteth: { contract: xsteth-pool, getter: "priceOracle()(address)", raw: "0x0C5C61025f047cB7e3e85852dC8eAFd7b9a4Abfb" }
+      xwbtc: { contract: xwbtc-pool, getter: "priceOracle()(address)", raw: "0xb3c90e64EB6f456A5F5C17Aa99b6aecA6f4a6390" }
+      steth_short: { contract: steth-short-pool, getter: "priceOracle()(address)", raw: "0x222786833b5fd5eE21532d8b576391bAbeFdAAd1" }
+      wbtc_short: { contract: wbtc-short-pool, getter: "priceOracle()(address)", raw: "0x5d2c6215555B36889ef235c6d5cCDE22E9964e6a" }
+    levels:
+      - changes: true
+        severity: critical
+        basis: invariant
+    covers:
+      - { from: emergency-multisig, to: xsteth-pool }
+      - { from: emergency-multisig, to: xwbtc-pool }
+      - { from: emergency-multisig, to: steth-short-pool }
+      - { from: emergency-multisig, to: wbtc-short-pool }
+      - { from: operational-multisig, to: xsteth-pool }
+      - { from: operational-multisig, to: xwbtc-pool }
+      - { from: operational-multisig, to: steth-short-pool }
+      - { from: operational-multisig, to: wbtc-short-pool }
+    note: A false price can mint unbacked fxUSD or liquidate healthy positions.
+
+  - id: legacy-supply
+    label: Legacy fxUSD supply
+    period: 1h
+    meaning: loss
+    status: live
+    reads:
+      legacy: { contract: fxUSD, getter: "legacyTotalSupply()(uint256)", decimals: 18, raw: "73706224604596237305" }
+    value: { format: amount, unit: fxUSD }
+    levels:
+      - above: 74
+        severity: critical
+        basis: invariant
+        basis_note: Public legacy minting is closed, so any rise is a mint through the legacy treasuries.
+    covers:
+      - { from: operational-multisig, to: legacy-wsteth-treasury }
+      - { from: operational-multisig, to: legacy-sfrxeth-treasury }
+      - { from: legacy-wsteth-treasury, to: fxUSD }
+      - { from: legacy-sfrxeth-treasury, to: fxUSD }
+
+  - id: supply-reconciles
+    label: fxUSD supply equals recorded debt
+    period: 1h
+    meaning: loss
+    status: live
+    reads:
+      total_supply: { contract: fxUSD, getter: "totalSupply()(uint256)", decimals: 18, raw: "9529326687676769676987852" }
+      debt_xsteth:
+        contract: pool-manager
+        getter: "getPoolInfo(address)(uint256,uint256,uint256,uint256,uint256)"
+        args: [{ node: xsteth-pool }]
+        index: 4
+        decimals: 18
+        raw: "3776923789320186682483538"
+      debt_xwbtc:
+        contract: pool-manager
+        getter: "getPoolInfo(address)(uint256,uint256,uint256,uint256,uint256)"
+        args: [{ node: xwbtc-pool }]
+        index: 4
+        decimals: 18
+        raw: "5752329192131978398267009"
+      legacy: { contract: fxUSD, getter: "legacyTotalSupply()(uint256)", decimals: 18, raw: "73706224604596237305" }
+    value:
+      expr: total_supply - debt_xsteth - debt_xwbtc - legacy
+      format: amount
+      unit: fxUSD
+    levels:
+      - above: 1
+        severity: critical
+        basis: invariant
+    blind_to: fxUSD minted against a false price is recorded as debt.
+    see: pool-oracles
+
+  - id: cr-xsteth
+    label: xstETH pool collateral ratio
+    period: 1h
+    meaning: warning
+    status: live
+    reads:
+      collateral:
+        contract: pool-manager
+        getter: "getPoolInfo(address)(uint256,uint256,uint256,uint256,uint256)"
+        args: [{ node: xsteth-pool }]
+        index: 2
+        decimals: 18
+        raw: "4237289312043368012311"
+      debt:
+        contract: pool-manager
+        getter: "getPoolInfo(address)(uint256,uint256,uint256,uint256,uint256)"
+        args: [{ node: xsteth-pool }]
+        index: 4
+        decimals: 18
+        raw: "3776923789320186682483538"
+      eth_usd:
+        contract: feed-eth-usd
+        getter: "latestRoundData()(uint80,int256,uint256,uint256,uint80)"
+        index: 1
+        decimals: 8
+        raw: "149572000000"
+    value: { expr: collateral * eth_usd / debt, format: percent }
+    levels:
+      - below: 1.20
+        severity: high
+        basis: history
+        basis_note: >-
+          Set below the 125% the report first proposed, which the xWBTC pool
+          had reached about 50 days before December 23, 2026
+          ([monitor PR](https://github.com/yearn/monitoring/pull/536)).
+      - below: 1.05
+        severity: critical
+        meaning: loss
+        basis: mechanism
+        basis_note: Positions are liquidated from 95% loan-to-value, a 105% ratio.
+    independent_of: [steth-oracle]
+    reverts_when: >-
+      The feed's answer is not positive or older than its 1-hour heartbeat.
+      The pool is then not judged.
+    note: Collateral is in stETH units and is priced as ETH, as the pool oracle anchors it.
+
+  - id: cr-xwbtc
+    label: xWBTC pool collateral ratio
+    period: 1h
+    meaning: warning
+    status: live
+    reads:
+      collateral:
+        contract: pool-manager
+        getter: "getPoolInfo(address)(uint256,uint256,uint256,uint256,uint256)"
+        args: [{ node: xwbtc-pool }]
+        index: 2
+        decimals: 18
+        raw: "230669585490882569997"
+      debt:
+        contract: pool-manager
+        getter: "getPoolInfo(address)(uint256,uint256,uint256,uint256,uint256)"
+        args: [{ node: xwbtc-pool }]
+        index: 4
+        decimals: 18
+        raw: "5752329192131978398267009"
+      btc_usd:
+        contract: feed-btc-usd
+        getter: "latestRoundData()(uint80,int256,uint256,uint256,uint80)"
+        index: 1
+        decimals: 8
+        raw: "4509271862916"
+      wbtc_btc:
+        contract: feed-wbtc-btc
+        getter: "latestRoundData()(uint80,int256,uint256,uint256,uint80)"
+        index: 1
+        decimals: 8
+        raw: "99990232"
+    value: { expr: collateral * btc_usd * wbtc_btc / debt, format: percent }
+    levels:
+      - below: 1.20
+        severity: high
+        basis: history
+        basis_note: >-
+          Set below the 125% the report first proposed, which this pool had
+          reached about 50 days before December 23, 2026
+          ([monitor PR](https://github.com/yearn/monitoring/pull/536)).
+      - below: 1.05
+        severity: critical
+        meaning: loss
+        basis: mechanism
+        basis_note: Positions are liquidated from 95% loan-to-value, a 105% ratio.
+    independent_of: [wbtc-oracle]
+    reverts_when: >-
+      A feed's answer is not positive or older than its heartbeat (1 hour for
+      BTC/USD, 24 hours for WBTC/BTC). The pool is then not judged.
+
+  - id: fxsave-rate
+    label: fxSAVE share rate
+    period: 1h
+    meaning: loss
+    status: live
+    reads:
+      rate:
+        contract: fxSAVE
+        getter: "convertToAssets(uint256)(uint256)"
+        args: ["1000000000000000000"]
+        decimals: 18
+        raw: "1124020282775798943"
+    value: { format: number, precision: 6 }
+    levels:
+      - falls: true
+        severity: high
+        basis: invariant
+        basis_note: The rate rises as rewards compound; it did not fall in the report's 303 daily samples.
+      - drop: 0.01
+        window: all
+        severity: critical
+        basis: invariant
+
+  - id: fxsave-nav
+    label: fxSAVE NAV
+    period: 1h
+    meaning: warning
+    status: live
+    reads:
+      nav: { contract: fxSAVE, getter: "nav()(uint256)", decimals: 18, raw: "1138048070783238191" }
+    value: { format: usd, precision: 4 }
+    levels:
+      - drop: 0.0025
+        window: 86400
+        severity: high
+        basis: history
+        basis_note: >-
+          One alert in a replay of 1,401 samples over 232 days, on November 4,
+          2026 ([monitor PR](https://github.com/yearn/monitoring/pull/536)).
+    blind_to: Unbacked fxUSD. The NAV values fxUSD at the Curve EMA and does not check its backing.
+    see: legacy-supply
+    reverts_when: Chainlink USDC/USD is stale.
+
+  - id: pool-mix
+    label: fxUSD share of the Stability Pool
+    period: 1h
+    meaning: exit
+    status: live
+    reads:
+      fxusd_out:
+        contract: fxSP
+        getter: "previewRedeem(uint256)(uint256,uint256)"
+        args: ["1000000000000000000"]
+        index: 0
+        decimals: 18
+        raw: "206403129654582033"
+      usdc_out:
+        contract: fxSP
+        getter: "previewRedeem(uint256)(uint256,uint256)"
+        args: ["1000000000000000000"]
+        index: 1
+        decimals: 6
+        raw: "806131"
+    value: { expr: fxusd_out / (fxusd_out + usdc_out), format: percent }
+    levels:
+      - above: 0.90
+        severity: low
+        basis: history
+        basis_note: Above this on 140 of 301 daily samples to December 22, 2026.
+      - above: 0.95
+        severity: high
+        basis: history
+        basis_note: Above this on 111 of 301 daily samples.
+      - above: 0.98
+        severity: critical
+        basis: history
+        basis_note: Above this on 36 of 301 daily samples.
+    note: fxSAVE pays out this mix, so a high share leaves holders with the fxUSD exit on Curve.
+
+  - id: curve-price
+    label: Curve USDC/fxUSD EMA price
+    period: 1h
+    meaning: exit
+    status: live
+    reads:
+      ema:
+        contract: dep-curve
+        getter: "price_oracle(uint256)(uint256)"
+        args: ["0"]
+        decimals: 18
+        raw: "1000372032320187286"
+    value: { format: number, precision: 5 }
+    levels:
+      - outside: [0.995, 1.005]
+        severity: high
+        basis: history
+        basis_note: >-
+          Between 0.9992 and 1.0010 in the report's 303 daily samples. Hourly
+          samples show one dip to 0.9954, on November 4, 2026
+          ([monitor PR](https://github.com/yearn/monitoring/pull/536)).
+    note: This price gates borrowing and redemption and feeds fxSAVE's NAV.
+
+  - id: curve-ema-window
+    label: Curve USDC/fxUSD EMA window
+    period: 1h
+    meaning: warning
+    status: planned
+    reads:
+      window: { contract: dep-curve, getter: "ma_exp_time()(uint256)", raw: "866" }
+    levels:
+      - changes: true
+        severity: high
+        basis: invariant
+        basis_note: 866 is a 10-minute half-life. Curve's DAO or its Emergency DAO Safe can change it with no delay.
+    note: >-
+      A shorter window lets the EMA, and with it fxSAVE's NAV, follow the last
+      block's spot price. The price check above sees a moved price, not a
+      shortened window. No monitor reads this yet.
+
+  - id: curve-usdc
+    label: USDC in the Curve USDC/fxUSD pool
+    period: 1h
+    meaning: exit
+    status: live
+    reads:
+      usdc:
+        contract: dep-curve
+        getter: "balances(uint256)(uint256)"
+        args: ["0"]
+        decimals: 6
+        raw: "3919886555287"
+    value: { format: amount, unit: USDC }
+    levels:
+      - below: 2000000
+        severity: high
+        basis: exposure
+        basis_note: >-
+          About half the pool's USDC at the snapshot, when fxUSD supply was
+          9.53M. Recheck when supply outside the Stability Pool moves.
+
+  - id: manager-pauses
+    label: PoolManager or ShortPoolManager paused
+    period: 1h
+    meaning: loss
+    status: live
+    reads:
+      pool_manager: { contract: pool-manager, getter: "paused()(bool)", raw: "false" }
+      short_pool_manager: { contract: short-pool-manager, getter: "paused()(bool)", raw: "false" }
+    levels:
+      - changes: true
+        severity: critical
+        basis: invariant
+    covers:
+      - { from: emergency-multisig, to: pool-manager }
+      - { from: emergency-multisig, to: short-pool-manager }
+      - { from: operational-multisig, to: pool-manager }
+      - { from: operational-multisig, to: short-pool-manager }
+    note: A paused manager stops every action on its pools, including liquidations.
+
+  - id: pool-pauses
+    label: Pool borrowing or redemptions paused
+    period: 1h
+    meaning: exit
+    status: live
+    reads:
+      xsteth_borrow: { contract: xsteth-pool, getter: "isBorrowPaused()(bool)", raw: "false" }
+      xsteth_redeem: { contract: xsteth-pool, getter: "isRedeemPaused()(bool)", raw: "false" }
+      xwbtc_borrow: { contract: xwbtc-pool, getter: "isBorrowPaused()(bool)", raw: "false" }
+      xwbtc_redeem: { contract: xwbtc-pool, getter: "isRedeemPaused()(bool)", raw: "false" }
+      steth_short_borrow: { contract: steth-short-pool, getter: "isBorrowPaused()(bool)", raw: "false" }
+      steth_short_redeem: { contract: steth-short-pool, getter: "isRedeemPaused()(bool)", raw: "false" }
+      wbtc_short_borrow: { contract: wbtc-short-pool, getter: "isBorrowPaused()(bool)", raw: "false" }
+      wbtc_short_redeem: { contract: wbtc-short-pool, getter: "isRedeemPaused()(bool)", raw: "false" }
+    levels:
+      - changes: true
+        severity: high
+        basis: invariant
+    note: >-
+      Paused borrowing stops opening positions and borrowing more. Paused
+      redemptions stop fxUSD redemption from a long pool; the flag does
+      nothing on a short pool. Repaying, closing, rebalances and liquidations
+      still work.
+
+  - id: fxusd-price
+    label: fxUSD market price
+    period: 10m
+    meaning: exit
+    status: live
+    offchain:
+      source: DefiLlama price, through the shared stablecoin monitor
+      url: https://github.com/yearn/monitoring/blob/main/protocols/stables/README.md
+    value: { format: usd, precision: 4 }
+    levels:
+      - below: 0.99
+        severity: critical
+        basis: history
+        basis_note: >-
+          The shared stablecoin monitor's limit. The Curve EMA dipped to
+          0.9954 on November 4, 2026 and stayed above this.
+
+# Zero-delay powers in the graph that are left with no entry, and why.
+unwatched:
+  - from: operational-multisig
+    to: fxSP
+    reason: >-
+      It can move the pool's USDC only into the Aave strategy the timelock
+      chose, up to the capacity the timelock set.
+  - from: operational-multisig
+    to: fxsp-gauge
+    reason: >-
+      The role manages the gauge's reward tokens. The staked pool shares can
+      be withdrawn only by fxSAVE.
+  - from: operational-multisig
+    to: fxusd-oft-adapter
+    reason: >-
+      The adapter cannot mint Ethereum fxUSD. Its owner reaches only the fxUSD
+      it locks, 39,200 at the report's snapshot (0.41% of supply).
+  - from: base-bridge-owner
+    to: fxusd-base
+    reason: >-
+      It owns only the Base representation of fxUSD, 39,200 at the report's
+      snapshot.

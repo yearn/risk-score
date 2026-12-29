@@ -15,6 +15,8 @@ test("links between flow files and reports point at site pages", () => {
   assert.equal(rewriteReportLink("../report/fx-fxusd.md#liquidity-risk"), "/report/fx-fxusd/#liquidity-risk");
   assert.equal(rewriteReportLink("../flows/fx-fxusd.yaml#redeem"), "/flows/fx-fxusd/#redeem");
   assert.equal(rewriteReportLink("../flows/fx-fxusd.yaml"), "/flows/fx-fxusd/");
+  assert.equal(rewriteReportLink("../monitoring/fx-fxusd.yaml#pool-oracles"), "/report/fx-fxusd/monitoring/#pool-oracles");
+  assert.equal(rewriteReportLink("../monitoring/fx-fxusd.yaml"), "/report/fx-fxusd/monitoring/");
 });
 
 test("other links are left alone", () => {

@@ -1,0 +1,251 @@
+---
+import SourceLink from "./SourceLink.astro";
+import ScoreTable from "./ScoreTable.astro";
+import ScoreDetails from "./ScoreDetails.astro";
+import { getReportBySlug } from "../lib/reports";
+
+/** Body of the Report tab: scores, overview, risk summary, full report, history. */
+interface Props {
+  slug: string;
+}
+
+const { slug } = Astro.props;
+const report = getReportBySlug(slug)!;
+
+const reportIssueUrl = (() => {
+  const title = `Report Inaccuracy: ${report.name}`;
+  const body = [
+    `**Report:** ${report.name}`,
+    `**Link:** [${report.slug}](https://curation.yearn.fi/report/${report.slug})`,
+    `**GitHub:** [${report.slug}.md](https://github.com/yearn/risk-score/blob/master/reports/report/${report.slug}.md)`,
+    "",
+    "## Issue Description",
+    "",
+    "<!-- Describe what is wrong or outdated in this report -->",
+    "",
+  ].join("\n");
+  const params = new URLSearchParams({ title, body, labels: "report-issue" });
+  return `https://github.com/yearn/risk-score/issues/new?${params}`;
+})();
+---
+
+  {report.finalScore != null ? (
+    <section class="section">
+      <h2>Score Breakdown</h2>
+      <ScoreTable
+        scores={report.scoreTable}
+        finalScore={report.finalScore}
+        detailsId={report.scoreDetails ? "score-details" : undefined}
+      />
+    </section>
+  ) : (
+    <section class="section">
+      <h2>Score</h2>
+      <div class="not-rated-note">
+        <strong>Not Rated{report.status ? ` — ${report.status}` : ""}.</strong>
+        This assessment sits off the 1–5 risk scale: a terminal event (exploit
+        or wind-down) supersedes a forward-looking risk score. See the Risk
+        Summary and full report below for details.
+      </div>
+    </section>
+  )}
+
+  <section class="section">
+    <h2>Overview</h2>
+    <div class="prose" set:html={report.overviewHtml} />
+  </section>
+
+  <section class="section">
+    <h2>Risk Summary</h2>
+    <div class="prose" set:html={report.riskSummaryHtml} />
+  </section>
+
+  <details class="disclosure">
+    <summary class="disclosure-toggle">
+      <span>Full Report</span>
+      <svg class="chevron" width="20" height="20" viewBox="0 0 20 20" fill="none">
+        <path d="M6 8l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </summary>
+    <div class="prose" set:html={report.fullReportHtml} />
+  </details>
+
+  {report.scoreDetails && (
+    <details class="disclosure" id="score-details">
+      <summary class="disclosure-toggle">
+        <span>Score Details</span>
+        <svg class="chevron" width="20" height="20" viewBox="0 0 20 20" fill="none">
+          <path d="M6 8l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </summary>
+      <div class="disclosure-body">
+        <ScoreDetails details={report.scoreDetails} />
+      </div>
+    </details>
+  )}
+
+  {report.history.length > 0 && (
+    <section class="section">
+      <h2>Assessment History</h2>
+      <div class="history-wrap">
+        <table class="history-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Score</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {report.history.map((h) => (
+              <tr>
+                <td class="history-date" set:html={h.dateHtml} />
+                <td class="history-score">{h.score}</td>
+                <td set:html={h.notesHtml} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  )}
+
+  <div class="report-footer">
+    <a href={reportIssueUrl} class="report-issue-btn" target="_blank" rel="noopener noreferrer">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+        <path d="M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/>
+        <path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z"/>
+      </svg>
+      Submit report inaccuracy
+    </a>
+  </div>
+  <SourceLink path={`reports/report/${report.slug}.md`} label="Report source" />
+
+<style>
+  .not-rated-note {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-left: 3px solid #dc2626;
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    line-height: 1.55;
+  }
+  .not-rated-note strong {
+    color: var(--text-primary);
+  }
+  .section {
+    margin-bottom: 2.5rem;
+  }
+  .section h2 {
+    font-size: 1.2rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  /* Shared by the "Full Report" and "Score Details" panels. */
+  .disclosure {
+    margin-bottom: 2.5rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    /* Breathing room when the tier badge scrolls this panel into view. */
+    scroll-margin-top: 1rem;
+  }
+  .disclosure-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    color: var(--text-primary);
+    background: var(--bg-secondary);
+    border-radius: 8px;
+  }
+  .disclosure[open] .disclosure-toggle {
+    border-radius: 8px 8px 0 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .disclosure-toggle::-webkit-details-marker {
+    display: none;
+  }
+  .disclosure-toggle .chevron {
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+  }
+  .disclosure[open] .disclosure-toggle .chevron {
+    transform: rotate(180deg);
+  }
+  .disclosure > .prose,
+  .disclosure-body {
+    padding: 1.25rem;
+  }
+  /* .prose rules live in global.css — shared with ScoreDetails.astro. */
+  .history-wrap {
+    overflow-x: auto;
+  }
+  .history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+  }
+  .history-table th,
+  .history-table td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  .history-table th {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .history-date {
+    white-space: nowrap;
+    color: var(--text-secondary);
+  }
+  .history-score {
+    white-space: nowrap;
+    font-weight: 700;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+  }
+  .history-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .report-footer {
+    margin-top: 1rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: center;
+  }
+  .report-issue-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.875rem 1.75rem;
+    font-size: 1rem;
+    font-weight: 600;
+    color: #fff;
+    background: var(--brand-blue);
+    border: 1px solid var(--brand-blue);
+    border-radius: 8px;
+    transition: background 0.2s, border-color 0.2s, transform 0.2s;
+  }
+  .report-issue-btn:hover {
+    background: #0560d4;
+    border-color: #0560d4;
+    color: #fff;
+    text-decoration: none;
+    transform: translateY(-1px);
+  }
+</style>

@@ -22,6 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
+import { edgeTagProblem, nodeTagProblem } from "../src/lib/graphTags.mjs";
 import { MORPHO_CHAINS, GENERATED_NODE_PREFIX } from "./update_morpho_graph_markets.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -158,9 +159,13 @@ export function findGraphIssues(graphs, reportSlugs) {
       if (n.link !== undefined && !/^https:\/\//.test(n.link)) {
         add("error", slug, `node '${n.id}' has a non-https link '${n.link}'`);
       }
+      const tagProblem = nodeTagProblem(n);
+      if (tagProblem) add("error", slug, tagProblem);
     }
 
     for (const e of edges) {
+      const tagProblem = edgeTagProblem(e);
+      if (tagProblem) add("error", slug, tagProblem);
       if (LABEL_REQUIRED_KINDS.has(e.kind) && !e.label) {
         const from = byId.get(e.from)?.label ?? e.from;
         const to = byId.get(e.to)?.label ?? e.to;

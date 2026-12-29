@@ -15,6 +15,7 @@ Claude and pi share them. `CLAUDE.md` links to this guide.
 | Review a report | [reviewing-risk-reports](.agents/skills/reviewing-risk-reports/SKILL.md) | `/review-report <slug>` |
 | Dependency graph | [generating-dependency-graphs](.agents/skills/generating-dependency-graphs/SKILL.md) | `/graph <slug>` |
 | Fund flows (deposit and exit routes) | [generating-fund-flows](.agents/skills/generating-fund-flows/SKILL.md) | `/flows <slug>` |
+| Monitoring file (what is watched, with limits) | [generating-monitoring-files](.agents/skills/generating-monitoring-files/SKILL.md) | `/monitoring <slug>` |
 | Onchain verification | [verifying-onchain-data](.agents/skills/verifying-onchain-data/SKILL.md) | — |
 | Bridge dependencies | [assessing-bridge-dependencies](.agents/skills/assessing-bridge-dependencies/SKILL.md) | — |
 | Publish a file to Yearn Artifacts | [post-artifact](.agents/skills/post-artifact/SKILL.md) | — |
@@ -69,6 +70,8 @@ shell commands are relative to the repository root; run commands there.
   and commit the regenerated `src/data/dependencies.json` (the site's tokens page).
   A report whose exit has more than one step or a delay also needs
   `reports/flows/<slug>.yaml` ([fund-flows skill](.agents/skills/generating-fund-flows/SKILL.md)).
+  New and reassessed reports also need `reports/monitoring/<slug>.yaml`
+  ([monitoring skill](.agents/skills/generating-monitoring-files/SKILL.md)).
   Keep companion artifacts consistent.
 - Run the [validation](#validation) appropriate to the changed files. When the
   requested authoring task is ready, read the Overview and Risk Summary alone:
@@ -82,12 +85,14 @@ Node ≥22.12 is required. The build validates reports, graph schema, and bridge
 Run relevant checks for changed or reviewed artifacts.
 
 ```bash
-npm run build       # check_bridges → check_graphs → check_flows → astro build
+npm run build       # check_bridges → check_graphs → check_flows → check_monitoring → astro build
 npm test            # run after any change, including reports (checks report scores)
 npm run check-graphs    # strict graph warnings
 npm run check-bridges   # strict bridge-mention coverage
 npm run check-flows     # strict fund-flow warnings (todos, stale as_of, unused ids)
 uv run scripts/verify_flow_params.py <slug>   # flow getter values vs onchain at as_of
+npm run check-monitoring   # strict monitoring-file warnings (stale as_of, unused nodes)
+uv run scripts/verify_monitoring_params.py <slug>   # monitoring stored values vs onchain at as_of
 uv run scripts/check_defillama_links.py <files>
 uv run scripts/check_dependency_coverage.py  # reports ↔ protocols.yaml ↔ dependencies.json sync
 ```
