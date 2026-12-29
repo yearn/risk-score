@@ -1,0 +1,194 @@
+# Fund flows for the Yearn yvUSD report (reports/report/yearn-yvusd.md).
+# Schema (version 1): .agents/skills/generating-fund-flows/references/schema.md
+
+version: 1
+slug: yearn-yvusd
+title: Yearn yvUSD — Fund Flows
+as_of:
+  date: 2026-12-29
+  blocks:
+    - { chain: ethereum, number: 26738921 }
+summary: >-
+  Deposits and most redemptions settle in one transaction. Locked yvUSD waits
+  out a cooldown first. The report judges the risks: see
+  [Liquidity Risk](../report/yearn-yvusd.md#liquidity-risk).
+
+actors:
+  user: { label: Holder }
+
+assets:
+  USDC: { label: USDC, address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" }
+  USDS: { label: USDS, address: "0xdC035D45d973E3EC169d2276DDab16f1e407384F" }
+
+params:
+  deposit-limit:
+    label: Deposit limit
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "30000000000000"
+    read: { contract: yvUSD, getter: "deposit_limit()(uint256)" }
+  total-assets:
+    label: Assets in the vault
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "12530868554045"
+    read: { contract: yvUSD, getter: "totalAssets()(uint256)" }
+  idle:
+    label: Idle USDC in the vault
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "234561850689"
+    read: { contract: yvUSD, getter: "totalIdle()(uint256)" }
+  share-price:
+    label: USDC per yvUSD
+    format: amount
+    decimals: 6
+    unit: USDC
+    precision: 5
+    raw: "1048395"
+    read: { contract: yvUSD, getter: "convertToAssets(uint256)(uint256)", args: ["1000000"] }
+  sky-withdrawable:
+    label: Withdrawable from the yvUSDS-1 depositor
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "9081306575314"
+    read: { contract: yvusds-depositor, getter: "availableWithdrawLimit(address)(uint256)", args: [{ node: yvUSD }] }
+  morpho-withdrawable:
+    label: Withdrawable from the Morpho strategy
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "1572690173362"
+    read: { contract: morpho-yearn-og, getter: "availableWithdrawLimit(address)(uint256)", args: [{ node: yvUSD }] }
+  psm-exit-fee:
+    label: Sky PSM exit fee
+    format: percent
+    decimals: 18
+    raw: "0"
+    read: { contract: sky-litepsm, getter: "tout()(uint256)" }
+  cooldown:
+    label: LockedyvUSD cooldown
+    format: duration
+    raw: "1209600"
+    read: { contract: locked-yvusd, getter: "cooldownDuration()(uint256)" }
+  window:
+    label: LockedyvUSD withdrawal window
+    format: duration
+    raw: "432000"
+    read: { contract: locked-yvusd, getter: "withdrawalWindow()(uint256)" }
+
+flows:
+  - id: deposit
+    title: Deposit
+    summary: Anyone can deposit USDC and receive yvUSD in the same transaction.
+    actor: user
+    gives: USDC
+    receives: yvUSD
+    fee: none
+    delay: none
+    routes:
+      - id: direct
+        label: Deposit USDC
+        steps:
+          - type: call
+            from: user
+            to: yvUSD
+            function: deposit
+            signature: deposit(assets, receiver)
+            action: Deposit USDC into the vault
+            blocked_when:
+              - condition: "The vault reaches its {{deposit-limit}} limit (it holds {{total-assets}}), or is shut down"
+                consequence: deposits revert
+          - { type: transfer, from: user, to: yvUSD, asset: USDC }
+          - { type: mint, to: user, asset: yvUSD, note: "at {{share-price}} per share" }
+
+  - id: redeem
+    title: Redeem
+    summary: >-
+      Redemptions are paid from idle USDC first, then from the strategies in
+      the withdrawal queue.
+    actor: user
+    gives: yvUSD
+    receives: USDC
+    fee: none
+    delay: none
+    routes:
+      - id: queue
+        label: Redeem through the withdrawal queue
+        risks:
+          - type: liquidity
+            description: >-
+              Strategies outside the queue, 14.9% of assets, cannot be reached
+              until a Yearn multisig unwinds them.
+            link: ../report/yearn-yvusd.md#liquidity-risk
+          - type: permission
+            description: >-
+              Brain (3/6) sets the queue, and Daddy (6/9) can add a contract
+              that limits withdrawals, both with no delay.
+            link: ../report/yearn-yvusd.md#critical-permission-paths-and-weakest-link
+        steps:
+          - type: call
+            from: user
+            to: yvUSD
+            function: redeem
+            signature: redeem(shares, receiver, owner)
+            action: Redeem shares for USDC
+            blocked_when:
+              - condition: The request is larger than idle USDC plus what the queued strategies can return
+                consequence: the redemption reverts; a smaller one still works
+          - { type: burn, holder: user, asset: yvUSD }
+          - type: call
+            from: yvUSD
+            to: yvusds-depositor
+            function: redeem
+            action: "If idle USDC ({{idle}}) is not enough, the vault withdraws from the yvUSDS-1 depositor (up to {{sky-withdrawable}})"
+            when: Idle USDC does not cover the request
+          - type: swap
+            at: sky-litepsm
+            from_asset: USDS
+            to_asset: USDC
+            when: Idle USDC does not cover the request
+            note: "1:1, less Sky's exit fee ({{psm-exit-fee}})"
+          - type: call
+            from: yvUSD
+            to: morpho-yearn-og
+            function: redeem
+            action: "The vault withdraws the rest from the Morpho strategy (up to {{morpho-withdrawable}}, limited to what the vault has placed there)"
+            when: More is still needed
+          - { type: transfer, from: yvUSD, to: user, asset: USDC }
+
+  - id: unlock
+    title: Leave LockedyvUSD
+    summary: >-
+      Locked yvUSD earns a bonus from the vault's profit. Leaving takes a
+      cooldown, then a limited window to withdraw.
+    actor: user
+    gives: locked-yvusd
+    receives: yvUSD
+    fee: none
+    routes:
+      - id: cooldown
+        label: Cool down, then withdraw
+        delay: cooldown
+        risks:
+          - type: permission
+            description: Brain (3/6) can change the cooldown with no delay and no maximum.
+            link: ../report/yearn-yvusd.md#critical-permission-paths-and-weakest-link
+        steps:
+          - { type: call, from: user, to: locked-yvusd, function: startCooldown, signature: startCooldown(shares), action: Start the cooldown for the shares to withdraw; they cannot be transferred meanwhile }
+          - { type: wait, duration: cooldown }
+          - type: call
+            from: user
+            to: locked-yvusd
+            function: redeem
+            signature: redeem(shares, receiver, owner)
+            action: "Withdraw yvUSD within the {{window}} window"
+            blocked_when:
+              - condition: "The {{window}} window passes unused"
+                consequence: the holder must start a new cooldown
+          - { type: burn, holder: user, asset: locked-yvusd }
+          - { type: transfer, from: locked-yvusd, to: user, asset: yvUSD, note: "then redeem it for USDC; see Redeem" }

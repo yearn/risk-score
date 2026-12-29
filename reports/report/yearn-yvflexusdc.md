@@ -226,7 +226,7 @@ Flex-side parameters that affect this vault but are not under Yearn's control ar
 The vault uses the **standard Yearn V3 governance pattern** through the Yearn RoleManager, identical (same role holders and bitmasks) to yvWETH-1 and yvUSDC-1:
 
 1. **Immutable vault** — a minimal proxy of the v3.0.4 implementation; no upgrade path.
-2. **7-day timelock** on adding strategies and changing the accountant (`getMinDelay() = 604800`). Daddy (6-of-9, publicly named signers) is the timelock's sole proposer ([details](./yearn-yvusd.md#appendix-timelockcontroller-role-structure)).
+2. **7-day timelock** on adding strategies and changing the accountant (`getMinDelay() = 604800`). Daddy (6-of-9, publicly named signers) is the timelock's sole proposer ([details](./yearn-yvusd.md#critical-permission-paths-and-weakest-link)).
 3. **No EOA roles** — the Flex deployer EOA that created the vault holds `roles() = 0`.
 4. **Untimelocked operational powers:** Brain (3-of-6) and the debt allocator can move debt between the four approved strategies and reorder the queue; Brain is `management` on every strategy and can `forceFreeFunds` the Flex legs. These are bounded operational powers over already-approved strategies.
 5. **Owner continuity:** Daddy's owner set changed one-for-one on November 16, 2026 (threshold still 6-of-9). The same transaction queued, through the 7-day timelock, the yvUSDS-1 strategy addition executed on November 24.
