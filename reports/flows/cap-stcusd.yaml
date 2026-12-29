@@ -128,7 +128,10 @@ flows:
         label: Unstake, then burn cUSD for USDC
         risks:
           - type: liquidity
-            description: Borrowers owe {{loans}}, and that USDC cannot be redeemed until they repay. One of them can draw another {{undrawn-line}} at any time.
+            description: >-
+              Borrowers owe {{loans}}, and that USDC cannot be redeemed until they
+              repay. One of them can draw another {{undrawn-line}} at any time. The
+              redeemable share is [watched in Monitoring](../monitoring/cap-stcusd.yaml#withdrawable-usdc).
             link: ../report/cap-stcusd.md#liquidity-risk
           - type: payout
             description: The USDC amount follows the oracle price; at the snapshot, 1M cUSD returned {{burn-output}}.
@@ -153,7 +156,15 @@ flows:
               - condition: both USDC price feeds are older than {{staleness}}
                 consequence: burn() reverts until a feed updates; redeem() still works (see the other route)
           - { type: burn, holder: user, asset: cUSD }
-          - { type: transfer, from: aave-strategy, to: usdc-frv, asset: usdc, when: the reserve vault needs cash, note: "first source, {{aave-debt}}" }
+          - type: transfer
+            from: aave-strategy
+            to: usdc-frv
+            asset: usdc
+            when: the reserve vault needs cash
+            note: "first source, {{aave-debt}}"
+            blocked_when:
+              - condition: Aave's USDC pool is short of cash, as it was for about 8 hours on October 30, 2026
+                consequence: only what Aave and Ondo can still pay is redeemable; retry when Aave's cash returns
           - type: transfer
             from: ondo-holder
             to: usdc-frv
@@ -193,7 +204,14 @@ flows:
               - condition: cUSD is paused by the Safe or one of two EOAs
                 consequence: redemptions revert until the Governance Safe unpauses
           - { type: burn, holder: user, asset: cUSD }
-          - { type: transfer, from: aave-strategy, to: usdc-frv, asset: usdc, when: the reserve vault needs cash }
+          - type: transfer
+            from: aave-strategy
+            to: usdc-frv
+            asset: usdc
+            when: the reserve vault needs cash
+            blocked_when:
+              - condition: Aave's USDC pool is short of cash, as it was for about 8 hours on October 30, 2026
+                consequence: only what Aave and Ondo can still pay is redeemable; retry when Aave's cash returns
           - type: transfer
             from: ondo-holder
             to: usdc-frv

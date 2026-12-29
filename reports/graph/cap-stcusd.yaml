@@ -47,26 +47,37 @@ nodes:
 - id: multisig
   label: Multisig (3-of-5)
   category: governance
+  holder: safe
   address: '0xb8FC49402dF3ee4f8587268FB89fda4d621a8793'
   note: Sole Timelock proposer; also holds undelayed powers over reserves, loan terms and borrower approval
 - id: timelock
   label: Timelock (24h)
   category: governance
+  holder: timelock
   address: '0xD8236031d8279d82E615aF2BFab5FC0127A329ab'
   note: Sole DEFAULT_ADMIN; controls core upgrades, price sources, reserve assets and the bridge
 - id: canceller-safe
   label: Canceller Safe (3-of-6)
   category: governance
+  holder: safe
   address: '0xfbf18b80569b29c897c6a857456b5adea720b984'
   note: Can veto Timelock operations; cannot propose or execute
 - id: deployer-eoa
   label: Deployer EOA
   category: governance
+  holder: eoa
   address: '0xc1ab5a9593e6e1662a9a44f84df4f31fc8a76b52'
   note: Timelock executor; can pause cUSD and move reserves between approved strategies
+- id: pauser-eoa
+  label: Pauser EOA
+  category: governance
+  holder: eoa
+  address: '0x5143957cfCA5c683a2b6B4Bdb715a9d9aCF6d77a'
+  note: Can pause cUSD, which blocks redemptions and liquidations; cannot unpause
 - id: access-control
   label: Access Control
   category: governance
+  holder: contract
   address: '0x7731129a10d51e18cDE607C5C115F26503D2c683'
   note: Per-function roles; every role is administered by the Timelock
 - id: delegation
@@ -117,6 +128,7 @@ nodes:
 - id: ondo-admin-safe
   label: Ondo Admin Safe (3-of-5)
   category: governance
+  holder: safe
   address: '0x5AE21c99FC5f1584D8Cb09a298CFFd92B5d178eF'
   note: Ondo's own multisig, with no owners shared with Cap; can raise fees up to 100% with no delay
 - id: operators
@@ -173,8 +185,11 @@ nodes:
 - id: remote-timelocks
   label: Remote Timelocks (24h)
   category: governance
+  holder: timelock
+  chain: katana
+  address: '0x0000000035A7744F94e6949431CE20EA77312a55'
   link: https://katanascan.com/address/0x0000000035a7744f94e6949431ce20ea77312a55
-  note: 0x0000000035A7744F94e6949431CE20EA77312a55 on each chain; a chain-local Safe is sole proposer
+  note: Same address on Katana, MegaETH and Tempo; a chain-local Safe is sole proposer
 - id: remote-layerzero
   label: Remote LayerZero Endpoints
   category: dependency
@@ -188,19 +203,23 @@ edges:
 - from: deployer-eoa
   to: timelock
   kind: holds-role
+  delay: none
   label: EXECUTOR only; cannot propose/cancel/admin
 - from: canceller-safe
   to: timelock
   kind: holds-role
+  delay: none
   label: CANCELLER only; cannot propose/execute
 - from: multisig
   to: canceller-safe
   kind: holds-role
+  delay: none
   label: one of six owners
 - from: timelock
   to: access-control
   kind: controls
-  label: sole DEFAULT_ADMIN + grant/revoke; 24h
+  delay: 24h
+  label: sole DEFAULT_ADMIN + grant/revoke
 - from: access-control
   to: cUSD
   kind: manages
@@ -224,43 +243,53 @@ edges:
 - from: multisig
   to: usdc-frv
   kind: holds-role
-  label: role_manager; EMERGENCY, DEBT, REPORTING, QUEUE; no delay
+  delay: none
+  label: role_manager; EMERGENCY, DEBT, REPORTING, QUEUE
 - from: deployer-eoa
   to: usdc-frv
   kind: holds-role
+  delay: none
   label: DEBT_MANAGER only
 - from: multisig
   to: cUSD
   kind: holds-role
-  label: pause/unpause, reserve floor, whitelist; no delay
+  delay: none
+  label: pause/unpause, reserve floor, whitelist
 - from: multisig
   to: lender
   kind: holds-role
-  label: setGrace, setExpiry, setBonusCap; no delay
+  delay: none
+  label: setGrace, setExpiry, setBonusCap
 - from: multisig
   to: delegation
   kind: holds-role
-  label: modifyAgent (LTV, liquidation threshold), setLtvBuffer; no delay
+  delay: none
+  label: modifyAgent (LTV, liquidation threshold), setLtvBuffer
 - from: multisig
   to: ondo-holder
   kind: holds-role
-  label: management; setExchange; no delay
+  delay: none
+  label: management; setExchange
 - from: deployer-eoa
   to: cUSD
   kind: holds-role
+  delay: none
   label: pauseProtocol, direct
 - from: timelock
   to: stabledrop
   kind: controls
-  label: recoverERC20, 24h
+  delay: 24h
+  label: recoverERC20
 - from: timelock
   to: oft-lockbox
   kind: controls
-  label: owner / UUPS upgrades / peers, 24h
+  delay: 24h
+  label: owner / UUPS upgrades / peers
 - from: timelock
   to: layerzero
   kind: controls
-  label: lockbox endpoint delegate, 24h
+  delay: 24h
+  label: lockbox endpoint delegate
 - from: stcUSD
   to: cUSD
   kind: deposits-into
@@ -340,6 +369,7 @@ edges:
 - from: multisig
   to: remote-layerzero
   kind: holds-role
+  delay: none
   label: local endpoint delegates; direct security settings
 - from: oft-lockbox
   to: remote-layerzero
@@ -364,31 +394,38 @@ edges:
 - from: remote-timelocks
   to: katana-stcusd
   kind: controls
-  label: owner / UUPS / peers, 24h
+  delay: 24h
+  label: owner / UUPS / peers
 - from: remote-timelocks
   to: megaeth-stcusd
   kind: controls
-  label: owner / UUPS / peers, 24h
+  delay: 24h
+  label: owner / UUPS / peers
 - from: remote-timelocks
   to: tempo-bridge
   kind: controls
-  label: owner / UUPS / token replacement, 24h
+  delay: 24h
+  label: owner / UUPS / token replacement
 - from: remote-timelocks
   to: tempo-stcusd
   kind: holds-role
-  label: sole DEFAULT_ADMIN; can grant issuer, 24h
+  delay: 24h
+  label: sole DEFAULT_ADMIN; can grant issuer
 - from: timelock
   to: usdc-frv
   kind: holds-role
+  delay: 24h
   label: all 14 roles; pending role_manager
 - from: multisig
   to: symbiotic-agent-manager
   kind: holds-role
-  label: addAgent, setRestakerRate; no delay
+  delay: none
+  label: addAgent, setRestakerRate
 - from: multisig
   to: eigen-agent-manager
   kind: holds-role
-  label: addEigenAgent, setRestakerRate; no delay
+  delay: none
+  label: addEigenAgent, setRestakerRate
 - from: symbiotic-agent-manager
   to: delegation
   kind: holds-role
@@ -400,4 +437,10 @@ edges:
 - from: ondo-admin-safe
   to: ondo-exchange
   kind: controls
-  label: fees, prices, limits; no delay
+  delay: none
+  label: fees, prices, limits
+- from: pauser-eoa
+  to: cUSD
+  kind: holds-role
+  delay: none
+  label: pauseProtocol, direct
