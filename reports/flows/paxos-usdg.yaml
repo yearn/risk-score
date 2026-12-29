@@ -1,0 +1,256 @@
+# Fund flows for the Paxos USDG report (reports/report/paxos-usdg.md).
+# Schema (version 1): .agents/skills/generating-fund-flows/references/schema.md
+# Node ids resolve against reports/graph/paxos-usdg.yaml. PATH rules are from
+# Paxos's PATH guide, read December 29, 2026.
+
+version: 1
+slug: paxos-usdg
+title: Paxos USDG — Fund Flows
+as_of:
+  date: 2026-12-29
+  blocks:
+    - { chain: ethereum, number: 26738945 }
+summary: >-
+  Anyone can trade USDG on Curve, but only verified Paxos customers can mint
+  or redeem it at $1. The report judges the risks: see
+  [Liquidity Risk](../report/paxos-usdg.md#liquidity-risk).
+
+actors:
+  holder: { label: Holder }
+  paxos: { label: Paxos platform (offchain) }
+  dvns: { label: LayerZero verifiers }
+
+nodes:
+  curve-pool:
+    label: Curve USDG/USDC pool
+    address: "0xc061caa073f3d95F80f8e5428d32D2d76F5e1622"
+
+assets:
+  USDC: { label: USDC, address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" }
+  USD: { label: US dollars (bank) }
+  usdg-remote: { label: USDG on another chain }
+
+params:
+  curve-fee:
+    label: Curve base swap fee
+    format: percent
+    decimals: 10
+    raw: "1000000"
+    read: { contract: curve-pool, getter: "fee()(uint256)" }
+  curve-usdc:
+    label: USDC in the Curve pool
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "11515575310951"
+    read: { contract: curve-pool, getter: "balances(uint256)(uint256)", args: ["1"] }
+  curve-usdg:
+    label: USDG in the Curve pool
+    format: amount
+    decimals: 6
+    unit: USDG
+    raw: "8536089678435"
+    read: { contract: curve-pool, getter: "balances(uint256)(uint256)", args: ["0"] }
+  sell-10m:
+    label: USDC received for selling 10M USDG
+    format: amount
+    decimals: 6
+    unit: USDC
+    precision: 5
+    raw: "9990403537491"
+    read: { contract: curve-pool, getter: "get_dy(int128,int128,uint256)(uint256)", args: ["0", "1", "10000000000000"] }
+  # Paxos docs: "Domestic wire withdrawals [...] may take 1-3 business days to
+  # settle. International wire withdrawals may take 1-5 days".
+  wire-time:
+    label: Domestic wire settlement in business days, upper end (Paxos, stated)
+    format: duration
+    raw: "259200"
+    estimate: true
+    evidence: https://docs.paxos.com/guides/developer/fiat-transfers
+  path-inbound:
+    label: PATH capacity into Ethereum, per source chain
+    format: amount
+    decimals: 6
+    unit: USDG
+    raw: "100000000000000"
+    read: { contract: sc5-bridge, getter: "getInboundRateLimitState(uint16,uint32)(uint256,uint256,uint256,uint256)", args: ["8", "3"], index: 0 }
+  oft-capacity:
+    label: LayerZero mint capacity on Ethereum
+    format: amount
+    decimals: 6
+    unit: USDG
+    raw: "225000000000000"
+    read: { contract: supply-control, getter: "getRemainingMintAmount(address,uint256)(uint256)", args: [{ node: oft-wrapper }, "4102444800"] }
+
+flows:
+  - id: deposit
+    title: Deposit
+    summary: >-
+      Verified Paxos customers mint USDG for dollars at 1:1. Anyone else buys
+      it on a DEX.
+    actor: holder
+    receives: usdg
+    routes:
+      - id: paxos
+        label: Mint through Paxos (verified customers)
+        gives: USD
+        fee: none
+        delay: unknown
+        risks:
+          - type: counterparty
+            description: Paxos decides who may open an account and mint.
+            link: ../report/paxos-usdg.md#accessibility
+        steps:
+          - { type: transfer, from: holder, to: paxos, asset: USD, note: by bank wire; credited when the wire arrives }
+          - type: mint
+            to: gas-station
+            asset: usdg
+            by: SUPPLY_CONTROLLER_ROLE
+            note: Paxos mints into its treasury in batches; no backing check runs onchain
+          - { type: transfer, from: gas-station, to: holder, asset: usdg, note: 1 USDG per dollar }
+
+      - id: curve
+        label: Buy on Curve
+        gives: USDC
+        fee: curve-fee
+        delay: none
+        risks:
+          - type: liquidity
+            description: The pool holds {{curve-usdg}}, so a larger purchase cannot fill there.
+            link: ../report/paxos-usdg.md#liquidity-risk
+        steps:
+          - { type: call, from: holder, to: curve-pool, function: exchange, action: Swap USDC for USDG }
+          - { type: transfer, from: holder, to: curve-pool, asset: USDC }
+          - { type: transfer, from: curve-pool, to: holder, asset: usdg, note: the fee rises as the pool moves out of balance; quote first }
+
+  - id: redeem
+    title: Redeem
+    summary: >-
+      Paxos redeems at 1:1 for verified customers only. Other holders exit
+      through a DEX.
+    actor: holder
+    gives: usdg
+    risks:
+      - type: pause
+        description: Paxos can pause all USDG transfers, or freeze one address, with no delay.
+        link: ../report/paxos-usdg.md#critical-permission-paths-and-weakest-link
+    blocked_when:
+      - condition: Paxos pauses the token or freezes the holder's address
+        consequence: the transfer reverts, so neither exit works
+    routes:
+      - id: paxos
+        label: Redeem with Paxos (verified customers)
+        receives: USD
+        fee: none
+        delay: wire-time
+        risks:
+          - type: counterparty
+            description: The payout depends on Paxos and its banks; nothing onchain enforces it.
+            link: ../report/paxos-usdg.md#provability
+        steps:
+          - type: call
+            from: holder
+            to: paxos
+            action: Ask Paxos to convert USDG to dollars and send a wire
+            blocked_when:
+              - condition: the holder has no verified Paxos account or no approved bank account
+                consequence: Paxos will not redeem; the holder must sell on a DEX
+                evidence: https://docs.paxos.com/guides/developer/orchestrations/redeem
+          - { type: transfer, from: holder, to: paxos, asset: usdg, note: to a deposit address Paxos assigns }
+          - { type: burn, holder: paxos, asset: usdg, note: Paxos burns redeemed USDG in batches }
+          - { type: wait, duration: wire-time, note: "domestic wires take 1–3 business days and international wires 1–5 days; none settle on weekends or US bank holidays" }
+          - { type: transfer, from: paxos, to: holder, asset: USD, note: 1 dollar per USDG }
+
+      - id: curve
+        label: Sell on Curve
+        receives: USDC
+        fee: curve-fee
+        delay: none
+        risks:
+          - type: liquidity
+            description: The pool holds {{curve-usdc}}. Selling 10M USDG returns {{sell-10m}}; losses grow fast above about 11M.
+            link: ../report/paxos-usdg.md#liquidity-risk
+        steps:
+          - type: call
+            from: holder
+            to: curve-pool
+            function: exchange
+            action: Swap USDG for USDC
+            blocked_when:
+              - condition: Paxos freezes the pool's address
+                consequence: USDG can no longer move into the pool, so sales revert
+          - { type: transfer, from: holder, to: curve-pool, asset: usdg }
+          - { type: transfer, from: curve-pool, to: holder, asset: USDC, note: the fee rises as the pool moves out of balance; quote first }
+
+  - id: bridge
+    title: Bridge to Ethereum
+    summary: >-
+      USDG on another chain is burned there and minted on Ethereum, where the
+      deepest verified exit is. Both routes depend on offchain signers.
+    actor: holder
+    gives: usdg-remote
+    receives: usdg
+    routes:
+      - id: path
+        label: PATH (Paxos's own bridge)
+        fee: none
+        delay: unknown
+        note: >-
+          Paxos says a transfer typically completes within a few minutes, most
+          of it waiting for the source chain to finalize.
+        risks:
+          - type: counterparty
+            description: Only Paxos can sign the mint. If it does not sign, for any reason, the burned USDG is not returned.
+            link: ../report/paxos-usdg.md#external-dependencies
+          - type: capacity
+            description: Each source chain can bring in up to {{path-inbound}}, refilling over 24 hours.
+            link: ../report/paxos-usdg.md#external-dependencies
+        steps:
+          - { type: call, from: holder, to: remote-path, function: sendTo, action: Burn USDG on the source chain and name the Ethereum recipient }
+          - { type: burn, holder: holder, asset: usdg-remote }
+          - type: call
+            from: remote-path
+            to: paxos
+            action: Paxos waits for finality, screens both addresses and signs with two keys
+            blocked_when:
+              - condition: Paxos declines to sign, for example because an address fails its screening
+                consequence: the transfer fails and the burned USDG is not returned
+                evidence: https://docs.paxos.com/guides/path/how-it-works
+          - type: call
+            from: holder
+            to: sc5-bridge
+            function: completeSend
+            action: Submit the signed attestation on Ethereum
+            note: Paxos can submit it instead for a flat fee taken from the minted amount
+            blocked_when:
+              - condition: mints are paused or the route's inbound capacity is used up
+                consequence: the call reverts and can be retried until the authorization expires
+                evidence: https://docs.paxos.com/guides/path/how-it-works
+              - condition: the authorization expires, about 23 hours after signing
+                consequence: Paxos does not reissue it on request; the holder has to contact its support
+                evidence: https://docs.paxos.com/guides/path/statuses
+          - { type: mint, to: holder, asset: usdg }
+
+      - id: layerzero
+        label: LayerZero
+        fee: unknown
+        delay: unknown
+        risks:
+          - type: permission
+            description: The Paxos MPC wallet can change the route's peers and verifiers with no delay.
+            link: ../report/paxos-usdg.md#critical-permission-paths-and-weakest-link
+          - type: capacity
+            description: All source chains share a mint capacity of {{oft-capacity}}, which refills over about 24 hours.
+            link: ../report/paxos-usdg.md#external-dependencies
+        steps:
+          - { type: call, from: holder, to: dep-layerzero, function: send, action: Burn USDG through the source chain's LayerZero wrapper and pay the message fee }
+          - { type: burn, holder: holder, asset: usdg-remote }
+          - { type: call, from: dvns, to: dep-layerzero, action: Three of three verifiers confirm the burn }
+          - type: call
+            from: dep-layerzero
+            to: oft-wrapper
+            action: Deliver the message on Ethereum
+            blocked_when:
+              - condition: the wrapper's mint capacity is used up
+                consequence: the mint reverts until capacity refills; the message can be retried
+          - { type: mint, to: holder, asset: usdg }

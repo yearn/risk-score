@@ -1,0 +1,344 @@
+# Monitoring for the Paxos USDG report (reports/report/paxos-usdg.md).
+# Schema (version 1): .agents/skills/generating-monitoring-files/references/schema.md
+# Node ids resolve against reports/graph/paxos-usdg.yaml.
+
+version: 1
+slug: paxos-usdg
+title: Paxos USDG — Monitoring
+as_of:
+  date: 2026-12-29
+  blocks:
+    - { chain: ethereum, number: 26738945 }
+summary: >-
+  What should be watched for USDG. No monitor runs for it yet, so every entry
+  is planned. The report explains the powers behind each entry under
+  [Critical Permission Paths](../report/paxos-usdg.md#critical-permission-paths-and-weakest-link).
+
+# Contracts a check reads that the graph leaves out.
+nodes:
+  curve-pool:
+    label: Curve USDG/USDC pool
+    address: "0xc061caa073f3d95F80f8e5428d32D2d76F5e1622"
+  lz-endpoint:
+    label: LayerZero EndpointV2
+    address: "0x1a44076050125825900e736c501f859c50fE728c"
+  lz-receive-uln:
+    label: LayerZero ReceiveUln302
+    address: "0xc02Ab410f0734EFa3F14628780e6e695156024C2"
+
+timelocks:
+  - node: token-timelock
+    delay: 86400
+    queue_event: CallScheduled
+    events: [MinDelayChange, RoleGranted, RoleRevoked]
+    status: planned
+    note: >-
+      Covers token, facet and SupplyControl upgrades. The monitoring
+      repository's timelock list did not include it on December 29, 2026.
+  - node: sc5-timelock
+    delay: 86400
+    queue_event: CallScheduled
+    events: [MinDelayChange, RoleGranted, RoleRevoked]
+    status: planned
+    note: >-
+      Covers PATH bridge upgrades, signer changes and rate limits on Ethereum.
+      The monitoring repository's timelock list did not include it on
+      December 29, 2026.
+
+events:
+  - id: sc2-mint
+    label: SC2 mints USDG to itself
+    node: usdg
+    event: SupplyIncreased
+    when: The receiver is the SC2 wallet.
+    meaning: loss
+    status: planned
+    covered_by: [ethereum-supply]
+    covers:
+      - { from: sc2, to: usdg }
+    note: >-
+      The same wallet minted 300 trillion PYUSD by mistake on October 15, 2025.
+      It did not mint USDG on Ethereum in the 102 days to December 29, 2026, so any
+      mint is unusual. Its mints on the other five EVM chains are not covered.
+  - id: controller-added
+    label: New USDG minter added
+    node: supply-control
+    event: SupplyControllerAdded
+    meaning: loss
+    status: planned
+    covered_by: [ethereum-supply]
+    covers:
+      - { from: ops-mpc, to: supply-control }
+    note: The new minter can be uncapped and mint to any address.
+  - id: mint-whitelist
+    label: Mint destination added for a minter
+    node: supply-control
+    event: MintAddressAddedToWhitelist
+    meaning: loss
+    status: planned
+    covers:
+      - { from: ops-mpc, to: supply-control }
+    note: Lets a restricted minter such as SC1 mint to a new address.
+  - id: mint-any-destination
+    label: Minter allowed to mint to any address
+    node: supply-control
+    event: AllowAnyMintAndBurnAddressUpdated
+    meaning: loss
+    status: planned
+    covers:
+      - { from: ops-mpc, to: supply-control }
+    note: SC1 and SC2 are restricted to set addresses at the snapshot.
+  - id: oft-verifiers
+    label: LayerZero verifiers changed
+    node: lz-receive-uln
+    event: UlnConfigSet
+    when: The app is USDG's OFTWrapper.
+    meaning: loss
+    status: planned
+    covers:
+      - { from: ops-mpc, to: oft-wrapper }
+    note: Weaker verifiers let a forged message mint up to 225M USDG at once.
+  - id: path-large-mint
+    label: Large PATH mint on Ethereum
+    node: sc5-bridge
+    event: CrossChainSendCompleted
+    when: The token is USDG and the amount is above 20M.
+    meaning: loss
+    status: planned
+    covered_by: [ethereum-supply]
+    covers:
+      - { from: sc5-witness, to: sc5-bridge }
+      - { from: sc5-attestor, to: sc5-bridge }
+    note: >-
+      The largest of the 229 USDG mints through December 29, 2026 was 14.9M.
+      Many smaller false mints show only in the supply check.
+  - id: address-frozen
+    label: An address Yearn depends on is frozen
+    node: usdg
+    event: FreezeAddress
+    when: The address is a Yearn vault or strategy, or a market or pool holding its USDG.
+    meaning: exit
+    status: planned
+    covers:
+      - { from: ops-mpc, to: usdg }
+    note: Freezing comes before a wipe, which destroys the balance.
+  - id: remote-path-upgrade
+    label: Remote PATH messenger upgraded
+    node: remote-path
+    event: Upgraded
+    meaning: loss
+    status: planned
+    covers:
+      - { from: ops-mpc, to: remote-path }
+    note: >-
+      Watches the Arbitrum messenger. Mantle, Ink, X Layer and Robinhood Chain
+      need the same alert, and nothing covers them yet.
+
+checks:
+  - id: ethereum-supply
+    label: USDG supply on Ethereum
+    period: 1h
+    meaning: loss
+    status: planned
+    reads:
+      supply: { contract: usdg, getter: "totalSupply()(uint256)", decimals: 6, raw: "491520702662344" }
+    value: { format: amount, unit: USDG }
+    levels:
+      - above: 700000000
+        severity: high
+        basis: exposure
+        basis_note: >-
+          Just under the snapshot supply plus one full LayerZero burst (225M).
+          The highest of 103 daily values to December 29, 2026 was 506M.
+      - above: 990000000
+        severity: critical
+        basis: exposure
+        basis_note: About the snapshot supply plus SC1's full 500M burst. An SC2 burst (1B) goes past it.
+    covers:
+      - { from: sc1, to: usdg }
+      - { from: sc2, to: usdg }
+      - { from: sc5-witness, to: sc5-bridge }
+      - { from: sc5-attestor, to: sc5-bridge }
+    blind_to: Unbacked USDG smaller than the gap to the limit, or minted on another chain.
+    see: all-chain-supply
+
+  - id: all-chain-supply
+    label: USDG supply on all chains
+    period: 1d
+    meaning: loss
+    status: planned
+    offchain:
+      source: DefiLlama stablecoin supply
+      url: https://stablecoins.llama.fi/stablecoin/286
+    value: { format: amount, unit: USDG }
+    levels:
+      - above: 3200000000
+        severity: high
+        basis: history
+        basis_note: >-
+          0 of 90 daily values to December 29, 2026 were above it; the highest
+          was 3.10B. One 1B SC2 burst on any chain goes past it from the
+          2.56B snapshot.
+    blind_to: Whether new supply is backed; reserves are attested monthly.
+    see: reserve-attestation
+
+  - id: solana-supply
+    label: USDG supply on Solana
+    period: 1d
+    meaning: loss
+    status: planned
+    offchain:
+      source: DefiLlama stablecoin supply, Solana
+      url: https://stablecoins.llama.fi/stablecoin/286
+    value: { format: amount, unit: USDG }
+    levels:
+      - above: 700000000
+        severity: high
+        basis: history
+        basis_note: 0 of 90 daily values to December 29, 2026 were above it; the highest was 662M.
+    covers:
+      - { from: solana-admin, to: solana-mint }
+    note: The Solana admin key can mint with no cap, so supply is the only broad signal.
+
+  - id: mint-limits
+    label: Minter caps
+    period: 1h
+    meaning: loss
+    status: planned
+    reads:
+      sc1_cap: { contract: supply-control, getter: "getRemainingMintAmount(address,uint256)(uint256)", args: [{ node: sc1 }, "4102444800"], decimals: 6, raw: "500000000000000" }
+      sc2_cap: { contract: supply-control, getter: "getRemainingMintAmount(address,uint256)(uint256)", args: [{ node: sc2 }, "4102444800"], decimals: 6, raw: "1000000000000000" }
+      oft_cap: { contract: supply-control, getter: "getRemainingMintAmount(address,uint256)(uint256)", args: [{ node: oft-wrapper }, "4102444800"], decimals: 6, raw: "225000000000000" }
+      sc4_cap: { contract: supply-control, getter: "getRemainingMintAmount(address,uint256)(uint256)", args: [{ node: sc4 }, "4102444800"], decimals: 6, raw: "10000000" }
+      sc5_cap: { contract: supply-control, getter: "getRemainingMintAmount(address,uint256)(uint256)", args: [{ node: sc5-bridge }, "4102444800"], decimals: 6, raw: "300000000000000" }
+    value: { format: amount, unit: USDG }
+    levels:
+      - changes: true
+        severity: high
+        basis: invariant
+    covers:
+      - { from: ops-mpc, to: supply-control }
+    blind_to: A new minter or a faster refill rate. The supply check sees what they mint.
+    see: ethereum-supply
+    note: >-
+      The timestamp argument is in 2100, so each read returns the minter's full cap, not what is left today.
+      A cap of zero with a zero refill means no limit.
+
+  - id: oft-config
+    label: LayerZero wrapper owner and peers
+    period: 1h
+    meaning: loss
+    status: planned
+    reads:
+      owner: { contract: oft-wrapper, getter: "owner()(address)", raw: "0x3Af3e85f4f97De7AD0f000B724Fb77fE5ffc024B" }
+      delegate: { contract: lz-endpoint, getter: "delegates(address)(address)", args: [{ node: oft-wrapper }], raw: "0x3Af3e85f4f97De7AD0f000B724Fb77fE5ffc024B" }
+      peer_solana: { contract: oft-wrapper, getter: "peers(uint32)(uint256)", args: ["30168"], raw: "40888228230603340348381038142211027339713092718751603191312101878207633029473" }
+      peer_xlayer: { contract: oft-wrapper, getter: "peers(uint32)(uint256)", args: ["30274"], raw: "881713279970450575047875675470047860946253659071" }
+      peer_ink: { contract: oft-wrapper, getter: "peers(uint32)(uint256)", args: ["30339"], raw: "902438710922886472816186807938899299170471086449" }
+      peer_arbitrum: { contract: oft-wrapper, getter: "peers(uint32)(uint256)", args: ["30110"], raw: "1114129790815671252808877847836627732908070188726" }
+      peer_robinhood: { contract: oft-wrapper, getter: "peers(uint32)(uint256)", args: ["30416"], raw: "76100367189367872348897709367400583647726020817" }
+      peer_mantle: { contract: oft-wrapper, getter: "peers(uint32)(uint256)", args: ["30181"], raw: "328221934502936717164399972173999969196276505669" }
+    levels:
+      - changes: true
+        severity: critical
+        basis: invariant
+    covers:
+      - { from: ops-mpc, to: oft-wrapper }
+    note: Peers are bytes32 values read as integers. A false peer can mint up to 225M USDG at once.
+
+  - id: token-paused
+    label: USDG paused, or the Curve pool frozen
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      paused: { contract: usdg, getter: "paused()(bool)", raw: "false" }
+      curve_frozen: { contract: usdg, getter: "isFrozen(address)(bool)", args: [{ node: curve-pool }], raw: "false" }
+    levels:
+      - changes: true
+        severity: critical
+        basis: invariant
+    covers:
+      - { from: ops-mpc, to: usdg }
+    note: A pause stops every transfer, including redemptions and liquidations.
+
+  - id: path-paused
+    label: PATH burns or mints paused on Ethereum
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      mints: { contract: sc5-bridge, getter: "mintsPaused()(bool)", raw: "false" }
+      burns: { contract: sc5-bridge, getter: "burnsPaused()(bool)", raw: "false" }
+    levels:
+      - changes: true
+        severity: medium
+        basis: invariant
+    covers:
+      - { from: ops-mpc, to: sc5-bridge }
+    note: >-
+      Paused mints stop holders on other chains from reaching Ethereum through
+      PATH; an authorization already signed still expires in about 23 hours.
+
+  - id: curve-usdc
+    label: USDC in the Curve USDG/USDC pool
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      usdc: { contract: curve-pool, getter: "balances(uint256)(uint256)", args: ["1"], decimals: 6, raw: "11515575310951" }
+    value: { format: amount, unit: USDC }
+    levels:
+      - below: 8000000
+        severity: high
+        basis: history
+        basis_note: >-
+          0 of 103 daily samples to December 29, 2026 were below it; 6 were
+          below 10M.
+
+  - id: curve-price
+    label: Curve USDG/USDC average price
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      ema: { contract: curve-pool, getter: "price_oracle(uint256)(uint256)", args: ["0"], decimals: 18, raw: "999896458939135077" }
+    value: { format: number, precision: 5 }
+    levels:
+      - outside: [0.995, 1.005]
+        severity: high
+        basis: history
+        basis_note: 0 of 103 daily samples to December 29, 2026 were outside it; they ranged from 0.9997 to 1.0001.
+    note: The value is USDG per USDC, so it rises when USDG weakens.
+
+  - id: reserve-attestation
+    label: Days since the last attested month-end
+    period: 1d
+    meaning: warning
+    status: planned
+    offchain:
+      source: Paxos transparency page (KPMG reserve reports)
+      url: https://www.paxos.com/usdg-transparency
+    value: { format: amount, unit: days }
+    levels:
+      - above: 75
+        severity: high
+        basis: mechanism
+        basis_note: >-
+          Reports are monthly, and the November report was out by the snapshot, 29
+          days after month-end. If the next one comes on the same schedule, the
+          age peaks near 60 days; the limit allows about two more weeks.
+
+# Zero-delay powers in the graph that are left with no entry, and why.
+unwatched:
+  - from: sc4
+    to: usdg
+    reason: Its cap is 10 USDG, and it can mint only to the Paxos treasury. A raised cap shows in the minter-caps check.
+  - from: rewards-eoas
+    to: usdg
+    reason: The rewards functions their roles control were removed from the token on December 16, 2026.
+  - from: usdg0-onesig
+    to: usdg0-lock
+    reason: >-
+      The adapter cannot mint USDG. Its owner reaches only the 654,000 USDG it
+      locks for HyperEVM.

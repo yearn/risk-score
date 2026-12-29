@@ -29,21 +29,24 @@ nodes:
   - id: sc1
     label: Supply Controller 1 (500M/hr cap)
     address: "0xf845a0A05Cbd91Ac15C3E59D126DE5dFbC2aAbb7"
-    category: infra
+    category: governance
+    holder: eoa
     note: >-
       EOA; 500M cap refilling over 1h. allowAnyMintAndBurnAddress = false —
       can only mint to the issuance treasury 0x264b…97B5 and can only burn
       its own balance.
   - id: sc2
-    label: Supply Controller 2 (1B burst, self-whitelisted)
+    label: SC2 Mint Wallet (1B burst, mints to itself)
     address: "0x2fb074FA59c9294c71246825C1c9A0c7782d41a4"
-    category: infra
+    category: governance
+    holder: mpc
     note: >-
       EOA; 1B capacity refilling over 1h. allowAnyMintAndBurnAddress = false,
       but its only whitelisted destination is itself — the single key can
       mint 1B immediately (~25B per 24h) and transfer it anywhere (simulated
-      at block 26,653,276). Key custody model unknown. Weakest path to
-      unbacked supply.
+      onchain). Signing quorum unverified. Weakest path to
+      unbacked supply. It has not minted on Ethereum in the 90 days before the
+      snapshot.
   - id: oft-wrapper
     label: OFTWrapper (LayerZero V2)
     address: "0x147BdE4F997f0d4C7544ED0C55eAcf1E5E6bf9c4"
@@ -56,13 +59,14 @@ nodes:
   - id: sc4
     label: Supply Controller 4 (10 USDG cap)
     address: "0x835e20DA02D830d6074Ca2341e2928f438121691"
-    category: infra
+    category: governance
+    holder: eoa
     note: >-
       EOA, added Sep 18 2026 directly by the MPC wallet; 10 USDG cap
       refilling over 1h, whitelisted to the issuance treasury only. Has not
       minted USDG.
   - id: sc5-bridge
-    label: SC5 Attestor Bridge (300M burst)
+    label: PATH Bridge (SC5, 300M burst)
     address: "0x40D16A860e295fb4E096Cdb5e99C32721194add4"
     category: infra
     note: >-
@@ -74,8 +78,8 @@ nodes:
       ATTESTOR EOA signature (roles mutually exclusive). USDG routes to
       Arbitrum, Ink, X Layer, Solana, Robinhood Chain, Mantle (100M inbound
       bucket each); remote messengers are admin'd by the MPC wallet (Solana:
-      keypair 2apB) with no timelock. Live since Oct 21 2026 (221M USDG
-      minted, 169M burned through Dec 17 2026).
+      keypair 2apB) with no timelock. Live since Oct 21 2026 (312M USDG
+      minted, 238M burned through Dec 29 2026).
   - id: facets
     label: Token Facets (3 active contracts, 60 selectors)
     address: "0x77fe0365db15a1ec05833b7c1802d68356a363df"
@@ -89,6 +93,7 @@ nodes:
     label: Rewards Hot Wallets (3 EOAs, facets unrouted)
     address: "0x55f78e37adb9d1f6931c1da7314b374558ae9684"
     category: governance
+    holder: eoa
     note: >-
       MULT_RATE, PAYOUT_GROUP_REGISTRAR, CLAIM_OPERATOR. Single keys, no
       timelock. Cannot mint or seize principal; rewards facets were unrouted
@@ -100,6 +105,7 @@ nodes:
     label: Token Admin Timelock (24h)
     address: "0x9036566eAa5F83E0b9E1161C6c602b0Adf997654"
     category: governance
+    holder: timelock
     note: >-
       OpenZeppelin TimelockController; also DEFAULT_ADMIN on SupplyControl
       (upgrades/admin transfer only; mint parameters sit with the SCM).
@@ -107,9 +113,10 @@ nodes:
       is the sole proposer, executor AND canceller — the delay is a
       monitoring/exit window, not a circuit breaker.
   - id: sc5-timelock
-    label: SC5 Bridge Admin Timelock (24h)
+    label: PATH Admin Timelock (24h)
     address: "0xDd05D7769C622Ab60Aed26318B2a5b0308b77683"
     category: governance
+    holder: timelock
     note: >-
       OpenZeppelin TimelockController deployed Sep 30 2026. DEFAULT_ADMIN,
       BRIDGE_MANAGER, RATE_LIMITER, FEE_WITHDRAWER on SC5. MPC wallet is
@@ -118,6 +125,7 @@ nodes:
     label: Operations HSM/MPC Wallet (unverified quorum)
     address: "0x3Af3e85f4f97De7AD0f000B724Fb77fE5ffc024B"
     category: governance
+    holder: mpc
     note: >-
       Documented in LlamaRisk's Aave V3 onboarding review as backed by Paxos
       proprietary offline HSMs enforcing multi-person approvals (exact quorum
@@ -130,19 +138,20 @@ nodes:
     address: "0x264bd8291fae1d75db2c5f573b07faa6715997b5"
     category: infra
     note: >-
-      SC1's and SC4's only permitted mint destination (12.6M USDG held at
-      block 26,653,276). Also the MPC gas funder — just-in-time ETH.
+      SC1's and SC4's only permitted mint destination (12.5M USDG held). Also the MPC gas funder — just-in-time ETH.
   - id: sc5-witness
-    label: SC5 Witness EOA
+    label: PATH Witness EOA
     address: "0x800ac3242a6bacfca4b510be2cc6a156f9c28025"
     category: governance
+    holder: eoa
     note: >-
       Sole WITNESS_ROLE holder on SC5 (CrossChainBridgeMessenger); EOA run by
       Paxos's PATH attestation service. Co-signs mints with ATTESTOR_ROLE.
   - id: sc5-attestor
-    label: SC5 Attestor EOA
+    label: PATH Attestor EOA
     address: "0x531f8a5df301199c1a307fdf0353335f0295bfea"
     category: governance
+    holder: eoa
     note: >-
       Sole ATTESTOR_ROLE holder on SC5 (CrossChainBridgeMessenger); EOA run by
       Paxos's PATH attestation service. Co-signs mints with WITNESS_ROLE.
@@ -151,23 +160,52 @@ nodes:
     address: "0xa755782A71Bb7ae05cE9B74646ddb52206b96A65"
     category: infra
     note: >-
-      Upgradeable LayerZero OFTWrapper escrowing 830K USDG (829,716.09 USDG
-      at block 26,653,276) backing HyperEVM USDG0 (0x9522…1505). Not a USDG
+      Upgradeable LayerZero OFTWrapper escrowing 654K USDG backing HyperEVM USDG0 (0x9522…1505). Not a USDG
       supply controller — cannot mint canonical USDG. 3-of-3 DVN quorum
       (Deutsche Telekom, LayerZero Labs, Nethermind).
   - id: usdg0-onesig
     label: LayerZero OneSig (3/5, USDG0)
     address: "0xD3f64a0018F3eEC5CFf4D2e7e0BD1626Baeb697d"
     category: governance
+    holder: contract
     note: >-
       Owner, proxy-admin owner, and LayerZero delegate of the Ethereum USDG0
       lock adapter; no timelock.
+
+  - id: remote-path
+    label: Remote PATH Messengers (Arbitrum shown)
+    chain: arbitrum
+    address: "0x9DB353112A0b78cC12aEAD618f792c826D5C679A"
+    category: infra
+    note: >-
+      Burn and mint endpoints of the PATH bridge on Arbitrum, Mantle, Ink,
+      X Layer and Robinhood Chain. The Operations MPC wallet administers each
+      one directly, so it can upgrade them without a timelock. Address shown
+      is the Arbitrum messenger.
+  - id: solana-mint
+    label: USDG on Solana
+    category: infra
+    link: https://solscan.io/token/2u1tszSeqZ3qBWF3uNGPFc8TzMk2tdiwknnRMWGWjGWH
+    note: >-
+      Solana USDG mint. Its mint authority is a 1-of-6 SPL multisig, so any one
+      signer can mint without a cap.
+  - id: solana-admin
+    label: Solana Admin Key (unverified quorum)
+    category: governance
+    holder: mpc
+    link: https://solscan.io/account/2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk
+    note: >-
+      Signer on the 1-of-6 mint authority, freeze authority of the mint, and
+      upgrade authority of the Solana PATH program. Accepted as institutional
+      HSM/MPC custody; the signing quorum is unverified.
 
   # === External dependencies ===
   - id: dep-paxos-custody
     label: Paxos Reserves (Offchain)
     category: dependency
-    note: T-Bills + cash at segregated custodians; MAS-supervised
+    note: >-
+      Treasury bills, government money-market funds and cash in segregated
+      accounts; issuers supervised by MAS and FIN-FSA
   - id: dep-layerzero
     label: LayerZero V2 OFT
     category: dependency
@@ -183,34 +221,42 @@ edges:
     to: token-timelock
     kind: holds-role
     label: PROPOSER + EXECUTOR + CANCELLER (sole holder — no independent canceller)
+    delay: 24h
   - from: token-timelock
     to: usdg
     kind: controls
-    label: DEFAULT_ADMIN + owner (24h delay)
+    label: DEFAULT_ADMIN + owner
+    delay: 24h
   - from: ops-mpc
     to: usdg
     kind: holds-role
-    label: PAUSE + ASSET_PROTECTION (no onchain timelock)
+    label: PAUSE + ASSET_PROTECTION
+    delay: none
   - from: token-timelock
     to: supply-control
     kind: controls
-    label: DEFAULT_ADMIN (24h delay)
+    label: DEFAULT_ADMIN
+    delay: 24h
   - from: ops-mpc
     to: supply-control
     kind: holds-role
-    label: SUPPLY_CONTROLLER_MANAGER (add controllers, limits, whitelists — NO timelock)
+    label: SUPPLY_CONTROLLER_MANAGER (add controllers, limits, whitelists)
+    delay: none
   - from: ops-mpc
     to: sc5-timelock
     kind: holds-role
     label: PROPOSER + EXECUTOR + CANCELLER (sole holder)
+    delay: 24h
   - from: sc5-timelock
     to: sc5-bridge
     kind: controls
-    label: DEFAULT_ADMIN + BRIDGE_MANAGER + RATE_LIMITER (24h delay)
+    label: DEFAULT_ADMIN + BRIDGE_MANAGER + RATE_LIMITER
+    delay: 24h
   - from: ops-mpc
     to: sc5-bridge
     kind: holds-role
-    label: PAUSE (no timelock)
+    label: PAUSE
+    delay: none
   - from: gas-station
     to: ops-mpc
     kind: routes-through
@@ -218,11 +264,13 @@ edges:
   - from: ops-mpc
     to: oft-wrapper
     kind: controls
-    label: owner + LZ delegate (NO timelock)
+    label: owner + LZ delegate
+    delay: none
   - from: token-timelock
     to: facets
     kind: controls
-    label: setFacet via DEFAULT_ADMIN (24h delay)
+    label: setFacet via DEFAULT_ADMIN
+    delay: 24h
   - from: facets
     to: usdg
     kind: routes-through
@@ -231,20 +279,24 @@ edges:
     to: usdg
     kind: holds-role
     label: MULT_ADMIN + PAYOUT_GROUP_ADMIN + CLAIM_ADMIN (rewards)
+    delay: none
   - from: rewards-eoas
     to: usdg
     kind: holds-role
-    label: MULT_RATE + REGISTRAR + CLAIM_OPERATOR (EOAs, no timelock)
+    label: MULT_RATE + REGISTRAR + CLAIM_OPERATOR (EOAs)
+    delay: none
 
   # === Mint authority on USDG ===
   - from: sc1
     to: usdg
     kind: mints
     label: SUPPLY_CONTROLLER (500M/hr, whitelisted dest)
+    delay: none
   - from: sc2
     to: usdg
     kind: mints
     label: SUPPLY_CONTROLLER (1B burst; self-whitelisted, transferable)
+    delay: none
   - from: oft-wrapper
     to: usdg
     kind: mints
@@ -253,6 +305,7 @@ edges:
     to: usdg
     kind: mints
     label: SUPPLY_CONTROLLER (10 USDG/hr, whitelisted dest)
+    delay: none
   - from: sc5-bridge
     to: usdg
     kind: mints
@@ -293,19 +346,40 @@ edges:
     to: sc5-bridge
     kind: holds-role
     label: WITNESS_ROLE (co-signs mints)
+    delay: none
   - from: sc5-attestor
     to: sc5-bridge
     kind: holds-role
     label: ATTESTOR_ROLE (co-signs mints)
+    delay: none
   - from: usdg0-onesig
     to: usdg0-lock
     kind: controls
-    label: owner + proxy admin + LZ delegate (3/5, no timelock)
+    label: owner + proxy admin + LZ delegate (3/5)
+    delay: none
   - from: usdg0-lock
     to: usdg
     kind: routes-through
-    label: escrows 830K USDG (lock-only, no mint role)
+    label: escrows 654K USDG (lock-only, no mint role)
   - from: usdg0-lock
     to: dep-layerzero
     kind: routes-through
     label: HyperEVM USDG0 bridge (3-of-3 DVNs)
+  - from: ops-mpc
+    to: remote-path
+    kind: controls
+    label: DEFAULT_ADMIN (upgrades) on the five EVM messengers
+    delay: none
+  - from: solana-admin
+    to: solana-mint
+    kind: mints
+    label: 1-of-6 mint authority signer (uncapped) + freeze authority
+    delay: none
+  - from: remote-path
+    to: sc5-bridge
+    kind: routes-through
+    label: PATH transfers to Ethereum (burn, attest, mint)
+  - from: solana-mint
+    to: sc5-bridge
+    kind: routes-through
+    label: PATH transfers to Ethereum (burn, attest, mint)
