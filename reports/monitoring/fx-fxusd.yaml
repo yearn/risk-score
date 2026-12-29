@@ -45,7 +45,11 @@ safes:
   - node: emergency-multisig
     threshold: 3
     owners: 4
-    powers: Replace any pool's price oracle; pause the managers and the pools.
+    powers: >-
+      Replace any pool's price oracle; pause the managers and the pools; move
+      the PoolManager's wstETH and the Stability Pool's USDC into the Aave
+      strategy the timelock chose, up to its capacity; kill a short pool once
+      it is undercollateralized.
     activity: { executed: 11, days: 30 }
     status: live
     covers:
@@ -55,6 +59,7 @@ safes:
       - { from: emergency-multisig, to: wbtc-short-pool }
       - { from: emergency-multisig, to: pool-manager }
       - { from: emergency-multisig, to: short-pool-manager }
+      - { from: emergency-multisig, to: fxSP }
   - node: fxsave-admin
     threshold: 6
     owners: 9
@@ -68,7 +73,9 @@ safes:
     owners: 9
     powers: >-
       Replace any pool's price oracle; mint fxUSD through the legacy
-      treasuries; pause; add Router facets. It also proposes to the timelock.
+      treasuries; pause; add Router facets; move the PoolManager's wstETH and
+      the Stability Pool's USDC into the Aave strategy the timelock chose. It
+      also proposes to the timelock.
     activity: { executed: 33, days: 30 }
     status: not-monitored
     reason: >-

@@ -8,6 +8,9 @@ import {
   toFraction,
   fractionToDecimal,
   monitoringAnchors,
+  monitoringStatuses,
+  nodeChain,
+  knownAddress,
   rawKind,
   formatValue,
   formatSeconds,
@@ -289,6 +292,62 @@ test("report links into monitoring files must resolve", () => {
     checkReportMonitoringLinks(bad, docs).map((i) => i.message),
     ["links to a missing monitoring anchor: ../monitoring/demo.yaml#nope", "links to a missing monitoring file: ../monitoring/other.yaml#oracle"],
   );
+});
+
+test("a report's monitored / not monitored mark must match the entry's status", () => {
+  const docs = new Map([["demo", base()]]);
+  assert.deepEqual(Object.fromEntries(monitoringStatuses(base())), {
+    timelock: "live",
+    safe: "not-monitored",
+    role: "planned",
+    oracle: "live",
+    ratio: "live",
+    price: "live",
+  });
+  const ok =
+    "None ([monitored](../monitoring/demo.yaml#oracle)); none ([not monitored](../monitoring/demo.yaml#safe)); " +
+    "none (not monitored yet; [check planned](../monitoring/demo.yaml#role)); see [the role event](../monitoring/demo.yaml#role).";
+  assert.deepEqual(checkReportMonitoringLinks(ok, docs), []);
+  const bad =
+    "[not monitored](../monitoring/demo.yaml#role) [Monitored](../monitoring/demo.yaml#role) " +
+    "[monitored](../monitoring/demo.yaml#safe) [not monitored](../monitoring/demo.yaml#oracle)";
+  assert.deepEqual(checkReportMonitoringLinks(bad, docs), [
+    { level: "warning", message: 'marks ../monitoring/demo.yaml#role as "not monitored" but its entry is planned' },
+    { level: "warning", message: 'marks ../monitoring/demo.yaml#role as "monitored" but its entry is planned' },
+    { level: "warning", message: 'marks ../monitoring/demo.yaml#safe as "monitored" but its entry is not-monitored' },
+    { level: "warning", message: 'marks ../monitoring/demo.yaml#oracle as "not monitored" but its entry is live' },
+  ]);
+});
+
+test("a stored address is resolved on the chain of the contract it was read from", () => {
+  const graph = {
+    chain: "ethereum",
+    nodes: [
+      { id: "pool", address: A(2) },
+      { id: "oracle-eth", address: A(3) },
+      { id: "base-token", address: A(6), chain: "base" },
+      { id: "base-oracle", address: A(3), chain: "Base" },
+    ],
+  };
+  const doc = { nodes: { feed: { label: "Feed", address: A(9), chain: "arbitrum" }, pool: { label: "Pool", address: A(2), chain: "base" } } };
+
+  // A node's own chain, then the graph's; a file node wins over a graph node.
+  assert.equal(nodeChain("oracle-eth", doc, graph), "ethereum");
+  assert.equal(nodeChain("base-token", doc, graph), "base");
+  assert.equal(nodeChain("base-oracle", doc, graph), "base");
+  assert.equal(nodeChain("feed", doc, graph), "arbitrum");
+  assert.equal(nodeChain("pool", doc, graph), "base");
+  assert.equal(nodeChain("missing", doc, graph), "ethereum");
+  assert.equal(nodeChain("missing", {}, undefined), "ethereum");
+
+  // The same address is a different contract on another chain.
+  assert.equal(knownAddress(A(3), "ethereum", doc, graph), "oracle-eth");
+  assert.equal(knownAddress(A(3), "base", doc, graph), "base-oracle");
+  assert.equal(knownAddress(A(3), "arbitrum", doc, graph), undefined);
+  // Nodes of the monitoring file are known too, and matching ignores case.
+  assert.equal(knownAddress(A(9).toUpperCase().replace("0X", "0x"), "arbitrum", doc, graph), "feed");
+  assert.equal(knownAddress(A(9), "ethereum", doc, graph), undefined);
+  assert.equal(knownAddress(A(7), "ethereum", doc, graph), undefined);
 });
 
 test("values are shown to three significant figures unless the check says otherwise", () => {

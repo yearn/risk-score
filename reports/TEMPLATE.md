@@ -211,8 +211,10 @@ the table must fit the site's 960px column without wide cells.
 
 End the "Limits & delay" cell of every row that has no delay with how it is
 watched: "(monitored)" linked to its entry in the monitoring file
-(`../monitoring/<slug>.yaml#<id>`), or "(not monitored)". A row behind a
-timelock needs no mark: the timelock's entry covers it.
+(`../monitoring/<slug>.yaml#<id>`), or "(not monitored)". When the entry is
+planned but does not run yet, write "(not monitored yet; check planned)" with
+"check planned" as the link. A row behind a timelock needs no mark: the
+timelock's entry covers it.
 
 An EOA or low-threshold Safe that can move funds, mint unbacked tokens, change
 an oracle, set loss-causing parameters (slippage tolerance, swap or recipient

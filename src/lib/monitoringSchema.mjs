@@ -273,6 +273,44 @@ export function monitoringAnchors(doc) {
   return ids;
 }
 
+/** Status of every entry a report can link to, by anchor. */
+export function monitoringStatuses(doc) {
+  const out = new Map();
+  for (const [key, field] of [["timelocks", "node"], ["safes", "node"], ["events", "id"], ["checks", "id"]]) {
+    for (const it of Array.isArray(doc?.[key]) ? doc[key] : []) {
+      if (isObj(it) && typeof it[field] === "string" && typeof it.status === "string") out.set(it[field], it.status);
+    }
+  }
+  return out;
+}
+
+/**
+ * Chain a node lives on: its own `chain` (a node of the monitoring file wins
+ * over a graph node of the same id), else the graph's chain.
+ */
+export function nodeChain(id, doc, graph) {
+  const own = isObj(doc?.nodes) ? doc.nodes[id] : undefined;
+  const node = own ?? (Array.isArray(graph?.nodes) ? graph.nodes.find((n) => n?.id === id) : undefined);
+  return String(node?.chain ?? graph?.chain ?? "ethereum").toLowerCase();
+}
+
+/**
+ * Id of the node at `address` on `chain`, from the monitoring file's nodes or
+ * the graph's. The chain is part of the match: the same address on another
+ * chain is a different contract.
+ */
+export function knownAddress(address, chain, doc, graph) {
+  const wanted = String(address).toLowerCase();
+  const on = String(chain).toLowerCase();
+  const own = isObj(doc?.nodes) ? Object.entries(doc.nodes) : [];
+  const fromGraph = (Array.isArray(graph?.nodes) ? graph.nodes : []).map((n) => [n?.id, n]);
+  for (const [id, n] of [...own, ...fromGraph]) {
+    if (typeof n?.address !== "string" || n.address.toLowerCase() !== wanted) continue;
+    if (nodeChain(id, doc, graph) === on) return id;
+  }
+  return undefined;
+}
+
 // ---------------------------------------------------------------------------
 // Validation
 // ---------------------------------------------------------------------------
