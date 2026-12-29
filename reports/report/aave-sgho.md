@@ -4,7 +4,7 @@
 - **Token:** sGho (GHO Savings Vault)
 - **Chain:** Ethereum
 - **Token Address:** [`0xE1753F2e00940cC31213dd92013cF019DFE4ca1d`](https://etherscan.io/address/0xE1753F2e00940cC31213dd92013cF019DFE4ca1d)
-- **Final Score: 2.61/5.0**
+- **Final Score: 2.56/5.0**
 - **Snapshot:** December 29, 2026
 
 ## Overview + Links
@@ -154,7 +154,7 @@ All gates pass.
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 
-**Score: 2.83/5** - Governance 3.0, Programmability 2.5, Dependencies 3.0. Governance is scored on the weakest path, the Risk Council's rate power: a powerful role constrained by a delay (rubric row 3). The 5-day notice, 50% cap and Guardian cancel are stronger than that row asks for, but the holder is a 2/3 Safe, weaker than the row's 5/9, and it can withhold funding with no delay. Upgrades sit behind a 5-day DAO process. Programmability reflects an onchain share price that relies on hand-made funding calls. Dependencies are GHO, the Collector, the stability modules and Aave V3.
+**Score: 2.67/5** - Governance 2.5, Programmability 2.5, Dependencies 3.0. Governance is scored on the weakest path, the Risk Council's rate power, between rubric rows 2 and 3: the role cannot seize funds and its loss-causing action waits 5 days, is capped at 50% and can be cancelled, but the holder is a 2/3 Safe and it can withhold funding with no delay. Upgrades sit behind a 5-day DAO process. Programmability reflects an onchain share price that relies on hand-made funding calls. Dependencies are GHO, the Collector, the stability modules and Aave V3.
 
 #### Category 3: Funds Management (Weight: 30%)
 
@@ -173,11 +173,11 @@ All gates pass.
 | Category | Score | Weight | Weighted |
 |----------|-------|--------|----------|
 | Audits & Historical | 3.25 | 20% | 0.65 |
-| Centralization & Control | 2.83 | 30% | 0.85 |
+| Centralization & Control | 2.67 | 30% | 0.80 |
 | Funds Management | 1.88 | 30% | 0.56 |
 | Liquidity Risk | 3.0 | 15% | 0.45 |
 | Operational Risk | 2.0 | 5% | 0.10 |
-| **Final Score** | | | **2.61/5.0** |
+| **Final Score** | | | **2.56/5.0** |
 
 ### Risk Tier
 
@@ -192,4 +192,4 @@ All gates pass.
 | April 2, 2026 | 2.1 | Pre-deployment assessment from the ARFC and audit material |
 | [May 19, 2026](https://github.com/yearn/risk-score/pull/124) | 2.3 | First post-deployment assessment after AIP 484. Centralization 2.0 → 2.5; Collateralization 2.0 → 2.5 |
 | [July 27, 2026](https://github.com/yearn/risk-score/pull/349) | 2.50 | Vault 205k GHO underfunded and GSM USDC exit inventory exhausted. Liquidity 2.5 → 3.5; Centralization 2.5 → 2.75; Operational 1.5 → 2.0 |
-| [December 29, 2026](https://github.com/yearn/risk-score/pull/494) | 2.61 | sGho upgraded in place on December 23: rate changes need 5 days' notice and a capped steward funds yield from the Collector. Vault funded with a 4-day cushion; exit inventory back to 63.6M GHO. Audits & Historical 2.25 → 3.25 (new implementation); Centralization 2.75 → 2.83; Funds 2.0 → 1.88; Liquidity 3.5 → 3.0 |
+| [December 29, 2026](https://github.com/yearn/risk-score/pull/494) | 2.56 | sGho upgraded in place on December 23: rate changes need 5 days' notice and a capped steward funds yield from the Collector. Vault funded with a 4-day cushion; exit inventory back to 63.6M GHO. Audits & Historical 2.25 → 3.25 (new implementation); Centralization 2.75 → 2.67; Funds 2.0 → 1.88; Liquidity 3.5 → 3.0 |
