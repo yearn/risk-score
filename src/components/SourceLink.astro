@@ -1,0 +1,32 @@
+---
+/**
+ * Link to the file a view is built from, shown at the bottom of the view.
+ * `path` is relative to the repository root.
+ */
+interface Props {
+  path: string;
+  label: string;
+}
+
+const { path, label } = Astro.props;
+---
+
+<p class="source-link">
+  <a href={`https://github.com/yearn/risk-score/blob/master/${path}`} target="_blank" rel="noopener noreferrer">
+    {label} on GitHub &rarr;
+  </a>
+</p>
+
+<style>
+  .source-link {
+    margin: 2rem 0 1rem;
+    text-align: center;
+    font-size: 0.9rem;
+  }
+  .source-link a {
+    color: var(--text-secondary);
+  }
+  .source-link a:hover {
+    color: var(--brand-blue);
+  }
+</style>

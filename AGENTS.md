@@ -82,12 +82,14 @@ Node ≥22.12 is required. The build validates reports, graph schema, and bridge
 Run relevant checks for changed or reviewed artifacts.
 
 ```bash
-npm run build       # check_bridges → check_graphs → check_flows → astro build
+npm run build       # check_bridges → check_graphs → check_flows → check_monitoring → astro build
 npm test            # run after any change, including reports (checks report scores)
 npm run check-graphs    # strict graph warnings
 npm run check-bridges   # strict bridge-mention coverage
 npm run check-flows     # strict fund-flow warnings (todos, stale as_of, unused ids)
 uv run scripts/verify_flow_params.py <slug>   # flow getter values vs onchain at as_of
+npm run check-monitoring   # strict monitoring-file warnings (stale as_of, unused nodes)
+uv run scripts/verify_monitoring_params.py <slug>   # monitoring stored values vs onchain at as_of
 uv run scripts/check_defillama_links.py <files>
 uv run scripts/check_dependency_coverage.py  # reports ↔ protocols.yaml ↔ dependencies.json sync
 ```

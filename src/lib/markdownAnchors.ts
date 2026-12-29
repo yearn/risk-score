@@ -44,11 +44,12 @@ export function assignHeadingIds(markdown: string): Map<string, string[]> {
 }
 
 /**
- * Relative links between reports and fund-flow files work on GitHub but not on
+ * Relative links between reports and their fund-flow and monitoring files work on GitHub but not on
  * the site; point them at the site pages instead:
  *
  *   flex.md, ./flex.md#audits, ../report/flex.md  → /report/flex/…
  *   ../flows/flex.yaml#redeem                      → /flows/flex/#redeem
+ *   ../monitoring/flex.yaml#pool-oracles           → /report/flex/monitoring/#pool-oracles
  *
  * Other links are returned unchanged.
  */
@@ -57,5 +58,7 @@ export function rewriteReportLink(href: string): string {
   if (report) return `/report/${report[1].toLowerCase()}/${report[2] ?? ""}`;
   const flows = href.match(/^\.\.\/flows\/([a-z0-9][a-z0-9-]*)\.ya?ml(#[^\s]*)?$/i);
   if (flows) return `/flows/${flows[1].toLowerCase()}/${flows[2] ?? ""}`;
+  const monitoring = href.match(/^\.\.\/monitoring\/([a-z0-9][a-z0-9-]*)\.ya?ml(#[^\s]*)?$/i);
+  if (monitoring) return `/report/${monitoring[1].toLowerCase()}/monitoring/${monitoring[2] ?? ""}`;
   return href;
 }

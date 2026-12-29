@@ -1,8 +1,9 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import ReportHeader from "../../components/ReportHeader.astro";
+import SourceLink from "../../components/SourceLink.astro";
 import { getFlowSlugs, getFlowBySlug } from "../../lib/flows";
 import { getReportBySlug } from "../../lib/reports";
-import { hasGraph } from "../../lib/graph";
 
 export function getStaticPaths() {
   return getFlowSlugs().map((slug) => ({ params: { slug } }));
@@ -13,7 +14,6 @@ const doc = getFlowBySlug(slug!);
 if (!doc) return Astro.redirect("/reports/");
 const report = getReportBySlug(slug!);
 const reportName = report?.name ?? slug;
-const graphAvailable = hasGraph(slug!);
 
 const STATUS_LABEL = { active: "Active at snapshot", potential: "Can block", unknown: "Unverified" } as const;
 const STEP_ICON: Record<string, string> = {
@@ -33,11 +33,10 @@ const STEP_ICON: Record<string, string> = {
   ogUrl={`/flows/${slug}/`}
   bare
 >
-  <a href={`/report/${slug}/`} class="back-link">&larr; {reportName} risk report</a>
+  <ReportHeader slug={slug!} active="flows" />
 
   <div class="flow-page">
   <header class="flow-header">
-    <h1>{doc.title}</h1>
     <p class="meta">
       As of {doc.asOfDate} ·{" "}
       {doc.blocks.map((b, i) => (
@@ -49,10 +48,6 @@ const STEP_ICON: Record<string, string> = {
     </p>
     <div class="prose summary" set:html={`<p>${doc.summary}</p>`} />
     <div class="header-links">
-      {graphAvailable && <a href={`/graph/${slug}/`}>Dependency graph &rarr;</a>}
-      <a href={`https://github.com/yearn/risk-score/blob/master/reports/flows/${slug}.yaml`} target="_blank" rel="noopener noreferrer">
-        YAML source &rarr;
-      </a>
       <label class="calls-switch" for="show-calls">Show contract calls</label>
     </div>
     <nav class="flow-nav" aria-label="Flows">
@@ -192,22 +187,12 @@ const STEP_ICON: Record<string, string> = {
     </section>
   </div>
   </div>
+  <SourceLink path={`reports/flows/${slug}.yaml`} label="Fund-flow file" />
 </BaseLayout>
 
 <style>
-  .back-link {
-    display: inline-block;
-    margin-bottom: 1.25rem;
-    color: var(--text-secondary);
-    font-size: 0.9rem;
-  }
   .flow-header {
     margin-bottom: 1.5rem;
-  }
-  .flow-header h1 {
-    font-size: 1.6rem;
-    line-height: 1.25;
-    margin-bottom: 0.4rem;
   }
   .meta {
     color: var(--text-secondary);
@@ -223,9 +208,6 @@ const STEP_ICON: Record<string, string> = {
     align-items: center;
     gap: 0.5rem 1.25rem;
     font-size: 0.9rem;
-  }
-  .header-links a {
-    color: var(--brand-blue);
   }
   .calls-switch {
     margin-left: auto;
