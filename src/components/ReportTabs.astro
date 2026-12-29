@@ -4,8 +4,8 @@ import { hasFlows } from "../lib/flows";
 import { hasMonitoring } from "../lib/monitoringPlan";
 
 /**
- * The views of one report: the report itself, its dependency graph, its fund
- * flows and its monitoring. A tab shows only when its file exists. `compact`
+ * The views of one report: the report itself, its fund flows, its monitoring
+ * and its dependency graph. A tab shows only when its file exists. `compact`
  * is for the graph page's one-line header.
  */
 interface Props {
@@ -18,9 +18,9 @@ const { slug, active, compact = false } = Astro.props;
 
 const tabs = [
   { id: "report", label: "Report", href: `/report/${slug}/`, show: true },
-  { id: "graph", label: "Dependencies", href: `/graph/${slug}/`, show: hasGraph(slug) },
   { id: "flows", label: "Fund flows", href: `/flows/${slug}/`, show: hasFlows(slug) },
   { id: "monitoring", label: "Monitoring", href: `/report/${slug}/monitoring/`, show: hasMonitoring(slug) },
+  { id: "graph", label: "Dependencies", href: `/graph/${slug}/`, show: hasGraph(slug) },
 ].filter((t) => t.show);
 ---
 
