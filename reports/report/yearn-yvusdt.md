@@ -4,7 +4,7 @@
 - **Token:** yvUSDT-1 (USDT-1 yVault)
 - **Chain:** Ethereum
 - **Token Address:** [`0x310B7Ea7475A0B449Cfd73bE81522F1B88eFAFaa`](https://etherscan.io/address/0x310B7Ea7475A0B449Cfd73bE81522F1B88eFAFaa)
-- **Final Score: 1.50/5.0**
+- **Final Score: 1.40/5.0**
 - **Snapshot:** December 29, 2026
 
 ## Overview + Links
@@ -86,7 +86,7 @@ Anyone can [deposit](../flows/yearn-yvusdt.yaml#deposit-direct) USDT atomically,
 
 ### Critical Permission Paths and Weakest Link
 
-**Weakest credible path to material loss:** the [Curator (2/3)](https://etherscan.io/address/0x90D0f26025571295D18a6c041E47450B81886B51), a Yearn multisig, can approve a new lending market in the [Morpho vault](https://etherscan.io/address/0x0963232eB842BAF53E8e517691f81745C1F228a0#code) after a 3-day delay. Funds can then be moved into it at once. A market with bad collateral or a bad price source could lose everything lent there. That is 60% of deposits now, and up to 100% when the vault is fully in Morpho. Only two signatures are needed, but the change is public for 3 days and [Daddy (6/9)](https://etherscan.io/address/0xFEB4acf3df3cDEA7399794D0869ef76A6EfAff52) can cancel it.
+**Weakest credible path to material loss:** the [Curator (2/3)](https://etherscan.io/address/0x90D0f26025571295D18a6c041E47450B81886B51), a Yearn multisig, can approve a new lending market in the [Morpho vault](https://etherscan.io/address/0x0963232eB842BAF53E8e517691f81745C1F228a0#code) after a 3-day delay. Funds can then be moved into it at once. A market with bad collateral or a bad price source could lose everything lent there. That is 60% of deposits now, and up to 100% when the vault is fully in Morpho. Two signatures can start the change but cannot rush it: it is public and [monitored](../monitoring/yearn-yvusdt.yaml#ymv-usdt) for 3 days, [Daddy (6/9)](https://etherscan.io/address/0xFEB4acf3df3cDEA7399794D0869ef76A6EfAff52) can cancel it, and holders can redeem first while the lending markets have cash.
 
 The vault and its strategies cannot be upgraded. New strategies wait 7 days in Yearn's [timelock](https://etherscan.io/address/0x88Ba032be87d5EF1fbE87336b7090767F367BF73), where only Daddy can propose. No role can seize or freeze a holder's shares. [Brain (3/6)](https://etherscan.io/address/0x16388463d60FFE0661Cf7F1f31a7D658aC790ff7), Yearn's operations multisig, manages the Spark strategy, but neither strategy swaps deposits, so it has no way to force a losing trade here as it does in [yvDAI-1](./yearn-yvdai.md). These limits were read from the contracts' source.
 
@@ -132,9 +132,9 @@ What is watched, and the limits that raise an alert, are in the [monitoring file
 
 ### Key Risks
 
-- **Critical: two signatures can open a bad lending market.** The Curator (2/3) controls where 60% to 100% of deposits may be lent; a 3-day delay and a 6-of-9 veto are the only protection. See [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
-- **Single keys can lend up to $1M against 3Jane USD3.** That is 19% of deposits, with no delay, against collateral that cannot currently be redeemed; $269K was lent there for four days in December.
+- **Single keys can lend up to $1M against 3Jane USD3.** That is 19% of deposits, with no delay, against collateral that cannot currently be redeemed; $269K was lent there for four days in December. Holders lose only if USD3 itself fails.
 - **Two venues hold everything.** A failure at Morpho or Spark could reach nearly all deposits, because either can hold almost the whole vault.
+- **Two signatures can propose a bad lending market.** It could take the Morpho share, 60% to 100% of deposits, but only after a 3-day delay in which a 6-of-9 multisig can cancel it. See [Critical Permission Paths](#critical-permission-paths-and-weakest-link).
 - **Exits depend on free cash in the lending markets.** Spark's USDT market is 95% lent out, so a rush there could delay redemptions.
 - **USDT issuer risk.** Holders carry Tether's reserve and freeze risk.
 
@@ -162,7 +162,7 @@ All gates pass.
 
 #### Category 2: Centralization & Control Risks (Weight: 30%)
 
-**Score: 2.33/5** - Governance 3.5, Programmability 1.0, Dependencies 2.5. The weakest path is a 2-of-3 multisig that decides where most deposits are lent. Its holder is weaker than row 4 of the rubric, but a 3-day delay and a 6-of-9 veto offset that, and single keys can move at most $1M with no delay. The result matches [yvDAI-1](./yearn-yvdai.md), which has a stronger holder but no delay. Morpho and Spark are established, but either can hold nearly all funds.
+**Score: 2.0/5** - Governance 2.5, Programmability 1.0, Dependencies 2.5. The weakest path is a 2-of-3 multisig that decides where most deposits may be lent. That holder is weak, but its 3-day delay meets the rubric's row 1 and a 6-of-9 multisig can cancel. The score stays above 2 because safety depends on someone objecting in time, and because single keys can lend up to $1M against USD3 with no delay. [yvDAI-1](./yearn-yvdai.md) scores 3.5 because its weakest path has no delay. Morpho and Spark are established, but either can hold nearly all funds.
 
 #### Category 3: Funds Management (Weight: 30%)
 
@@ -181,15 +181,15 @@ All gates pass.
 | Category | Score | Weight | Weighted |
 |----------|-------|--------|----------|
 | Audits & Historical | 1.5 | 20% | 0.30 |
-| Centralization & Control | 2.33 | 30% | 0.70 |
+| Centralization & Control | 2.0 | 30% | 0.60 |
 | Funds Management | 1.0 | 30% | 0.30 |
 | Liquidity Risk | 1.0 | 15% | 0.15 |
 | Operational Risk | 1.0 | 5% | 0.05 |
-| **Final Score** | | | **1.50/5.0** |
+| **Final Score** | | | **1.40/5.0** |
 
 ### Risk Tier
 
-**Final Risk Tier: Low Risk**
+**Final Risk Tier: Minimal Risk**
 
 ---
 
@@ -200,4 +200,4 @@ All gates pass.
 | [May 11, 2026](https://github.com/yearn/risk-score/pull/148) | 1.3 | Initial assessment; ~46/54 Spark/Morpho Gauntlet split |
 | [July 13, 2026](https://github.com/yearn/risk-score/pull/315) | 1.25 | Strategy-queue replacement: MetaMorpho vault + new Spark USDT Lender; ~44/56 split; Sky dependency increased to ~56% |
 | [September 28, 2026](https://github.com/yearn/risk-score/pull/496) | 1.25 | Refresh: TVL $5.74M; unchanged queue and governance; continuous allocator rebalancing documented; MetaMorpho market collateral mapped |
-| [December 29, 2026](https://github.com/yearn/risk-score/pull/662) | 1.50 | The Morpho vault approved a 3Jane USD3 market with a $1M cap and used it for four days. Governance 1.0 → 3.5 comes from the newer weakest-path rule, not from a change at Yearn. Centralization 1.5 → 2.33; all other categories held. |
+| [December 29, 2026](https://github.com/yearn/risk-score/pull/662) | 1.40 | The Morpho vault approved a 3Jane USD3 market with a $1M cap and used it for four days. Governance 1.0 → 2.5 comes from the newer weakest-path rule, not from a change at Yearn. Centralization 1.5 → 2.0; all other categories held. |
