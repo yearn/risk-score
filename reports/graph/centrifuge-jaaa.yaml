@@ -13,274 +13,307 @@ categories:
     label: External Dependency
 
 nodes:
-  # === Vault layer (user-facing) ===
+  # === Tokens and vault ===
   - id: jaaa
-    label: JAAA (Tranche share token)
+    label: JAAA (fund share token)
     address: "0x5a0F93D040De44e78F251b03c43be9CF317Dcf64"
     category: vault
-    note: 6dp ERC-20 + ERC-1404; transfer-restricted via FullRestrictions hook
+    note: Transfer-restricted fund share; Centrifuge V3.3 since December 15, 2026
   - id: async-vault
-    label: AsyncVault (ERC-7540 entry)
+    label: JAAA AsyncVault
     address: "0x4880799ee5200fc58da299e965df644fbf46780b"
     category: vault
-    note: requestDeposit / requestRedeem / mint / withdraw
+    note: USDC subscriptions and redemptions, requested then claimed
   - id: dejaaa
-    label: deJAAA (freely-transferable wrapper)
+    label: deJAAA (transferable note)
     address: "0xAAA0008C8CF3A7Dca931adaF04336A5D808C82Cc"
     category: vault
-    note: 18dp ERC-20 wrapper used by DEX / lending integrations
+    note: Note issued by Open Market Factory Limited and backed by JAAA; still on Centrifuge V3.1
 
-  # === Protocol infra (Centrifuge V3 — current V3.1+) ===
-  - id: async-request-manager
-    label: AsyncRequestManager
-    address: "0xF48256AbDDf96EcDDc4B3DbD23E8C1921f9761Ae"
-    category: infra
-    note: ERC-7540 state machine; locks depositPrice per-user at fulfilment
-  - id: spoke
-    label: Spoke (Ethereum)
-    address: "0xEC3582fcDc34078a4B7a8c75a5a3AE46f48525aB"
-    category: infra
-    note: Local share/vault registry; direct JAAA Tranche ward alongside Root and BalanceSheet
+  # === JAAA infrastructure (V3.3) ===
   - id: hub
-    label: Hub (V3.1+)
-    address: "0xA4A7Bb3831958463b3FE3E27A6a160F764341953"
+    label: Hub (V3.3)
+    address: "0x85056A78e79E5D17A9b25a09377EaA310f69B743"
     category: infra
-    note: updateSharePrice / approveDeposits / issueShares — pool-manager-gated
-  - id: hub-registry
-    label: HubRegistry (current)
-    address: "0x19f46D8130e610C6C0f0116EA40Fb781dEFaDE93"
+    note: Price, batch, manager and adapter changes; every call is checked by the pool policy
+  - id: hub-policy
+    label: JAAA pool policy (StdHubPolicy)
+    address: "0x95536Fb5D83E01A5B9F48E2FCEC91f5AF3Ae6795"
     category: infra
-    note: manager(poolId, addr) — authoritative manager map for JAAA pool
-  - id: pool-escrow
-    label: PoolEscrow (JAAA)
-    address: "0x040170aA9AAa916c2e8135777a31f17C440BA52a"
+    note: 6h delay on out-of-policy calls, 24h to replace the policy; price limits active since December 17, 2026. Covers the Hub only
+  - id: spoke
+    label: Spoke (V3.3)
+    address: "0xFD45a51C54D9A5C96019a61664AD69480c52ee97"
     category: infra
-    note: Holds queued USDC pre-fulfilment + operational float
-  - id: full-restrictions
-    label: FullRestrictions hook
-    address: "0x3C5E7B28c4fF6F0bc8d9A9587992E96401e680A7"
+    note: Mint, force-transfer and escrow withdrawal for Spoke managers; no policy installed for JAAA
+  - id: registrar
+    label: Share token registrar
+    address: "0x40528a15450A9347E4459cdcE8fa79EF08EeD4b4"
     category: infra
-    note: KYC allowlist enforced on every JAAA transfer
-  - id: balance-sheet
-    label: BalanceSheet
-    address: "0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e"
+    note: Holds mint authority on JAAA and acts for the Spoke and SpokeHandler
+  - id: request-manager
+    label: AsyncRequestManager (V3.3)
+    address: "0x6Be399321C6c4Ea0C1446FA5bDC05DB4a01C3851"
     category: infra
-    note: Double-entry accounting; direct JAAA ward with pool-scoped issue/revoke available to three unrestricted managers
-  - id: message-dispatcher
-    label: MessageDispatcher
-    address: "0xf837a22883e004f705E0D7e1deE08e295Df30B27"
+    note: Deposit and redemption requests; a Spoke manager
+  - id: offramp
+    label: OnOffRamp (restricted)
+    address: "0x987e6723e6b73814dadafe05c68af815c1e984b4"
     category: infra
-    note: Outgoing cross-chain dispatcher; same-chain calls Spoke synchronously
+    note: Spoke manager that pays only allowlisted receivers
+  - id: share-manager
+    label: ShareManager
+    address: "0xee60164f414d1129315edb65670ef155d57fd0f7"
+    category: infra
+    note: Spoke manager since December 17, 2026; mints and burns JAAA on Hub instruction
+  - id: jaaa-escrow
+    label: JAAA escrow
+    address: "0xD7e43ad1eE56CFb2D3B71741f099FD0E977a99ea"
+    category: infra
+    note: Settlement cash only; the CLOs are offchain
+  - id: transfer-hook
+    label: FullRestrictions hook (V3.3)
+    address: "0x0174CCa4BcCA1B48939b6Eb35B99957aDA2E395D"
+    category: infra
+    note: Allowlist on transfers and mints; does not check force-transfers
   - id: multi-adapter
-    label: MultiAdapter (2-of-2 on Ethereum, manager-set)
-    address: "0x35C837F0A54B715a23D193E1476BFC9BC30073BE"
+    label: MultiAdapter (V3.3, 2-of-2)
+    address: "0x108a78487c9A2D5fd4435B64392D806392Bc0B92"
     category: infra
-    note: Ethereum receive settings for JAAA require LayerZero V2 + Axelar (Base/Arbitrum/Avalanche/BNB) or LayerZero V2 + Chainlink CCIP (Monad/Pharos/X Layer/Arc); adapter set changeable by the pool manager via Hub.setAdapters without timelock
+    note: All eight JAAA routes into Ethereum need LayerZero and Chainlink CCIP
+  - id: bridge-limit
+    label: BridgeCircuitBreaker
+    address: "0xCfCEec14c7cddF25A800c0Bc49a0Fa457cB4b605"
+    category: infra
+    note: 10M JAAA a day from each larger chain; 1M from Monad, Pharos, X Layer and Arc
   - id: root
     label: Root (48h timelock)
     address: "0x7Ed48C31f2fdC40d37407cBaBf0870B2b688368f"
     category: infra
-    note: Master ward; 48h delay on scheduleRely / executeScheduledRely
+    note: Top-level permissions on both V3.1 and V3.3 contracts
+
+  # === deJAAA infrastructure (V3.1) ===
+  - id: dejaaa-balance-sheet
+    label: BalanceSheet (V3.1)
+    address: "0x12a110cE5f0FC871cC72Bc7ECaF35cf39DD0f43e"
+    category: infra
+    note: Mint and escrow withdrawal for deJAAA managers, with no delay
+  - id: dejaaa-escrow
+    label: deJAAA escrow
+    address: "0x798712d8fea603e007a43f4705af98dc6b76258a"
+    category: infra
+    note: Holds 17.3M JAAA, 92% of deJAAA's backing; the rest sits in the balance manager EOA
+  - id: dejaaa-hub
+    label: Hub (V3.1)
+    address: "0xA4A7Bb3831958463b3FE3E27A6a160F764341953"
+    category: infra
+    note: Sets the deJAAA price with no limits or delay
+
+  - id: dejaaa-portfolio-manager
+    label: deJAAA OnchainPM
+    address: "0x3deac8a895a3bcbdad206e3fb6105bc7a71d94d4"
+    category: infra
+    note: Runs only scripts approved by the deJAAA pool managers; one EOA operator on Ethereum
 
   # === Governance ===
-  - id: protocol-admin-safe
-    label: ProtocolAdminSafe (4-of-9)
-    address: "0x9711730060C73Ee7Fcfe1890e8A0993858a7D225"
-    category: governance
-    note: Sole live admin path to Root (V3.0 Safe Deny'd at block 24376326)
-  - id: protocol-guardian
-    label: ProtocolGuardian (current)
-    address: "0xCEb7eD5d5B3bAD3088f6A1697738B60d829635c6"
-    category: governance
-    note: safe() = ProtocolAdminSafe; Root.wards()=1; pause / scheduleUpgrade
-  - id: ops-guardian
-    label: OpsGuardian
-    address: "0x055589229506Ee89645EF08ebE9B9a863486d0dE"
-    category: governance
-    note: Day-to-day operational guardian; behind OpsSafe
-  - id: ops-safe
-    label: OpsSafe
-    address: "0xd21413291444C5c104F1b5918cA0D2f6EC91Ad16"
-    category: governance
-  - id: pool-manager-eoa
-    label: Sole Pool Manager MPC (Fordefi)
+  - id: pool-manager
+    label: JAAA pool manager (Fordefi wallet)
     address: "0x7bf090b97f896fb77e852cc98aa52a8cb7dc02ec"
     category: governance
-    note: Sole JAAA Hub manager since 2026-06-19; offchain-attested threshold; unbounded NAV push and manager delegation
-  - id: balance-sheet-managers
-    label: Unrestricted BalanceSheet Managers
+    note: Weakest path. Only Hub manager, with a 6h delay and no independent veto. Counted as a 3+ signer wallet on a Fordefi attestation
+  - id: protocol-admin-safe
+    label: Protocol Admin Safe (5/9)
+    address: "0x9711730060C73Ee7Fcfe1890e8A0993858a7D225"
     category: governance
-    note: Two Safes (2-of-7 and 3-of-4) and one EOA; issue/revoke, force-transfer (transferSharesFrom), and escrow withdraw to any receiver (TransferOnly bypasses reservations)
-  - id: onofframp-manager
-    label: OnOfframpManager (restricted)
-    address: "0xf8b1e652453b3c2f0d378a0f7cdac1dee138ece7"
-    category: infra
-    note: BalanceSheet manager limited to deposit (allowlisted assets) and Full-mode withdraw to allowlisted offramp receivers; allowlists set via Hub.updateContract
+  - id: protocol-guardian
+    label: ProtocolGuardian (V3.3)
+    address: "0x92f6056041d1BB3228EB6FeB93e4C545213CAe3F"
+    category: governance
+    note: Schedules Root permissions; any Safe owner can pause cross-chain messages
+  - id: dejaaa-manager-eoa
+    label: deJAAA balance manager EOA
+    address: "0x65251e0918cbecf3663af33c4d0508661ebd80a9"
+    category: governance
+    note: Can withdraw all JAAA backing deJAAA with no delay
+  - id: dejaaa-price-eoa
+    label: deJAAA pool manager EOA
+    address: "0x24e671c4be31f19dde3b02fac62ca467f61d4b8c"
+    category: governance
+    note: Can set any deJAAA price
+  - id: dejaaa-safe
+    label: deJAAA balance manager Safe (2/7)
+    address: "0x227942bd9c3e4eca1b76e8199e407e6c52fdacd6"
+    category: governance
 
   # === External dependencies ===
-  - id: dep-anemoy
-    label: Anemoy / JH / J.P. Morgan / Trident (Offchain)
+  - id: dep-fund
+    label: Anemoy AAA CLO fund (offchain)
     category: dependency
-    note: BVI fund issuer, Janus Henderson sub-advisor, J.P. Morgan custody/brokerage, Trident admin, MHA audit
+    link: https://www.anemoy.io/funds/jaaa
+    note: Janus Henderson portfolio, J.P. Morgan custody, Trident Trust administration, MHA Cayman audit
   - id: dep-usdc
     label: USDC (Circle)
     address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
     category: dependency
-    note: Subscription / redemption settlement asset
+    note: Settlement asset; AUSD and USDT are also accepted
   - id: dep-layerzero
     label: LayerZero V2
     category: dependency
-    note: First leg on all eight JAAA routes into Ethereum; 4-of-5 effective DVN quorum (Arc uses a distinct DVN set)
+    note: First leg on JAAA and deJAAA routes; 4-of-5 verifier quorum on JAAA routes
+  - id: dep-ccip
+    label: Chainlink CCIP
+    category: dependency
+    note: Second leg on all eight JAAA routes into Ethereum
   - id: dep-axelar
     label: Axelar GMP
     address: "0x4F4495243837681061C4743b74B3eEdf548D56A5"
     category: dependency
-    note: Second quorum leg on routes into Ethereum from Base/Arbitrum/Avalanche/BNB
-  - id: dep-ccip
-    label: Chainlink CCIP
-    category: dependency
-    note: Second quorum leg on Monad/Pharos/X Layer/Arc; Monad holds live JAAA supply (~483,418)
+    note: Second leg on deJAAA routes from Base, Arbitrum, Avalanche and BNB
 
 edges:
-  # === Governance flow → Root (master ward) ===
-  - from: protocol-admin-safe
-    to: protocol-guardian
-    kind: controls
-    label: safe() = ProtocolAdminSafe
-  - from: protocol-guardian
-    to: root
-    kind: holds-role
-    label: Root.wards() = 1
-  - from: ops-safe
-    to: ops-guardian
-    kind: controls
-  - from: ops-guardian
-    to: root
-    kind: controls
-    label: operational guardian route; Root.wards() = 0
-
-  # === Pool manager → registry → Hub (the privileged daily path) ===
-  - from: pool-manager-eoa
-    to: hub-registry
-    kind: holds-role
-    label: sole manager(poolId, addr) = true
-  - from: pool-manager-eoa
-    to: hub
-    kind: holds-role
-    label: _isManager gate — unbounded NAV-push authority
-  - from: hub
-    to: hub-registry
-    kind: manages
-    label: updateHubManager → registry.updateManager
-  - from: balance-sheet-managers
-    to: balance-sheet
-    kind: holds-role
-    label: manager(poolId, addr) = true — issue/revoke/force-transfer/withdraw
-  - from: balance-sheet-managers
-    to: pool-escrow
-    kind: manages
-    label: BalanceSheet.withdraw to any receiver; TransferOnly capped only by raw balance
-  - from: onofframp-manager
-    to: balance-sheet
-    kind: holds-role
-    label: manager = true — deposit / Full withdraw to allowlisted receivers only
-  - from: pool-manager-eoa
-    to: balance-sheet
-    kind: manages
-    label: Hub.updateBalanceSheetManager — appoint managers, no timelock
-  - from: pool-manager-eoa
-    to: onofframp-manager
-    kind: manages
-    label: Hub.updateContract → trustedCall (relayer / offramp allowlists, withdraw)
-  - from: pool-manager-eoa
-    to: multi-adapter
-    kind: manages
-    label: Hub.setAdapters — pool-scoped adapter set and threshold, no timelock
-  - from: pool-manager-eoa
-    to: full-restrictions
-    kind: manages
-    label: updateMember (KYC allowlist)
-
-  # === Hub → Spoke (sync on Ethereum) → JAAA mint authority ===
-  - from: hub
-    to: message-dispatcher
-    kind: routes-through
-    label: sender() = MessageDispatcher
-  - from: message-dispatcher
-    to: spoke
-    kind: routes-through
-    label: same-chain → Spoke.updatePricePoolPerShare
-  - from: message-dispatcher
-    to: multi-adapter
-    kind: routes-through
-    label: non-Ethereum messages
-  - from: multi-adapter
-    to: dep-layerzero
-    kind: routes-through
-    label: quorum leg 2/2 (all eight inbound routes to Ethereum)
-  - from: multi-adapter
-    to: dep-axelar
-    kind: routes-through
-    label: quorum leg 2/2 (Base/Arb/Avax/BNB)
-  - from: multi-adapter
-    to: dep-ccip
-    kind: routes-through
-    label: quorum leg 2/2 (Monad/Pharos/X Layer/Arc)
-  - from: spoke
+  # === Mint authority ===
+  - from: registrar
     to: jaaa
     kind: mints
-    label: wards = 1 (verified onchain)
+    label: ward, called by Spoke and SpokeHandler
   - from: root
     to: jaaa
     kind: mints
-    label: wards = 1 (master ward)
-  - from: balance-sheet
-    to: jaaa
+    label: ward, 48h to grant new permissions
+  - from: dejaaa-balance-sheet
+    to: dejaaa
     kind: mints
-    label: wards = 1; issue/revoke via pool-scoped managers
-  - from: full-restrictions
+    label: ward, called by deJAAA balance managers
+  - from: root
+    to: dejaaa
+    kind: mints
+    label: ward, 48h to grant new permissions
+
+  # === Control paths ===
+  - from: pool-manager
+    to: hub
+    kind: holds-role
+    label: sole Hub manager
+  - from: hub-policy
+    to: hub
+    kind: controls
+    label: 6h delay out of policy; 24h to replace
+  - from: hub
+    to: spoke
+    kind: manages
+    label: updateManager — appoints Spoke managers after 6h
+  - from: hub
+    to: multi-adapter
+    kind: manages
+    label: setAdapters after 6h
+  - from: spoke
+    to: registrar
+    kind: manages
+    label: issue, transferSharesFrom
+  - from: spoke
+    to: jaaa-escrow
+    kind: manages
+    label: withdraw
+  - from: hub
+    to: share-manager
+    kind: manages
+    label: managerCall — mint or burn after 6h
+  - from: share-manager
+    to: spoke
+    kind: holds-role
+    label: Spoke manager — issue and revoke
+  - from: request-manager
+    to: spoke
+    kind: holds-role
+    label: Spoke manager
+  - from: offramp
+    to: spoke
+    kind: holds-role
+    label: Spoke manager, allowlisted receivers only
+  - from: transfer-hook
     to: jaaa
     kind: manages
-    label: onERC20Transfer hook
+    label: allowlist
+  - from: bridge-limit
+    to: multi-adapter
+    kind: manages
+    label: daily transfer limit per origin chain
+  - from: protocol-admin-safe
+    to: protocol-guardian
+    kind: controls
+  - from: protocol-guardian
+    to: root
+    kind: proposes-on
+    label: scheduleRely
+  - from: dejaaa-manager-eoa
+    to: dejaaa-balance-sheet
+    kind: holds-role
+    label: balance manager — withdraw all backing
+  - from: dejaaa-safe
+    to: dejaaa-balance-sheet
+    kind: holds-role
+    label: balance manager — withdraw all backing
+  - from: dejaaa-portfolio-manager
+    to: dejaaa-balance-sheet
+    kind: holds-role
+    label: balance manager — approved scripts only
+  - from: dejaaa-price-eoa
+    to: dejaaa-hub
+    kind: holds-role
+    label: Hub manager — unlimited price updates
+  - from: dejaaa-hub
+    to: dejaaa
+    kind: manages
+    label: updateSharePrice
+  - from: dejaaa-balance-sheet
+    to: dejaaa-escrow
+    kind: manages
+    label: withdraw to any JAAA-allowlisted address
 
-  # === Investor deposit/redeem flow ===
+  # === Capital flow ===
   - from: async-vault
-    to: async-request-manager
+    to: request-manager
     kind: routes-through
-    label: requestDeposit / mint
-  - from: async-request-manager
-    to: pool-escrow
-    kind: routes-through
-    label: USDC in / out
-  - from: async-request-manager
-    to: spoke
-    kind: routes-through
-    label: batch fulfilment → ShareToken.mint
+    label: deposit and redemption requests
   - from: async-vault
     to: jaaa
     kind: routes-through
     label: share() = JAAA
-  - from: balance-sheet
-    to: pool-escrow
-    kind: manages
-    label: onchain accounting layer
-
-  # === Capital flow / external dependencies ===
-  - from: pool-escrow
-    to: dep-usdc
-    kind: deposits-into
-    label: USDC float
-  - from: jaaa
-    to: dep-anemoy
-    kind: deposits-into
-    label: 1:1 claim on offchain AAA CLO portfolio
-  - from: dejaaa
-    to: jaaa
+  - from: request-manager
+    to: jaaa-escrow
     kind: routes-through
-    label: freely-transferable wrapper
+    label: settlement cash
+  - from: jaaa-escrow
+    to: dep-usdc
+    kind: routes-through
+    label: settlement asset
+  - from: jaaa
+    to: dep-fund
+    kind: allocates-to
+    label: 100% offchain CLO fund
+  - from: dejaaa
+    to: dejaaa-escrow
+    kind: routes-through
+    label: backing
+  - from: dejaaa-escrow
+    to: jaaa
+    kind: deposits-into
+    label: 17.3M JAAA
 
-  # === Root admin reach (single symbolic edge — see report role table) ===
-  - from: root
-    to: hub
-    kind: controls
-    label: Root.wards() = 1 on Hub / Spoke / AsyncRequestManager / Tranche
+  # === Bridges ===
+  - from: multi-adapter
+    to: dep-layerzero
+    kind: routes-through
+    label: JAAA leg 1 of 2
+  - from: multi-adapter
+    to: dep-ccip
+    kind: routes-through
+    label: JAAA leg 2 of 2
+  - from: dejaaa
+    to: dep-layerzero
+    kind: routes-through
+    label: deJAAA leg 1 of 2 (V3.1)
+  - from: dejaaa
+    to: dep-axelar
+    kind: routes-through
+    label: deJAAA leg 2 of 2 (V3.1)

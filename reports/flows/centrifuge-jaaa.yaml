@@ -1,0 +1,363 @@
+# Fund flows for the Centrifuge JAAA report (reports/report/centrifuge-jaaa.md).
+# Schema (version 1): .agents/skills/generating-fund-flows/references/schema.md
+# JAAA steps follow the verified V3.3 AsyncRequestManager and BatchRequestManager
+# and were checked against the redemption requested on December 17, 2026.
+# deJAAA steps follow the V3.1 contracts it still uses.
+
+version: 1
+slug: centrifuge-jaaa
+title: Centrifuge JAAA — Fund Flows
+as_of:
+  date: 2026-12-21
+  blocks:
+    - { chain: ethereum, number: 26680062 }
+    - { chain: base, number: 73408431 }
+summary: >-
+  JAAA is bought and redeemed by request: the pool manager approves each batch
+  and cash moves offchain between the fund and the escrow. deJAAA can also be
+  sold on a DEX. The report judges the risks; see
+  [Liquidity Risk](../report/centrifuge-jaaa.md#liquidity-risk).
+
+actors:
+  investor: { label: Allowlisted investor }
+  holder: { label: deJAAA holder }
+  anemoy: { label: "Anemoy (fund manager, offchain)" }
+  dejaaa-issuer: { label: deJAAA issuer (offchain) }
+
+nodes:
+  batch-request-manager:
+    label: BatchRequestManager (V3.3)
+    address: "0x84c204480198a2780c00aca262fd96778031bb41"
+    note: records pending requests and the price each batch settles at
+  dejaaa-vault:
+    label: deJAAA AsyncVault (USDC)
+    address: "0x4865bc9701fbd1207a7b50e2af442c7daf154c9c"
+    note: a second vault takes JAAA instead of USDC
+  dex:
+    label: Aerodrome deJAAA/USDC pool
+    address: "0x5C2ff0f629Fd874e73F5C3925D25C47a75945ea4"
+    chain: base
+    note: the only deJAAA pool found with more than $1,000 in it
+
+assets:
+  usdc-base: { label: USDC (Base), address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", chain: base }
+  dejaaa-base: { label: deJAAA (Base), address: "0xAAA0008C8CF3A7Dca931adaF04336A5D808C82Cc", chain: base }
+
+params:
+  jaaa-price:
+    label: Published price of 1 JAAA
+    format: amount
+    decimals: 6
+    unit: USDC
+    precision: 5
+    raw: "1061207"
+    read: { contract: async-vault, getter: "convertToAssets(uint256)(uint256)", args: ["1000000"] }
+  dejaaa-price:
+    label: Published price of 1 deJAAA
+    format: amount
+    decimals: 6
+    unit: USDC
+    precision: 5
+    raw: "1059657"
+    read: { contract: dejaaa-vault, getter: "convertToAssets(uint256)(uint256)", args: ["1000000000000000000"] }
+  # Pool metadata: "settlement is T+0 with a 10:00 ET cutoff, or T+1 with a
+  # 15:00 ET cutoff." Nothing onchain bounds the wait, so no `limit`.
+  settlement:
+    label: Settlement time (stated, business days)
+    format: duration
+    raw: "86400"
+    estimate: true
+    evidence: https://ipfs.centrifuge.io/ipfs/bafkreiauaazfd67dsxvihul4vrckaymurmxpetfaz2o77l2nnsbgv7tkry
+  # deJAAA metadata states only "Daily via vault".
+  dejaaa-settlement:
+    label: deJAAA settlement time (stated as daily)
+    format: duration
+    raw: "86400"
+    estimate: true
+    evidence: https://ipfs.centrifuge.io/ipfs/bafkreibaigdkggcqvg67kcgjfmnjnvsaczi5a2csmar356anotdi46leyi
+  policy-delay:
+    label: Delay on pool-manager calls outside the policy
+    format: duration
+    raw: "21600"
+    read: { contract: hub-policy, getter: "delay()(uint48)" }
+  batch-deviation:
+    label: Batch price allowed away from the published price without a delay
+    format: percent
+    decimals: 18
+    raw: "2500000000000000"
+    read: { contract: hub-policy, getter: "maxBrmPriceDeviation()(uint128)" }
+  escrow-usdc:
+    label: USDC in the JAAA escrow
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "6766132694"
+    read: { contract: dep-usdc, getter: "balanceOf(address)(uint256)", args: [{ node: jaaa-escrow }] }
+  dejaaa-escrow-usdc:
+    label: USDC in the deJAAA escrow
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "2620955444"
+    read: { contract: dep-usdc, getter: "balanceOf(address)(uint256)", args: [{ node: dejaaa-escrow }] }
+  dejaaa-escrow-jaaa:
+    label: JAAA in the deJAAA escrow
+    format: amount
+    decimals: 6
+    unit: JAAA
+    raw: "17267149083681"
+    read: { contract: jaaa, getter: "balanceOf(address)(uint256)", args: [{ node: dejaaa-escrow }] }
+  dex-usdc:
+    label: USDC in the Base pool
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "201296146483"
+    read: { contract: usdc-base, getter: "balanceOf(address)(uint256)", args: [{ node: dex }] }
+  dex-fee:
+    label: Base pool swap fee
+    format: percent
+    decimals: 6
+    raw: "100"
+    read: { contract: dex, getter: "fee()(uint24)" }
+
+flows:
+  - id: deposit
+    title: Deposit into JAAA
+    summary: >-
+      An approved investor requests a subscription, waits for the pool manager
+      to process it, then claims JAAA. 1 JAAA costs {{jaaa-price}} at the
+      published price, not 1 USDC.
+    actor: investor
+    routes:
+      - id: request
+        label: Subscribe through the vault
+        gives: dep-usdc
+        receives: jaaa
+        fee: none
+        delay: settlement
+        note: The fund charges no entry fee. AUSD and USDT work the same way through their own vaults; a USDT conversion cost may be passed on to the investor.
+        risks:
+          - type: counterparty
+            description: Anemoy decides who may invest, and only the pool manager can process a subscription.
+            link: ../report/centrifuge-jaaa.md#accessibility
+        steps:
+          - type: call
+            from: investor
+            to: anemoy
+            action: Pass Anemoy's investor checks and have the wallet added to the allowlist
+            blocked_when:
+              - condition: Anemoy declines (US persons and non-professional investors are not eligible) or the investment is below $500,000
+                consequence: the wallet cannot request or hold JAAA
+          - { type: call, from: investor, to: async-vault, function: requestDeposit, signature: "requestDeposit(assets, controller, owner)", action: Request a subscription }
+          - { type: transfer, from: investor, to: jaaa-escrow, asset: dep-usdc }
+          - { type: wait, duration: settlement, note: "the fund states same day for requests before 10:00 ET and next business day before 15:00 ET" }
+          - type: call
+            from: pool-manager
+            to: hub
+            function: managerCall
+            action: The pool manager approves the batch and sets its price
+            blocked_when:
+              - condition: the pool manager does not process the batch
+                consequence: the request waits with no onchain deadline; the investor can ask to cancel, which takes effect only if the batch is not already approved
+              - condition: the batch price is more than {{batch-deviation}} away from the published price
+                consequence: the call must first wait {{policy-delay}}
+          - { type: call, from: hub, to: batch-request-manager, action: The Hub records the approved amount and the shares to issue }
+          - { type: mint, to: jaaa-escrow, asset: jaaa, note: held in the escrow until claimed }
+          - { type: call, from: investor, to: async-vault, function: deposit, signature: "deposit(assets, receiver, controller)", action: Claim the JAAA }
+          - { type: transfer, from: jaaa-escrow, to: investor, asset: jaaa }
+
+  - id: redeem
+    title: Redeem JAAA
+    summary: >-
+      The only verified way out of JAAA is a redemption request. JAAA cannot be
+      sold freely, because every buyer must be allowlisted.
+    observed: >-
+      The first redemption on the current contracts, 885,812 JAAA, was
+      [requested](https://etherscan.io/tx/0x6e4e0578b30553c3234dfbd922597a17661d1a8a52706d7c2cd7fda08b6777ab)
+      and [paid](https://etherscan.io/tx/0x7e8ac0295629f2eed689cb4db6268f8ce32ba9f517d61bd81ffaf748b4b43715)
+      on December 17, 2026, within six hours. A second, for 496,678 JAAA, was
+      [requested on December 21](https://etherscan.io/tx/0xdc43a4b9a31a85dd03adf86d98323c1da4ac6b4cd709c840a6f17ed0c4f28f97)
+      and approved the same day, but not yet paid at the snapshot.
+    actor: investor
+    routes:
+      - id: request
+        label: Redeem through the vault
+        gives: jaaa
+        receives: dep-usdc
+        fee: none
+        delay: settlement
+        note: The fund charges no exit fee. AUSD and USDT work the same way through their own vaults; a USDT conversion cost may be passed on to the investor.
+        risks:
+          - type: counterparty
+            description: The pool manager must approve and price each batch, and Anemoy must send the cash. Holders cannot force either.
+            link: ../report/centrifuge-jaaa.md#liquidity-risk
+          - type: payout
+            description: The payout uses the price set when the batch is processed, not the price when the holder asks.
+            link: ../report/centrifuge-jaaa.md#provability
+          - type: permission
+            description: The pool manager can freeze a holder at once, and can burn any balance after {{policy-delay}}.
+            link: ../report/centrifuge-jaaa.md#critical-permission-paths-and-weakest-link
+        steps:
+          - type: call
+            from: investor
+            to: async-vault
+            function: requestRedeem
+            signature: requestRedeem(shares, controller, owner)
+            action: Request a redemption
+            blocked_when:
+              - condition: the holder is frozen, or its allowlist entry has expired
+                consequence: the request reverts, so the holder cannot start an exit
+          - { type: transfer, from: investor, to: jaaa-escrow, asset: jaaa, note: locked until the batch is processed or the request is cancelled }
+          - { type: wait, duration: settlement, note: "the fund states same day for requests before 10:00 ET and next business day before 15:00 ET" }
+          - type: call
+            from: pool-manager
+            to: hub
+            function: managerCall
+            action: The pool manager approves the batch
+            blocked_when:
+              - condition: the pool manager does not process the batch
+                consequence: the JAAA stays locked with no onchain deadline
+          - type: transfer
+            from: dep-fund
+            to: offramp
+            asset: dep-usdc
+            note: Anemoy sends the cash, selling CLOs first when the fund lacks it
+            blocked_when:
+              - condition: the fund cannot sell enough CLOs, or its custodian or bank is unavailable
+                consequence: the payout waits; the escrow itself held only {{escrow-usdc}} at the snapshot
+          - { type: transfer, from: offramp, to: jaaa-escrow, asset: dep-usdc }
+          - type: call
+            from: pool-manager
+            to: hub
+            function: managerCall
+            action: The pool manager sets the payout price
+            blocked_when:
+              - condition: the batch price is more than {{batch-deviation}} away from the published price
+                consequence: the call must first wait {{policy-delay}}
+          - { type: transfer, from: jaaa-escrow, to: request-manager, asset: jaaa }
+          - { type: burn, holder: request-manager, asset: jaaa, note: through the Spoke }
+          - type: call
+            from: investor
+            to: async-vault
+            function: redeem
+            signature: redeem(shares, receiver, controller)
+            action: Claim the payout
+            blocked_when:
+              - condition: the receiver is frozen
+                consequence: the claim reverts and the cash stays in the escrow
+          - { type: transfer, from: jaaa-escrow, to: investor, asset: dep-usdc }
+
+  - id: dejaaa-deposit
+    title: Deposit into deJAAA
+    summary: >-
+      An approved investor requests deJAAA from its issuer with USDC or JAAA.
+      1 deJAAA costs {{dejaaa-price}} at the published price.
+    actor: investor
+    routes:
+      - id: request
+        label: Subscribe through the issuer's vault
+        gives: dep-usdc
+        receives: dejaaa
+        fee: none
+        delay: dejaaa-settlement
+        note: Minimum $10,000. JAAA can be deposited instead of USDC through a second vault.
+        risks:
+          - type: permission
+            description: deJAAA's managers can set any price and mint deJAAA with no delay.
+            link: ../report/centrifuge-jaaa.md#dejaaa-wrapper
+        steps:
+          - type: call
+            from: investor
+            to: dejaaa-issuer
+            action: Pass the issuer's checks and have the wallet added to the allowlist
+            blocked_when:
+              - condition: the issuer declines (US persons are not eligible)
+                consequence: the wallet cannot subscribe, though it can still hold and transfer deJAAA
+          - { type: call, from: investor, to: dejaaa-vault, function: requestDeposit, signature: "requestDeposit(assets, controller, owner)", action: Request a subscription }
+          - { type: transfer, from: investor, to: dejaaa-escrow, asset: dep-usdc }
+          - { type: wait, duration: dejaaa-settlement, note: stated only as daily; not guaranteed }
+          - type: call
+            from: dejaaa-price-eoa
+            to: dejaaa-hub
+            action: deJAAA's pool manager approves the batch and sets its price
+            blocked_when:
+              - condition: the manager does not process the batch
+                consequence: the request waits with no onchain deadline
+          - { type: mint, to: dejaaa-escrow, asset: dejaaa, note: held in the escrow until claimed }
+          - { type: call, from: investor, to: dejaaa-vault, function: deposit, signature: "deposit(assets, receiver, controller)", action: Claim the deJAAA }
+          - { type: transfer, from: dejaaa-escrow, to: investor, asset: dejaaa }
+
+  - id: dejaaa-redeem
+    title: Exit deJAAA
+    summary: >-
+      Allowlisted holders can redeem with the issuer. Anyone else has to sell
+      on a DEX, and the only usable pool is small and on Base.
+    routes:
+      - id: request
+        label: Redeem with the issuer
+        actor: investor
+        gives: dejaaa
+        receives: dep-usdc
+        fee: none
+        delay: dejaaa-settlement
+        note: A second vault pays out in JAAA instead, but only to a JAAA-allowlisted wallet.
+        risks:
+          - type: counterparty
+            description: Payouts beyond the escrow's cash need the issuer to redeem JAAA first, so JAAA's own delays add to this one.
+            link: ../report/centrifuge-jaaa.md#liquidity-risk
+          - type: permission
+            description: deJAAA's managers can withdraw the {{dejaaa-escrow-jaaa}} behind it, or set any price, with no delay.
+            link: ../report/centrifuge-jaaa.md#dejaaa-wrapper
+        steps:
+          - type: call
+            from: investor
+            to: dejaaa-vault
+            function: requestRedeem
+            signature: requestRedeem(shares, controller, owner)
+            action: Request a redemption
+            blocked_when:
+              - condition: the holder is not on the issuer's allowlist, or is frozen
+                consequence: the request reverts; a holder who bought on a DEX must pass the issuer's checks first
+          - { type: transfer, from: investor, to: dejaaa-escrow, asset: dejaaa, note: locked until the batch is processed }
+          - { type: wait, duration: dejaaa-settlement, note: "stated only as daily; the five requests made and settled between October 6 and December 20, 2026 took up to two business days" }
+          - type: call
+            from: dejaaa-price-eoa
+            to: dejaaa-hub
+            action: deJAAA's pool manager approves the batch and sets the payout price
+            blocked_when:
+              - condition: the manager does not process the batch
+                consequence: the deJAAA stays locked with no onchain deadline
+              - condition: the payout is larger than the escrow's cash ({{dejaaa-escrow-usdc}} at the snapshot)
+                consequence: the issuer must first redeem JAAA or add cash
+          - { type: burn, holder: dejaaa-escrow, asset: dejaaa }
+          - { type: call, from: investor, to: dejaaa-vault, function: redeem, signature: "redeem(shares, receiver, controller)", action: Claim the payout }
+          - { type: transfer, from: dejaaa-escrow, to: investor, asset: dep-usdc }
+
+      - id: dex
+        label: Sell on Aerodrome (Base)
+        actor: holder
+        gives: dejaaa-base
+        receives: usdc-base
+        fee: dex-fee
+        delay: none
+        when: The deJAAA is already on Base; from Ethereum it must be bridged first.
+        risks:
+          - type: liquidity
+            description: The pool held {{dex-usdc}} at the snapshot. Quotes filled 185,000 deJAAA for about $195,000; beyond that the pool runs out of USDC.
+            link: ../report/centrifuge-jaaa.md#liquidity-risk
+          - type: payout
+            description: The pool paid 1.052 USDC per deJAAA, about 0.7% below the issuer's published price of {{dejaaa-price}}.
+            link: ../report/centrifuge-jaaa.md#liquidity-risk
+        steps:
+          - { type: transfer, from: holder, to: dex, asset: dejaaa-base }
+          - type: swap
+            at: dex
+            from_asset: dejaaa-base
+            to_asset: usdc-base
+            blocked_when:
+              - condition: the sale is larger than the USDC in the pool
+                consequence: the rest cannot be sold there at any price
+              - condition: liquidity providers withdraw
+                consequence: no onchain exit is left for holders who are not allowlisted
+          - { type: transfer, from: dex, to: holder, asset: usdc-base, note: quote first }
