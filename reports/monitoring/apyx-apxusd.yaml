@@ -1,0 +1,377 @@
+# Monitoring for the Apyx apxUSD report (reports/report/apyx-apxusd.md).
+# Schema (version 1): .agents/skills/generating-monitoring-files/references/schema.md
+# Node ids resolve against reports/graph/apyx-apxusd.yaml.
+
+version: 1
+slug: apyx-apxusd
+title: Apyx apxUSD — Monitoring
+as_of:
+  date: 2026-12-20
+  blocks:
+    - { chain: ethereum, number: 26672026 }
+summary: >-
+  What is watched for apxUSD and apyUSD, and what is not. Only the legacy rate
+  oracle check runs today; everything that can cost holders money is planned.
+  The report explains the powers behind each entry under
+  [Critical Permission Paths](../report/apyx-apxusd.md#critical-permission-paths-and-weakest-link).
+
+monitor:
+  id: apyusd
+
+safes:
+  - node: liquidity-safe
+    threshold: 2
+    owners: 4
+    powers: >-
+      Release its pre-minted apxUSD and apyUSD into circulation and remove its
+      99.98% share of the Curve apxUSD/USDC pool, in one transaction.
+    activity: { executed: 121, days: 30 }
+    status: not-monitored
+    reason: >-
+      It executes about four transactions a day, mostly inventory and liquidity
+      moves, so its queue is too noisy to alert on.
+    covered_by: [inventory, curve-depth]
+  - node: guardian-safe
+    threshold: 4
+    owners: 7
+    powers: >-
+      Release about 52M of pre-minted apxUSD; withdraw the CCIP escrow by
+      setting itself as rebalancer; raise the exit-queue fee or wait and
+      redirect new exits; pause apxUSD, apyUSD and the exit queue; deny-list
+      any holder.
+    activity: { executed: 9, days: 30 }
+    status: planned
+    note: Not on the monitoring repository's Safe list.
+  - node: admin-safe
+    threshold: 4
+    owners: 6
+    powers: >-
+      Make the exit queue upgradeable at once by remapping its upgrade role;
+      grant operator and redeemer roles that have no grant delay.
+    activity: { executed: 11, days: 30 }
+    status: planned
+    note: >-
+      Not on the monitoring repository's Safe list. The Base Admin Safe at the
+      same address is a separate Safe; its remote mint path is covered by the
+      escrow reconciliation.
+  - node: ops-safe
+    threshold: 3
+    owners: 6
+    powers: Transfer the STRCx reserves it holds.
+    activity: { executed: 18, days: 30 }
+    status: planned
+    note: Not on the monitoring repository's Safe list.
+  - node: strcx-safe
+    threshold: 3
+    owners: 6
+    powers: Transfer the STRCx reserves it holds.
+    activity: { executed: 5, days: 30 }
+    status: planned
+    note: Not on the monitoring repository's Safe list.
+
+events:
+  - id: access-manager-queue
+    label: AccessManager scheduled operation
+    node: access-manager
+    event: OperationScheduled
+    when: The target is apxUSD, apyUSD, MinterV0 or the UnlockReceipt.
+    meaning: loss
+    status: planned
+    note: >-
+      The AccessManager queues every delayed action: mints (4 hours), cap
+      changes (1 day), and apxUSD and apyUSD upgrades (3 days). The queue is
+      the warning for each of them.
+  - id: deny-list
+    label: Holder added to the deny list
+    node: address-list
+    event: Added
+    meaning: exit
+    status: planned
+    note: A listed address can no longer move apxUSD or apyUSD or start an exit.
+  - id: unlock-receipt-upgrade
+    label: Exit-queue upgrade
+    node: unlock-receipt
+    event: Upgraded
+    meaning: loss
+    status: planned
+    covers:
+      - { from: admin-safe, to: unlock-receipt }
+    note: >-
+      The UnlockReceipt's admin delay is 0, so the Admin Safe can remap
+      `upgradeToAndCall` to its own role and upgrade in one transaction. No
+      getter shows the role mapping in a form the monitor can read (it takes a
+      function selector), so the AccessManager's `TargetFunctionRoleUpdated`
+      for this contract should alert too.
+
+checks:
+  - id: inventory
+    label: Pre-minted inventory in the Liquidity and Guardian Safes
+    period: 1h
+    meaning: loss
+    status: planned
+    reads:
+      liq_apx: { contract: apxUSD, getter: "balanceOf(address)(uint256)", args: [{ node: liquidity-safe }], decimals: 18, raw: "4228120089326474912934680" }
+      guard_apx: { contract: apxUSD, getter: "balanceOf(address)(uint256)", args: [{ node: guardian-safe }], decimals: 18, raw: "47044357341600386481075255" }
+      liq_apy: { contract: apyUSD, getter: "balanceOf(address)(uint256)", args: [{ node: liquidity-safe }], decimals: 18, raw: "3081467647552991568389888" }
+      guard_apy: { contract: apyUSD, getter: "balanceOf(address)(uint256)", args: [{ node: guardian-safe }], decimals: 18, raw: "3386822874903292195488549" }
+      apy_rate: { contract: apyUSD, getter: "convertToAssets(uint256)(uint256)", args: ["1000000000000000000"], decimals: 18, raw: "1477303367454408461" }
+    value:
+      expr: liq_apx + guard_apx + (liq_apy + guard_apy) * apy_rate
+      format: amount
+      unit: apxUSD
+    levels:
+      - drop: 0.05
+        window: 86400
+        severity: high
+        basis: history
+        basis_note: >-
+          Would have fired on 0 of 30 days before December 20, 2026 (largest
+          one-day fall 2.9%). 5% is about 3M apxUSD, roughly 3% of circulating
+          supply.
+    covers:
+      - { from: liquidity-safe, to: apxUSD }
+      - { from: guardian-safe, to: apxUSD }
+    blind_to: >-
+      An OTC sale that adds matching reserves looks the same; the coverage
+      check shows whether reserves rose with it.
+    see: coverage
+    note: >-
+      Moves between the two Safes do not change the sum. Reserves do not back
+      this inventory, so a release dilutes holders like an unbacked mint.
+
+  - id: strcx-reserves
+    label: STRCx reserves in the two Apyx custody Safes
+    period: 1h
+    meaning: loss
+    status: planned
+    reads:
+      ops: { contract: dep-strcx, getter: "balanceOf(address)(uint256)", args: [{ node: ops-safe }], decimals: 18, raw: "248831732014970555435725" }
+      strcx_safe: { contract: dep-strcx, getter: "balanceOf(address)(uint256)", args: [{ node: strcx-safe }], decimals: 18, raw: "406247661167083443407761" }
+    value:
+      expr: ops + strcx_safe
+      format: amount
+      unit: STRCx
+    levels:
+      - drop: 0.05
+        window: 86400
+        severity: high
+        basis: history
+        basis_note: >-
+          Would have fired on 0 of 30 days before December 20, 2026 (largest
+          one-day fall 3.4%); both Safes send small lots most days.
+    covers:
+      - { from: ops-safe, to: dep-strcx }
+      - { from: strcx-safe, to: dep-strcx }
+    blind_to: Brokerage STRC, derivatives and cash, about a third of reserves, are offchain.
+    see: coverage
+
+  - id: coverage
+    label: Reserve coverage of circulating apxUSD (Apyx-reported)
+    period: 1d
+    meaning: loss
+    status: planned
+    offchain:
+      source: "Apyx API `collateral.totalUsd / circulatingSupply`"
+      url: https://api.apyx.fi/v1/protocol/apxUSD/nav
+    value: { format: percent }
+    levels:
+      - below: 0.90
+        severity: high
+        basis: history
+        basis_note: >-
+          Accountable's timeline had 3 of 37 points below 90% (December 5, 6
+          and 9, 2026); the figure was 95.2% at the snapshot.
+    blind_to: >-
+      Apyx reports this figure itself since Accountable stopped on December
+      19, 2026, and its other endpoints disagree with it.
+    note: Read only the `/apxUSD/nav` endpoint; the dashboard shows the same figures.
+
+  - id: api-supply-reconciles
+    label: Apyx circulating supply plus inventory equals onchain supply
+    period: 1d
+    meaning: warning
+    status: planned
+    offchain:
+      source: "Apyx API `circulatingSupply + inventory`, minus apxUSD `totalSupply()`"
+      url: https://api.apyx.fi/v1/protocol/apxUSD/nav
+    value: { format: amount, unit: apxUSD }
+    levels:
+      - outside: [-1000, 1000]
+        severity: medium
+        basis: invariant
+        basis_note: The two matched exactly at the snapshot (258,571,925.31).
+    note: A mismatch means the self-reported coverage is computed on the wrong supply.
+
+  - id: escrow-reconciles
+    label: CCIP escrow minus remote apxUSD supply
+    period: 1d
+    meaning: loss
+    status: planned
+    offchain:
+      source: >-
+        apxUSD `balanceOf` the Ethereum token pool, minus Base, BNB Chain,
+        Monad and Solana apxUSD supply
+      url: https://etherscan.io/address/0x0e9cA42Bc60bE25F9A67f52173067Cc0Bb405BB5
+    value: { format: amount, unit: apxUSD }
+    levels:
+      - below: -1000
+        severity: critical
+        basis: invariant
+        basis_note: The escrow matched the four remote supplies to within 1.32 apxUSD on December 17, 2026.
+    covers:
+      - { from: remote-admin-safe, to: remote-apxusd }
+      - { from: admin-safe, to: remote-apxusd }
+      - { from: solana-squads, to: solana-apxusd }
+    note: >-
+      Catches an unbacked mint on any remote chain as soon as it happens:
+      remote supply rises above the escrow. Offchain because BNB Chain and
+      Solana cannot be read by the monitoring tools and no Monad RPC is
+      configured.
+
+  - id: ccip-rebalancer
+    label: CCIP token pool rebalancer
+    period: 1h
+    meaning: loss
+    status: planned
+    reads:
+      rebalancer: { contract: dep-ccip, getter: "getRebalancer()(address)", raw: "0x0000000000000000000000000000000000000000" }
+    levels:
+      - changes: true
+        severity: critical
+        basis: invariant
+    covers:
+      - { from: guardian-safe, to: dep-ccip }
+    note: >-
+      A rebalancer can withdraw the whole escrow. Setting one and withdrawing
+      can happen in one Safe transaction, so this catches it after the fact.
+
+  - id: exit-queue
+    label: apyUSD exit queue address and fee curve
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      receipt: { contract: apyUSD, getter: "receipt()(address)", raw: "0x9bf51F33955EC70f87C4b5C49441815589043237" }
+      max_fee: { contract: unlock-receipt, getter: "feeCurve()(uint256,uint256,uint48,uint48,uint256)", index: 1, decimals: 18, raw: "25000000000000000" }
+      fee_free_after: { contract: unlock-receipt, getter: "feeCurve()(uint256,uint256,uint48,uint48,uint256)", index: 3, raw: "1728000" }
+    levels:
+      - changes: true
+        severity: high
+        basis: invariant
+    covers:
+      - { from: guardian-safe, to: unlock-receipt }
+    note: >-
+      A new receipt contract takes the apxUSD of every exit started afterwards;
+      a new fee curve applies to exits already queued (up to 5% and 90 days).
+
+  - id: pauses
+    label: Pause flags
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      apxusd: { contract: apxUSD, getter: "paused()(bool)", raw: "false" }
+      apyusd: { contract: apyUSD, getter: "paused()(bool)", raw: "false" }
+      unlock_receipt: { contract: unlock-receipt, getter: "paused()(bool)", raw: "false" }
+    levels:
+      - changes: true
+        severity: high
+        basis: invariant
+    note: >-
+      Pausing apxUSD stops every transfer, so every exit and any liquidation
+      against it; pausing apyUSD or the UnlockReceipt stops apyUSD exits and
+      claims. Unpausing waits 4 hours.
+
+  - id: apxusd-supply
+    label: Ethereum apxUSD supply
+    period: 1h
+    meaning: warning
+    status: planned
+    reads:
+      supply: { contract: apxUSD, getter: "totalSupply()(uint256)", decimals: 18, raw: "258571925314779823609802812" }
+    value: { format: amount, unit: apxUSD }
+    levels:
+      - above: 258571926
+        severity: high
+        basis: invariant
+        basis_note: No apxUSD was minted between October 5 and the snapshot; review each mint against reserves.
+
+  - id: nav-feed
+    label: Chainlink APXUSD / USD NAV
+    period: 1h
+    meaning: warning
+    status: planned
+    reads:
+      nav: { contract: dep-chainlink-nav, getter: "latestRoundData()(uint80,int256,uint256,uint256,uint80)", index: 1, decimals: 18, raw: "951765776450019145" }
+    value: { format: number, precision: 4 }
+    levels:
+      - below: 0.90
+        severity: medium
+        basis: history
+        basis_note: Below 0.90 on 7 of 79 days from October 1 to December 18, 2026 (40 of 240 days since April 23).
+      - below: 0.85
+        severity: high
+        meaning: loss
+        basis: history
+        basis_note: Below 0.85 on 7 of 240 days since April 23, 2026, all in June.
+    reverts_when: >-
+      `updatedAt` is older than 26 hours; the feed's heartbeat is 24 hours and
+      it is capped at 1.0, so it cannot show coverage above 100%.
+    note: Since December 19, 2026 the feed matches Apyx's own reported NAV.
+
+  - id: peg
+    label: apxUSD market price
+    period: 1h
+    meaning: exit
+    status: planned
+    offchain:
+      source: DefiLlama apxUSD price
+      url: https://coins.llama.fi/prices/current/ethereum:0x98a878B1CD98131b271883b390F68d2c90674665
+    value: { format: usd, precision: 4 }
+    levels:
+      - drop: 0.03
+        window: 86400
+        severity: medium
+        basis: history
+        basis_note: A one-day fall of 3% or more on 5 of 195 days from June 6 to December 20, 2026.
+      - below: 0.85
+        severity: high
+        basis: history
+        basis_note: >-
+          Below $0.85 on 13 of 196 daily marks since June 6, 2026. A $0.90
+          limit fired on 50 of 196 and would be a status, not an alert.
+
+  - id: curve-depth
+    label: Curve apxUSD/USDC pool USDC side and issuer LP
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      usdc: { contract: dep-curve-v3, getter: "balances(uint256)(uint256)", args: ["1"], decimals: 6, raw: "580774739444" }
+      issuer_lp: { contract: dep-curve-v3, getter: "balanceOf(address)(uint256)", args: [{ node: liquidity-safe }], decimals: 18, raw: "4033016857888018618247658" }
+    levels:
+      - below: 300000
+        severity: high
+        basis: exposure
+        basis_note: About half the 581K USDC side at the snapshot, which already took a 1M sale 46% below par.
+      - falls: true
+        severity: medium
+        basis: invariant
+        basis_note: The Liquidity Safe owns 99.98% of the LP; any fall is the issuer removing exit liquidity.
+    note: The `below` level applies to `usdc`, the `falls` level to `issuer_lp`.
+
+  - id: rate-oracle
+    label: Legacy apxUSD rate oracle
+    period: 1h
+    meaning: warning
+    status: live
+    reads:
+      rate: { contract: rate-oracle, getter: "rate()(uint256)", decimals: 18, raw: "1000000000000000000" }
+    levels:
+      - outside: [0.9, 1.1]
+        severity: low
+        basis: mechanism
+        basis_note: The live monitor alerts on a 10% change from its cached rate, which has stayed at 1.0.
+    note: >-
+      Not a loss path: the Admin Safe can set this rate instantly, but it
+      prices only the drained original Curve pool (under $1K).

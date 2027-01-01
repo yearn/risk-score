@@ -1,0 +1,291 @@
+# Fund flows for the Apyx apxUSD report (reports/report/apyx-apxusd.md).
+# Schema (version 1): .agents/skills/generating-fund-flows/references/schema.md
+# Values are the report's own snapshot, re-read at the block below.
+
+version: 1
+slug: apyx-apxusd
+title: Apyx apxUSD — Fund Flows
+as_of:
+  date: 2026-12-20
+  blocks:
+    - { chain: ethereum, number: 26672026 }
+summary: >-
+  Only whitelisted parties can mint or redeem apxUSD with Apyx; everyone else
+  buys and sells it on Curve and Uniswap V4, where Apyx supplies most of the
+  liquidity. Staking into apyUSD is open, and leaving apyUSD goes through a
+  queue with a falling fee. The report judges the risks: see
+  [Liquidity Risk](../report/apyx-apxusd.md#liquidity-risk).
+
+actors:
+  holder: { label: Holder }
+  whitelisted: { label: Whitelisted counterparty }
+  apyx-desk: { label: Apyx mint and redemption desk (offchain) }
+
+assets:
+  USDC: { label: USDC, address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" }
+
+params:
+  apy-rate:
+    label: apxUSD per apyUSD (vault exchange rate)
+    format: amount
+    decimals: 18
+    unit: apxUSD
+    precision: 6
+    raw: "1477303367454408461"
+    read: { contract: apyUSD, getter: "convertToAssets(uint256)(uint256)", args: ["1000000000000000000"] }
+  vault-fee:
+    label: apyUSD unlocking fee, charged when an exit starts
+    format: percent
+    decimals: 18
+    raw: "1000000000000000"
+    read: { contract: apyUSD, getter: "unlockingFee()(uint256)" }
+  claim-fee-max:
+    label: Exit-queue claim fee at the earliest claim
+    format: percent
+    decimals: 18
+    raw: "25000000000000000"
+    read: { contract: unlock-receipt, getter: "feeCurve()(uint256,uint256,uint48,uint48,uint256)", index: 1 }
+    limit:
+      raw: "50000000000000000"
+      note: the Guardian Safe can raise it to this, on queued exits too
+      evidence: { url: "https://etherscan.io/address/0x54f1c7ffe10bc392f08ae9432a7e21a6e86bb982#code", symbol: FeeCurveLib.MAX_FEE }
+  claim-fee-min:
+    label: Exit-queue claim fee once fee-free
+    format: percent
+    decimals: 18
+    raw: "0"
+    read: { contract: unlock-receipt, getter: "feeCurve()(uint256,uint256,uint48,uint48,uint256)", index: 0 }
+  unlock-min-wait:
+    label: Wait before an exit can be claimed
+    format: duration
+    raw: "259200"
+    read: { contract: unlock-receipt, getter: "feeCurve()(uint256,uint256,uint48,uint48,uint256)", index: 2 }
+  unlock-fee-free:
+    label: Wait until the claim fee reaches zero
+    format: duration
+    raw: "1728000"
+    read: { contract: unlock-receipt, getter: "feeCurve()(uint256,uint256,uint48,uint48,uint256)", index: 3 }
+    limit:
+      raw: "7776000"
+      note: the Guardian Safe can extend it to this, on queued exits too
+      evidence: { url: "https://etherscan.io/address/0x54f1c7ffe10bc392f08ae9432a7e21a6e86bb982#code", symbol: FeeCurveLib.MAX_DURATION }
+  unlock-escrow:
+    label: apxUSD held in the exit queue
+    format: amount
+    decimals: 18
+    unit: apxUSD
+    raw: "8418557581611177224721173"
+    read: { contract: apxUSD, getter: "balanceOf(address)(uint256)", args: [{ node: unlock-receipt }] }
+  curve-usdc:
+    label: USDC in the Curve apxUSD/USDC pool
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "580774739444"
+    read: { contract: dep-curve-v3, getter: "balances(uint256)(uint256)", args: ["1"] }
+  curve-fee:
+    label: Curve pool swap fee
+    format: percent
+    decimals: 10
+    raw: "20000000"
+    read: { contract: dep-curve-v3, getter: "fee()(uint256)" }
+  curve-1m-out:
+    label: USDC received for 1M apxUSD on Curve
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "538570750300"
+    read: { contract: dep-curve-v3, getter: "get_dy(int128,int128,uint256)(uint256)", args: ["0", "1", "1000000000000000000000000"] }
+  redemption-value:
+    label: Redemption value per apxUSD (Apyx-reported)
+    format: usd
+    decimals: 4
+    precision: 4
+    raw: "9603"
+    evidence: https://api.apyx.fi/v1/protocol/apxUSD/nav
+
+flows:
+  - id: deposit
+    title: Get apxUSD
+    summary: >-
+      Whitelisted counterparties buy apxUSD from Apyx offchain; everyone else
+      buys it on Curve or Uniswap V4.
+    receives: apxUSD
+    blocked_when:
+      - condition: The Guardian Safe pauses apxUSD
+        consequence: no apxUSD can move, so nothing can be bought or delivered
+    routes:
+      - id: market
+        label: Buy on Curve or Uniswap V4
+        actor: holder
+        gives: USDC
+        fee: curve-fee
+        delay: none
+        risks:
+          - type: liquidity
+            description: >-
+              The Curve pool is small and Apyx supplies 99.98% of it, so large
+              buys move the price.
+            link: ../report/apyx-apxusd.md#liquidity-risk
+        steps:
+          - { type: transfer, from: holder, to: dep-curve-v3, asset: USDC }
+          - { type: transfer, from: dep-curve-v3, to: holder, asset: apxUSD, note: "swap fee {{curve-fee}} plus slippage; an aggregator also routes through Uniswap V4" }
+      - id: whitelisted
+        label: Buy from Apyx (whitelisted only)
+        actor: whitelisted
+        gives: USDC
+        fee: unknown
+        delay: unknown
+        risks:
+          - type: counterparty
+            description: Apyx decides offchain who may buy, at what price and when.
+            link: ../report/apyx-apxusd.md#accessibility
+          - type: payout
+            description: >-
+              Apyx usually delivers apxUSD from its pre-minted inventory, which
+              raises circulating supply; reserves rise only if the payment is
+              added to them.
+            link: ../report/apyx-apxusd.md#collateralization
+        steps:
+          - { type: call, from: whitelisted, to: apyx-desk, action: Agree a purchase with Apyx offchain }
+          - { type: transfer, from: whitelisted, to: apyx-desk, asset: USDC }
+          - type: transfer
+            from: guardian-safe
+            to: whitelisted
+            asset: apxUSD
+            note: from Apyx's pre-minted inventory, or newly minted through MinterV0 after its 4-hour delay
+
+  - id: stake
+    title: Stake into apyUSD
+    summary: >-
+      Anyone can deposit apxUSD into the apyUSD vault, atomically, at the
+      vault's exchange rate ({{apy-rate}} per apyUSD).
+    routes:
+      - id: vault
+        label: Deposit into the apyUSD vault
+        actor: holder
+        gives: apxUSD
+        receives: apyUSD
+        fee: none
+        delay: none
+        blocked_when:
+          - condition: The Guardian Safe pauses apxUSD or apyUSD, or deny-lists the holder
+            consequence: the deposit reverts
+        steps:
+          - { type: call, from: holder, to: apyUSD, function: deposit, signature: "deposit(assets, receiver)", action: Deposit apxUSD into the vault }
+          - { type: transfer, from: holder, to: apyUSD, asset: apxUSD }
+          - { type: mint, to: holder, asset: apyUSD, note: "at {{apy-rate}} per share" }
+
+  - id: redeem
+    title: Exit apxUSD
+    summary: >-
+      Most holders can only sell apxUSD on the market. Whitelisted parties can
+      redeem with Apyx at its redemption value ({{redemption-value}}), not $1.
+    gives: apxUSD
+    receives: USDC
+    blocked_when:
+      - condition: The Guardian Safe pauses apxUSD, or deny-lists the holder
+        consequence: the holder cannot move apxUSD at all, so every exit stops
+    routes:
+      - id: market
+        label: Sell on Curve or Uniswap V4
+        actor: holder
+        fee: curve-fee
+        delay: none
+        risks:
+          - type: liquidity
+            description: >-
+              The pool held {{curve-usdc}}, so a 1M apxUSD sale on Curve returned
+              {{curve-1m-out}}; routing through Uniswap V4 too did better.
+            link: ../report/apyx-apxusd.md#liquidity-risk
+          - type: permission
+            description: >-
+              The Liquidity Safe (2 of 4 signers) owns 99.98% of the Curve pool
+              and can remove it at once; Apyx did so as the peg broke in June
+              2026.
+            link: ../report/apyx-apxusd.md#critical-permission-paths-and-weakest-link
+        steps:
+          - { type: transfer, from: holder, to: dep-curve-v3, asset: apxUSD }
+          - type: transfer
+            from: dep-curve-v3
+            to: holder
+            asset: USDC
+            note: "swap fee {{curve-fee}} plus slippage; quote first"
+            blocked_when:
+              - condition: The Liquidity Safe removes its liquidity from the pool
+                consequence: Curve has almost no USDC left to sell into
+      - id: whitelisted
+        label: Redeem with Apyx (whitelisted only)
+        actor: whitelisted
+        fee: unknown
+        delay: unknown
+        risks:
+          - type: counterparty
+            description: Apyx processes redemptions offchain and sets the redemption value.
+            link: ../report/apyx-apxusd.md#accessibility
+          - type: payout
+            description: >-
+              Paid at redemption value ({{redemption-value}}), not $1; Apyx
+              reports it above its own 95.2% coverage, which it does not explain.
+            link: ../report/apyx-apxusd.md#provability
+        note: >-
+          Two onchain redemption contracts let four whitelisted addresses do
+          the same at an oracle price; they had processed one test redemption.
+        steps:
+          - { type: call, from: whitelisted, to: apyx-desk, action: Request a redemption from Apyx offchain }
+          - { type: transfer, from: whitelisted, to: liquidity-safe, asset: apxUSD, note: returns to Apyx's inventory }
+          - { type: transfer, from: apyx-desk, to: whitelisted, asset: USDC, note: "at redemption value ({{redemption-value}})" }
+
+  - id: unstake
+    title: Exit apyUSD
+    summary: >-
+      Leaving apyUSD returns apxUSD, not dollars, through a queue: the apxUSD
+      waits in the exit queue for at least {{unlock-min-wait}}, and the claim
+      fee falls from {{claim-fee-max}} to zero by {{unlock-fee-free}}. The
+      queue held {{unlock-escrow}}.
+    actor: holder
+    gives: apyUSD
+    receives: apxUSD
+    risks:
+      - type: permission
+        description: >-
+          The Guardian Safe can raise the claim fee to {{claim-fee-max.limit}}
+          or the wait to {{unlock-fee-free.limit}} on exits already queued,
+          and redirect new exits to another queue contract, with no delay.
+        link: ../report/apyx-apxusd.md#critical-permission-paths-and-weakest-link
+      - type: permission
+        description: >-
+          The Admin Safe can make the queue contract upgradeable at once and
+          replace its code.
+        link: ../report/apyx-apxusd.md#critical-permission-paths-and-weakest-link
+    blocked_when:
+      - condition: The Guardian Safe pauses apyUSD, apxUSD or the exit queue, or deny-lists the holder
+        consequence: exits cannot start or be claimed until it unpauses (a 4-hour wait at least)
+    routes:
+      - id: early
+        label: Claim as soon as allowed
+        fee: claim-fee-max
+        delay: unlock-min-wait
+        steps:
+          - { type: call, from: holder, to: apyUSD, function: redeem, signature: "redeem(shares, receiver, owner)", action: Start an exit; the exchange rate is fixed now }
+          - { type: burn, holder: holder, asset: apyUSD }
+          - { type: transfer, from: apyUSD, to: fee-wallet, asset: apxUSD, note: "vault fee {{vault-fee}}" }
+          - { type: transfer, from: apyUSD, to: unlock-receipt, asset: apxUSD }
+          - { type: mint, to: holder, asset: unlock-receipt, note: a soulbound receipt NFT for this exit }
+          - { type: wait, duration: unlock-min-wait }
+          - { type: call, from: holder, to: unlock-receipt, function: claim, signature: "claim(tokenId, receiver)", action: Claim the apxUSD }
+          - { type: transfer, from: unlock-receipt, to: fee-wallet, asset: apxUSD, note: "claim fee {{claim-fee-max}}" }
+          - { type: transfer, from: unlock-receipt, to: holder, asset: apxUSD }
+      - id: fee-free
+        label: Wait until the claim fee is zero
+        fee: vault-fee
+        delay: unlock-fee-free
+        steps:
+          - { type: call, from: holder, to: apyUSD, function: redeem, signature: "redeem(shares, receiver, owner)", action: Start an exit; the exchange rate is fixed now }
+          - { type: burn, holder: holder, asset: apyUSD }
+          - { type: transfer, from: apyUSD, to: fee-wallet, asset: apxUSD, note: "vault fee {{vault-fee}}" }
+          - { type: transfer, from: apyUSD, to: unlock-receipt, asset: apxUSD }
+          - { type: mint, to: holder, asset: unlock-receipt, note: a soulbound receipt NFT for this exit }
+          - { type: wait, duration: unlock-fee-free }
+          - { type: call, from: holder, to: unlock-receipt, function: claim, signature: "claim(tokenId, receiver)", action: "Claim the apxUSD; the claim fee is {{claim-fee-min}}" }
+          - { type: transfer, from: unlock-receipt, to: holder, asset: apxUSD }
