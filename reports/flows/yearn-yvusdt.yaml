@@ -1,0 +1,218 @@
+# Fund flows for the Yearn yvUSDT-1 report (reports/report/yearn-yvusdt.md).
+# Schema (version 1): .agents/skills/generating-fund-flows/references/schema.md
+
+version: 1
+slug: yearn-yvusdt
+title: Yearn yvUSDT-1 — Fund Flows
+as_of:
+  date: 2026-12-29
+  blocks:
+    - { chain: ethereum, number: 26739043 }
+summary: >-
+  Deposits and redemptions settle in one transaction. Between them, Yearn moves
+  the USDT between Morpho and Spark. The report judges the risks: see
+  [Liquidity Risk](../report/yearn-yvusdt.md#liquidity-risk).
+
+actors:
+  user: { label: Holder }
+
+nodes:
+  approved-markets:
+    label: Approved Morpho markets
+    note: "wstETH, WBTC, XAUt, sUSDS and cbBTC collateral, plus an idle market"
+
+assets:
+  USDT: { label: USDT, address: "0xdAC17F958D2ee523a2206206994597C13D831ec7" }
+  spUSDT: { label: spUSDT, address: "0xe7dF13b8e3d6740fe17CBE928C7334243d86c92f" }
+
+params:
+  deposit-limit:
+    label: Deposit limit
+    format: amount
+    decimals: 6
+    unit: USDT
+    raw: "50000000000000"
+    read: { contract: yvUSDT, getter: "deposit_limit()(uint256)" }
+  total-assets:
+    label: Assets in the vault
+    format: amount
+    decimals: 6
+    unit: USDT
+    raw: "5336090244880"
+    read: { contract: yvUSDT, getter: "totalAssets()(uint256)" }
+  idle:
+    label: Idle USDT in the vault
+    format: amount
+    decimals: 6
+    unit: USDT
+    raw: "0"
+    read: { contract: yvUSDT, getter: "totalIdle()(uint256)" }
+  share-price:
+    label: USDT per yvUSDT-1
+    format: amount
+    decimals: 6
+    unit: USDT
+    precision: 5
+    raw: "1102678"
+    read: { contract: yvUSDT, getter: "convertToAssets(uint256)(uint256)", args: ["1000000"] }
+  performance-fee:
+    label: Yearn's share of profit
+    format: percent
+    decimals: 4
+    raw: "1000"
+    read: { contract: accountant, getter: "defaultConfig()(uint16,uint16,uint16,uint16,uint16,uint16)", index: 1 }
+  morpho-fee:
+    label: Morpho vault's share of its interest
+    format: percent
+    decimals: 18
+    raw: "50000000000000000"
+    read: { contract: ymv-usdt, getter: "fee()(uint96)" }
+  morpho-withdrawable:
+    label: Withdrawable from the Morpho vault
+    format: amount
+    decimals: 6
+    unit: USDT
+    raw: "3189420357110"
+    read: { contract: ymv-usdt, getter: "maxWithdraw(address)(uint256)", args: [{ node: yvUSDT }] }
+  spark-withdrawable:
+    label: Withdrawable from the Spark strategy
+    format: amount
+    decimals: 6
+    unit: USDT
+    raw: "2148838631456"
+    read: { contract: spark-usdt-lender, getter: "maxWithdraw(address)(uint256)", args: [{ node: yvUSDT }] }
+  spark-cash:
+    label: Free USDT in Spark's market
+    format: amount
+    decimals: 6
+    unit: USDT
+    raw: "12831685026338"
+    read: { contract: USDT, getter: "balanceOf(address)(uint256)", args: [{ asset: spUSDT }] }
+  usd3-cap:
+    label: Cap on lending against USD3
+    format: amount
+    decimals: 6
+    unit: USDT
+    raw: "1000000000000"
+    evidence: https://etherscan.io/tx/0x7ed954167747029804bdcdc438e90fc749018f6a733e118ddf7884e6e0c1bde9
+
+flows:
+  - id: deposit
+    title: Deposit
+    summary: Anyone can deposit USDT and receive yvUSDT-1 in the same transaction.
+    actor: user
+    gives: USDT
+    receives: yvUSDT
+    fee: none
+    delay: none
+    terms:
+      - { label: Yearn's share of profit, param: performance-fee }
+      - { label: Morpho vault's share of its interest, param: morpho-fee }
+    routes:
+      - id: direct
+        label: Deposit USDT
+        steps:
+          - type: call
+            from: user
+            to: yvUSDT
+            function: deposit
+            signature: deposit(assets, receiver)
+            action: Deposit USDT into the vault
+            blocked_when:
+              - condition: "The vault reaches its {{deposit-limit}} limit (it holds {{total-assets}}), or is shut down"
+                consequence: deposits revert
+          - { type: transfer, from: user, to: yvUSDT, asset: USDT, note: "it stays idle until the next rebalance lends it out" }
+          - { type: mint, to: user, asset: yvUSDT, note: "at {{share-price}} per share" }
+
+  - id: redeem
+    title: Redeem
+    summary: >-
+      Redemptions are paid from idle USDT first, then from the Morpho vault,
+      then from Spark.
+    actor: user
+    gives: yvUSDT
+    receives: USDT
+    fee: none
+    delay: none
+    routes:
+      - id: queue
+        label: Redeem for USDT
+        risks:
+          - type: liquidity
+            description: Redemptions can only be paid from cash that borrowers have not taken.
+            link: ../report/yearn-yvusdt.md#liquidity-risk
+          - type: permission
+            description: >-
+              Brain (3/6) or Daddy (6/9) can take a strategy out of the
+              withdrawal queue, and Daddy can add a contract that limits
+              withdrawals, with no delay.
+            link: ../report/yearn-yvusdt.md#critical-permission-paths-and-weakest-link
+        steps:
+          - type: call
+            from: user
+            to: yvUSDT
+            function: redeem
+            signature: redeem(shares, receiver, owner)
+            action: Redeem shares for USDT
+            blocked_when:
+              - condition: The request is larger than idle USDT plus the cash both strategies can return
+                consequence: the redemption reverts; a smaller one still works
+          - { type: burn, holder: user, asset: yvUSDT }
+          - type: call
+            from: yvUSDT
+            to: ymv-usdt
+            function: redeem
+            action: "If idle USDT ({{idle}}) is not enough, the vault withdraws from the Morpho vault (up to {{morpho-withdrawable}})"
+            when: Idle USDT does not cover the request
+          - { type: transfer, from: ymv-usdt, to: yvUSDT, asset: USDT, when: Idle USDT does not cover the request }
+          - type: call
+            from: yvUSDT
+            to: spark-usdt-lender
+            function: redeem
+            action: "The vault withdraws the rest from Spark (up to {{spark-withdrawable}}; Spark's market has {{spark-cash}} free)"
+            when: More is still needed
+          - { type: transfer, from: spark-usdt-lender, to: yvUSDT, asset: USDT, when: More is still needed }
+          - { type: transfer, from: yvUSDT, to: user, asset: USDT }
+
+  - id: rebalance
+    title: Rebalance
+    summary: >-
+      Yearn moves the vault's USDT between Morpho and Spark, and between
+      markets inside the Morpho vault. Holders do nothing, but the result
+      decides who borrows their USDT.
+    fee: none
+    delay: none
+    routes:
+      - id: venues
+        label: Between Morpho and Spark
+        actor: keeper
+        risks:
+          - type: other
+            description: Either venue can end up holding nearly all deposits.
+            link: ../report/yearn-yvusdt.md#external-dependencies
+        note: "167 rebalances from September 28 to December 29, 2026, 18 of them in the last four weeks. Funds can move in either direction; the steps show Spark to Morpho."
+        steps:
+          - { type: call, from: keeper, to: debt-allocator, function: update_debt, signature: "update_debt(vault, strategy, targetDebt)", action: Set a new amount for a strategy }
+          - { type: call, from: debt-allocator, to: yvUSDT, function: update_debt }
+          - { type: transfer, from: spark-usdt-lender, to: yvUSDT, asset: USDT, note: limited to the cash the venue has free }
+          - { type: transfer, from: yvUSDT, to: ymv-usdt, asset: USDT }
+      - id: markets
+        label: Between markets in the Morpho vault
+        actor: allocator-1
+        risks:
+          - type: permission
+            description: >-
+              A single key can do this with no delay, but only between approved
+              markets and within their caps.
+            link: ../report/yearn-yvusdt.md#critical-permission-paths-and-weakest-link
+          - type: other
+            description: >-
+              Up to {{usd3-cap}} can be lent against 3Jane USD3, whose
+              redemptions are closed.
+            link: ../report/yearn-yvusdt.md#funds-management
+        note: "68 reallocations from September 28 to December 29, 2026. A second key, the Curator (2/3) and Security (4/7) can do the same."
+        steps:
+          - { type: call, from: allocator-1, to: ymv-usdt, function: reallocate, signature: reallocate(allocations), action: Choose how much to lend in each approved market }
+          - { type: transfer, from: approved-markets, to: ymv-usdt, asset: USDT, note: limited to the cash each market has free }
+          - { type: transfer, from: ymv-usdt, to: approved-markets, asset: USDT }
+          - { type: transfer, from: ymv-usdt, to: usd3-market, asset: USDT, optional: true, note: "up to {{usd3-cap}}; nothing was lent there at the snapshot, and $269K was from December 11 to 15" }
