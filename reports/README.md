@@ -56,11 +56,11 @@ have left the scope for manual review and closure.
 The scope is based on existing assessments and confirmed Yearn integration context:
 
 - The `yearn-*` reports cover Yearn's own assessed vaults and are discovered automatically.
-- `3jane-usd3`, `cap-stcusd`, and `sky-usds` are funded dependencies in
-  [yvUSD](report/yearn-yvusd.md#strategy-protocol-dependencies-with-existing-reports).
+- `3jane-usd3`, `cap-stcusd`, `infinifi`, and `sky-usds` are funded dependencies in
+  [yvUSD](report/yearn-yvusd.md#funds-management).
   Cap and Sky also appear in [yvUSDC-1](report/yearn-yvusdc.md).
-- `infinifi`, `maple-syrupusdc`, and `origin-ousd` are approved but unfunded
-  integrations in [yvUSD](report/yearn-yvusd.md#active-but-unfunded-10-all-at-0-debt).
+- `maple-syrupusdc` and `origin-ousd` are approved but unfunded
+  integrations in [yvUSD](report/yearn-yvusd.md#external-dependencies).
 - `flex` covers the [Flex allocator and lending markets](report/flex.md) used by Yearn.
 - `paxos-usdg` covers [USDG](report/paxos-usdg.md), used by Yearn on Robinhood Chain
   as confirmed in the scope request.

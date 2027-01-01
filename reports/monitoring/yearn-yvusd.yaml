@@ -1,0 +1,185 @@
+# Monitoring for the Yearn yvUSD report (reports/report/yearn-yvusd.md).
+# Schema (version 1): .agents/skills/generating-monitoring-files/references/schema.md
+# Node ids resolve against reports/graph/yearn-yvusd.yaml.
+
+version: 1
+slug: yearn-yvusd
+title: Yearn yvUSD — Monitoring
+as_of:
+  date: 2026-12-29
+  blocks:
+    - { chain: ethereum, number: 26738921 }
+summary: >-
+  What is watched for yvUSD, and what is not. The report explains the powers
+  behind each entry under
+  [Critical Permission Paths](../report/yearn-yvusd.md#critical-permission-paths-and-weakest-link).
+
+monitor:
+  id: yearn
+
+nodes:
+  sy-usd3:
+    label: Pendle SY-USD3
+    address: "0xeA3BC608F32847B97965C5e1648BDFCd4C2C40d0"
+
+timelocks:
+  - node: timelock
+    delay: 604800
+    queue_event: CallScheduled
+    events: [MinDelayChange, RoleGranted, RoleRevoked]
+    status: live
+    note: Covers new strategies, the accountant and Role Manager settings.
+
+safes:
+  - node: brain
+    threshold: 3
+    owners: 6
+    powers: >-
+      Move funds between approved strategies; set swap tolerance, swap routes,
+      auctions and leverage on the strategies; convert the tokens in the Pendle
+      custodian; change the withdrawal queue and the LockedyvUSD cooldown.
+    activity: { executed: 55, days: 30 }
+    status: live
+    note: It executes about two transactions a day, so alerts need review one by one.
+  - node: daddy
+    threshold: 6
+    owners: 9
+    powers: >-
+      Write off a strategy; limit withdrawals; change the loopers' exchange and
+      the siUSD Pendle strategy's oracle; withdraw everything from the Pendle
+      custodian. It also proposes to the timelock.
+    activity: { executed: 7, days: 30 }
+    status: live
+
+checks:
+  - id: share-price
+    label: yvUSD share price
+    period: 1h
+    meaning: loss
+    status: planned
+    reads:
+      price: { contract: yvUSD, getter: "convertToAssets(uint256)(uint256)", args: ["1000000"], decimals: 6, raw: "1048395" }
+    value: { format: number, precision: 6 }
+    levels:
+      - falls: true
+        severity: high
+        basis: invariant
+        basis_note: It did not fall in the report's 71 samples since launch.
+    blind_to: A strategy whose loss has not been reported yet.
+    see: pt-custodian-balance
+    note: No check of the share price runs today.
+
+  - id: vault-reconciles
+    label: Debt plus idle equals total assets
+    period: 1h
+    meaning: loss
+    status: planned
+    reads:
+      assets: { contract: yvUSD, getter: "totalAssets()(uint256)", decimals: 6, raw: "12530868554045" }
+      debt: { contract: yvUSD, getter: "totalDebt()(uint256)", decimals: 6, raw: "12296306703356" }
+      idle: { contract: yvUSD, getter: "totalIdle()(uint256)", decimals: 6, raw: "234561850689" }
+    value: { expr: assets - debt - idle, format: amount, unit: USDC }
+    levels:
+      - outside: [-1, 1]
+        severity: critical
+        basis: invariant
+
+  - id: siusd-looper-ltv
+    label: siUSD looper loan-to-value
+    period: 10m
+    meaning: loss
+    status: planned
+    reads:
+      ltv: { contract: siusd-flex-looper, getter: "getCurrentLTV()(uint256)", decimals: 18, raw: "874559999196823868" }
+    value: { format: percent }
+    levels:
+      - above: 0.885
+        severity: high
+        basis: mechanism
+        basis_note: Target leverage of 8x is 87.5%. The looper is liquidated at 90.9%.
+      - above: 0.9
+        severity: critical
+        basis: mechanism
+        basis_note: Under 1% of price headroom is left before liquidation.
+    note: The lender-borrower monitor runs today but its list does not include the Flex loopers.
+
+  - id: stcusd-looper-ltv
+    label: stcUSD looper loan-to-value
+    period: 10m
+    meaning: loss
+    status: planned
+    reads:
+      ltv: { contract: stcusd-flex-looper, getter: "getCurrentLTV()(uint256)", decimals: 18, raw: "874764292048255809" }
+    value: { format: percent }
+    levels:
+      - above: 0.885
+        severity: high
+        basis: mechanism
+        basis_note: Target leverage of 8x is 87.5%. The looper is liquidated at 90.9%.
+      - above: 0.9
+        severity: critical
+        basis: mechanism
+        basis_note: Under 1% of price headroom is left before liquidation.
+
+  - id: pt-swap-settings
+    label: Pendle strategies' swap tolerance (basis points)
+    period: 1h
+    meaning: loss
+    status: planned
+    reads:
+      usd3: { contract: usd3-pt-maxi, getter: "swapSlippageBPS()(uint256)", raw: "50" }
+      siusd: { contract: siusd-pt-maxi, getter: "swapSlippageBPS()(uint256)", raw: "50" }
+    levels:
+      - above: 50
+        severity: critical
+        basis: invariant
+        basis_note: Brain can set it up to 10,000, which accepts any price.
+    covers:
+      - { from: brain, to: usd3-pt-maxi }
+      - { from: brain, to: siusd-pt-maxi }
+
+  - id: pt-custodian-balance
+    label: USD3 position held by the custodian
+    period: 1h
+    meaning: warning
+    status: planned
+    reads:
+      sy: { contract: sy-usd3, getter: "balanceOf(address)(uint256)", args: [{ node: pt-custodian }], decimals: 6, raw: "306141148246" }
+      rate: { contract: sy-usd3, getter: "exchangeRate()(uint256)", decimals: 18, raw: "1199462914472193106" }
+    value: { expr: sy * rate, format: usd }
+    levels:
+      - above: 370000
+        severity: high
+        basis: exposure
+        basis_note: The balance should only fall as batches are converted; it was $367K at the snapshot.
+    note: Pair each fall with a rise in the strategy's own principal tokens. Remove this check once the balance is zero.
+
+  - id: queue-liquidity
+    label: Share of assets redeemable at once
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      idle: { contract: yvUSD, getter: "totalIdle()(uint256)", decimals: 6, raw: "234561850689" }
+      sky: { contract: yvUSD, getter: "strategies(address)(uint256,uint256,uint256,uint256)", args: [{ node: yvusds-depositor }], index: 2, decimals: 6, raw: "9076079246676" }
+      morpho: { contract: yvUSD, getter: "strategies(address)(uint256,uint256,uint256,uint256)", args: [{ node: morpho-yearn-og }], index: 2, decimals: 6, raw: "1351616449971" }
+      assets: { contract: yvUSD, getter: "totalAssets()(uint256)", decimals: 6, raw: "12530868554045" }
+    value: { expr: (idle + sky + morpho) / assets, format: percent }
+    levels:
+      - below: 0.75
+        severity: high
+        basis: exposure
+        basis_note: It was 85.1% at the snapshot. Below 65% the illiquid part would exceed the 35% of supply that is locked.
+    blind_to: A strategy in the queue that cannot return its full debt.
+    note: Update the two strategies when the withdrawal queue changes.
+
+unwatched:
+  - from: security
+    to: yvUSD
+    reason: It moves funds only between approved strategies and raises their limits; it cannot change swap settings or routes.
+  - from: security
+    to: morpho-v1-og-vault
+    reason: As owner it can replace the curator, but new markets and higher caps still wait 3 days in the vault.
+  - from: deployer-eoa
+    to: fee-splitter
+    reason: It controls fee revenue only, not deposits.

@@ -33,7 +33,7 @@
           "kind": "direct",
           "model": "transport",
           "integration": "AggLayer LxLy + Vault Bridge USDC (vbUSDC)",
-          "detail": "Katana yvUSDC Compounder wraps USDC into vbUSDC [`0x53E8…a765e`](https://etherscan.io/address/0x53E82ABbb12638F09d9e624578ccB666217a765e) and bridges to Katana"
+          "detail": "Dormant: the [Katana yvUSDC Compounder](https://etherscan.io/address/0xc5b16E7eFe1CA05714477b8edcAb4deE9b93a27C) held only dust on December 29, 2026. It stays approved and can be funded again without a delay; it wraps USDC into [vbUSDC](https://etherscan.io/address/0x53E82ABbb12638F09d9e624578ccB666217a765e) and bridges it to Katana"
         },
         {
           "slug": "flex",
@@ -41,7 +41,7 @@
           "kind": "indirect",
           "model": "transport",
           "integration": "yvUSD collateral (54.0% of Yearn's Flex exposure)",
-          "detail": "Flex itself uses no bridge. Its largest market takes yvUSD as collateral, and yvUSD runs a Katana strategy that bridges USDC through the AggLayer LxLy unified bridge via a VaultBridgeToken — yvUSD's only active cross-chain position with material debt. A loss there propagates into Flex through the collateral's price per share, which is also that market's oracle input."
+          "detail": "Flex itself uses no bridge. Its largest market takes yvUSD as collateral, and yvUSD has an approved Katana strategy that bridges USDC through the AggLayer LxLy unified bridge via a VaultBridgeToken. It held only dust on December 29, 2026, so this is a dormant rather than live exposure for Flex."
         },
         {
           "slug": "spectra-finance",
@@ -57,7 +57,7 @@
           "kind": "indirect",
           "model": "transport",
           "integration": "yvUSD liquidity adapter (39.93% of MYT)",
-          "detail": "mixUSDC itself uses no bridge. Its liquidity adapter [`0xdFDC17F784e16D7634AC270911D98755C68Ae220`](https://etherscan.io/address/0xdFDC17F784e16D7634AC270911D98755C68Ae220) holds 24.3% of yvUSD, and yvUSD runs a Katana strategy that bridges USDC through the AggLayer LxLy unified bridge via a VaultBridgeToken. A loss there reduces yvUSD's price per share and passes into MYT's share price. Verified November 16, 2026."
+          "detail": "mixUSDC itself uses no bridge. Its liquidity adapter [`0xdFDC17F784e16D7634AC270911D98755C68Ae220`](https://etherscan.io/address/0xdFDC17F784e16D7634AC270911D98755C68Ae220) holds 27.4% of yvUSD, and yvUSD has an approved Katana strategy that bridges USDC through the AggLayer LxLy unified bridge via a VaultBridgeToken. It held only dust on December 29, 2026, so the exposure is dormant."
         }
       ]
     },
@@ -238,7 +238,7 @@
           "kind": "direct",
           "model": "transport",
           "integration": "CCTP V2",
-          "detail": "Bridges USDC to Arbitrum and Base; Katana uses AggLayer separately"
+          "detail": "Dormant: the approved [Arbitrum strategy](https://etherscan.io/address/0x2F56D106C6Df739bdbb777C2feE79FFaED88D179) had no debt on December 29, 2026 but can be funded again without a delay. The Base strategy was revoked in December 2026"
         },
         {
           "slug": "flex",
@@ -246,7 +246,7 @@
           "kind": "indirect",
           "model": "transport",
           "integration": "yvUSD collateral (54.0% of Yearn's Flex exposure)",
-          "detail": "Flex itself uses no bridge. Its largest market takes yvUSD as collateral, and yvUSD holds CCTP strategies for Arbitrum and Base. Both are active but currently carry 0 debt, so the CCTP lane is a dormant rather than live exposure for Flex."
+          "detail": "Flex itself uses no bridge. Its largest market takes yvUSD as collateral, and yvUSD has an approved CCTP strategy for Arbitrum. It carried no debt on December 29, 2026, so the CCTP lane is a dormant rather than live exposure for Flex. The Base strategy was revoked in December 2026."
         },
         {
           "slug": "d2-hypeplus",
@@ -270,7 +270,7 @@
           "kind": "indirect",
           "model": "transport",
           "integration": "yvUSD liquidity adapter (39.93% of MYT) and Fluid Lite Solana returns (19.67% of MYT in Fluid Lite)",
-          "detail": "mixUSDC itself uses no bridge. Two of its venues move USDC over CCTP. (1) Its yvUSD adapter [`0xdFDC17F784e16D7634AC270911D98755C68Ae220`](https://etherscan.io/address/0xdFDC17F784e16D7634AC270911D98755C68Ae220) holds 24.3% of yvUSD, which bridges USDC to Arbitrum and Base over CCTP V2 (see the Yearn yvUSD row); a loss there reduces yvUSD's price per share and MYT's share price. (2) Fluid Lite's `SolanaStrategyL1` [`0x442287DAFF78D5491a93d537aC96f38732bf7d6F`](https://etherscan.io/address/0x442287DAFF78D5491a93d537aC96f38732bf7d6F) received 16,479,350 USDC from Solana (CCTP domain 5) through `MessageTransmitterV2` [`0x81D40F21F12A8F0E3252Bccb954D722d4c464B64`](https://etherscan.io/address/0x81D40F21F12A8F0E3252Bccb954D722d4c464B64) on October 9–12, 2026 ([tx](https://etherscan.io/tx/0xae570b835d2a5accd034c9e024fb1a7f74c05d50af45cbea490cd0dd8aa5065b), [tx](https://etherscan.io/tx/0x7e90106e861167cdd6265015ea053ff092379c53012cc062ac8c685400b4139b), [tx](https://etherscan.io/tx/0x0215a0ea2b18bdbb6538f1b09a654a501aa894ca146ff4863b61700ad0468150)); a CCTP failure on that return path would strand Fluid Lite's Solana capital. Verified November 23, 2026."
+          "detail": "mixUSDC itself uses no bridge. Two of its venues move USDC over CCTP. (1) Its yvUSD adapter [`0xdFDC17F784e16D7634AC270911D98755C68Ae220`](https://etherscan.io/address/0xdFDC17F784e16D7634AC270911D98755C68Ae220) holds 27.4% of yvUSD, whose approved Arbitrum strategy uses CCTP V2 but carried no debt on December 29, 2026 (see the Yearn yvUSD row). (2) Fluid Lite's `SolanaStrategyL1` [`0x442287DAFF78D5491a93d537aC96f38732bf7d6F`](https://etherscan.io/address/0x442287DAFF78D5491a93d537aC96f38732bf7d6F) received 16,479,350 USDC from Solana (CCTP domain 5) through `MessageTransmitterV2` [`0x81D40F21F12A8F0E3252Bccb954D722d4c464B64`](https://etherscan.io/address/0x81D40F21F12A8F0E3252Bccb954D722d4c464B64) on October 9–12, 2026 ([tx](https://etherscan.io/tx/0xae570b835d2a5accd034c9e024fb1a7f74c05d50af45cbea490cd0dd8aa5065b), [tx](https://etherscan.io/tx/0x7e90106e861167cdd6265015ea053ff092379c53012cc062ac8c685400b4139b), [tx](https://etherscan.io/tx/0x0215a0ea2b18bdbb6538f1b09a654a501aa894ca146ff4863b61700ad0468150)); a CCTP failure on that return path would strand Fluid Lite's Solana capital. Verified November 23, 2026."
         }
       ],
       "ignore": []
