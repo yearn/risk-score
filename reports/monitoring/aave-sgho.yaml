@@ -1,0 +1,307 @@
+# Monitoring for the Aave sGho report (reports/report/aave-sgho.md).
+# Schema (version 1): .agents/skills/generating-monitoring-files/references/schema.md
+# Node ids resolve against reports/graph/aave-sgho.yaml.
+
+version: 1
+slug: aave-sgho
+title: Aave sGho — Monitoring
+as_of:
+  date: 2026-12-29
+  blocks:
+    - { chain: ethereum, number: 26738963 }
+summary: >-
+  What is watched for sGho, and what is not. The report explains the powers
+  behind each entry under
+  [Critical Permission Paths](../report/aave-sgho.md#critical-permission-paths-and-weakest-link).
+
+monitor:
+  id: aave
+
+# Contracts a check reads that the graph leaves out.
+nodes:
+  a-gho-core:
+    label: aEthGHO (Aave V3 Core GHO aToken)
+    address: "0x00907f9921424583e7ffBfEdf84F92B7B2Be4977"
+  a-gho-prime:
+    label: aEthLidoGHO (Aave V3 Prime GHO aToken)
+    address: "0x18eFE565A5373f430e2F809b97De30335B3ad96A"
+  wa-eth-usdt:
+    label: waEthUSDT (Wrapped Aave USDT)
+    address: "0x7Bc3485026Ac48b6cf9BaF0A377477Fff5703Af8"
+
+timelocks:
+  - node: payloads-controller
+    delay: 86400
+    delay_getter: "MIN_EXECUTION_DELAY()(uint40)"
+    queue_event: PayloadQueued
+    status: live
+    note: >-
+      Covers every upgrade and role change on sGho, the stability modules and
+      the GHO Reserve, and the steward's funding cap. The monitor alerts on
+      `ProposalQueued` in
+      [Aave Governance V3](https://etherscan.io/address/0x9AEE0B04504CeF83A65AC3f0e838D0593BCb2BC7),
+      which fires when a vote passes, seconds before the payload is queued.
+      The getter is the controller's floor; the Executor's own delay is also
+      86,400 seconds.
+
+safes:
+  - node: risk-council
+    threshold: 2
+    owners: 3
+    powers: >-
+      Schedule a savings rate of up to 50% APR with 5 days' notice; decide
+      whether and when the vault's yield is funded; change the supply cap;
+      change stability-module fees and caps within per-update limits.
+    activity: { executed: 2, days: 30 }
+    status: planned
+    note: Not in the Safe monitor's address list yet.
+  - node: protocol-guardian
+    threshold: 4
+    owners: 7
+    powers: Pause sGho deposits, withdrawals and transfers; cancel a scheduled rate change.
+    activity: { executed: 0, days: 30 }
+    status: live
+
+checks:
+  - id: backing
+    label: GHO held against sGho claims
+    period: 1h
+    meaning: loss
+    status: planned
+    reads:
+      balance:
+        contract: gho
+        getter: "balanceOf(address)(uint256)"
+        args: [{ node: sGho }]
+        decimals: 18
+        raw: "205501634899701604782682480"
+      claims: { contract: sGho, getter: "totalAssets()(uint256)", decimals: 18, raw: "205402702305449934087704245" }
+    value: { expr: (balance - claims) / claims, format: percent, precision: 2 }
+    levels:
+      - below: 0
+        severity: low
+        meaning: warning
+        basis: history
+        basis_note: >-
+          Claims exceed the vault's GHO. Under the earlier hand-funded routine
+          this held on 69 of 228 samples, one about every 24 hours, from May 17
+          to December 29, 2026.
+      - below: -0.001
+        severity: high
+        basis: history
+        basis_note: Below this on 19 of the same 228 samples.
+      - below: -0.0025
+        severity: critical
+        basis: history
+        basis_note: Deeper than any gap seen; the lowest of the 228 samples was -0.19%.
+    covers:
+      - { from: risk-council, to: sgho-steward }
+    note: >-
+      A shortfall is not shared pro rata: the last redeemers carry all of it.
+      No monitor reads this yet.
+
+  - id: funding-source
+    label: GHO the steward can draw from the Collector
+    period: 1d
+    meaning: warning
+    status: planned
+    reads:
+      gho:
+        contract: gho
+        getter: "balanceOf(address)(uint256)"
+        args: [{ node: aave-collector }]
+        decimals: 18
+        raw: "69993090644465813489477"
+      agho_core:
+        contract: a-gho-core
+        getter: "balanceOf(address)(uint256)"
+        args: [{ node: aave-collector }]
+        decimals: 18
+        raw: "170068092067035120148785"
+      agho_prime:
+        contract: a-gho-prime
+        getter: "balanceOf(address)(uint256)"
+        args: [{ node: aave-collector }]
+        decimals: 18
+        raw: "2750640250238585106962320"
+    value: { expr: gho + agho_core + agho_prime, format: amount, unit: GHO }
+    levels:
+      - below: 750000
+        severity: medium
+        basis: exposure
+        basis_note: >-
+          About 30 days of yield on 205M GHO of claims at 4.41%. Recheck when
+          claims or the rate move.
+    blind_to: >-
+      Whether the Aave markets hold enough idle GHO to redeem the aTokens, and
+      GHO the Collector holds as other vault shares.
+    note: No monitor reads this yet.
+
+  - id: pending-rate
+    label: Savings rate and scheduled change
+    period: 1h
+    meaning: warning
+    status: planned
+    reads:
+      current: { contract: sGho, getter: "targetRate()(uint16)", raw: "441" }
+      scheduled:
+        contract: sGho
+        getter: "pendingTargetRate()(uint16,uint40)"
+        index: 0
+        raw: "0"
+      effective_at:
+        contract: sGho
+        getter: "pendingTargetRate()(uint16,uint40)"
+        index: 1
+        raw: "0"
+    levels:
+      - changes: true
+        severity: high
+        basis: invariant
+        basis_note: >-
+          A scheduled rate takes effect no sooner than 5 days after the
+          steward schedules it, and the Protocol Guardian can cancel it until
+          then.
+    covers:
+      - { from: risk-council, to: sgho-steward }
+    note: >-
+      A rate above what the Collector can fund is the weakest path to a
+      shortfall. No monitor reads this yet.
+
+  - id: paused
+    label: sGho paused
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      paused: { contract: sGho, getter: "paused()(bool)", raw: "false" }
+    levels:
+      - changes: true
+        severity: critical
+        basis: invariant
+    covers:
+      - { from: protocol-guardian, to: sGho }
+    note: >-
+      A pause blocks deposits, withdrawals and share transfers. The Guardian
+      Safe's queue shows it first; no monitor reads the flag yet.
+
+  - id: gsm-freeze
+    label: Stability module frozen
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      usdc_frozen: { contract: gsm-usdc, getter: "getIsFrozen()(bool)", raw: "false" }
+      usdt_frozen: { contract: gsm-usdt, getter: "getIsFrozen()(bool)", raw: "false" }
+    levels:
+      - changes: true
+        severity: high
+        basis: invariant
+    note: >-
+      A frozen module rejects both buys and sells, so GHO cannot leave
+      through it at the fixed price. The Chainlink-fed freezers trip when the
+      stablecoin leaves $0.99–$1.01. A seizure needs a role only the DAO can
+      grant, so the timelock entry covers it. No monitor reads this yet.
+
+  - id: gsm-settings
+    label: Stability module fees and exposure caps
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      usdc_fee_strategy: { contract: gsm-usdc, getter: "getFeeStrategy()(address)", raw: "0xfDB0090A92d20EE39d82ac680477b1F58f0A23dE" }
+      usdt_fee_strategy: { contract: gsm-usdt, getter: "getFeeStrategy()(address)", raw: "0xF36c2C24bfa22905BBd0517bE06d9b1281cEE4fE" }
+      usdc_cap: { contract: gsm-usdc, getter: "getExposureCap()(uint128)", decimals: 6, raw: "20000000000000" }
+      usdt_cap: { contract: gsm-usdt, getter: "getExposureCap()(uint128)", decimals: 6, raw: "65000000000000" }
+    levels:
+      - changes: true
+        severity: medium
+        basis: invariant
+        basis_note: >-
+          The Risk Council can move each fee by 0.5% and each cap by 100% per
+          update, one update a day.
+    covers:
+      - { from: risk-council, to: gho-gsm-steward }
+    note: No monitor reads this yet.
+
+  - id: exit-inventory
+    label: Stability-module inventory against sGho claims
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      usdc_shares: { contract: gsm-usdc, getter: "getAvailableLiquidity()(uint256)", decimals: 6, raw: "11982465026040" }
+      usdc_rate:
+        contract: dep-waEthUSDC
+        getter: "convertToAssets(uint256)(uint256)"
+        args: ["1000000"]
+        decimals: 6
+        raw: "1198938"
+      usdt_shares: { contract: gsm-usdt, getter: "getAvailableLiquidity()(uint256)", decimals: 6, raw: "41462021188819" }
+      usdt_rate:
+        contract: wa-eth-usdt
+        getter: "convertToAssets(uint256)(uint256)"
+        args: ["1000000"]
+        decimals: 6
+        raw: "1187401"
+      claims: { contract: sGho, getter: "totalAssets()(uint256)", decimals: 18, raw: "205402702305449934087704245" }
+    value: { expr: (usdc_shares * usdc_rate + usdt_shares * usdt_rate) / claims, format: percent }
+    levels:
+      - below: 0.15
+        severity: low
+        basis: history
+        basis_note: Below this on 56 of 228 samples, one about every 24 hours, from May 17 to December 29, 2026.
+      - below: 0.10
+        severity: high
+        basis: history
+        basis_note: Never reached in the same 228 samples; the lowest was 10.4%.
+    blind_to: >-
+      Other GHO holders. The inventory is shared with all 710M GHO, so it can
+      be used up before sGho holders reach it.
+    note: No monitor reads this yet.
+
+  - id: gsm-usdc-inventory
+    label: GSM USDC inventory
+    period: 1h
+    meaning: exit
+    status: planned
+    reads:
+      shares: { contract: gsm-usdc, getter: "getAvailableLiquidity()(uint256)", decimals: 6, raw: "11982465026040" }
+      rate:
+        contract: dep-waEthUSDC
+        getter: "convertToAssets(uint256)(uint256)"
+        args: ["1000000"]
+        decimals: 6
+        raw: "1198938"
+    value: { expr: shares * rate, format: amount, unit: GHO }
+    levels:
+      - below: 1000000
+        severity: low
+        basis: history
+        basis_note: >-
+          Below this on 173 of 228 samples, one about every 24 hours, from
+          May 17 to December 29, 2026, so it is a status of the USDC route,
+          not an alarm.
+    note: >-
+      The only fixed-price route to USDC. When it is empty the exit goes
+      through GSM USDT or the market. No monitor reads this yet.
+
+  - id: gho-price
+    label: GHO market price
+    period: 10m
+    meaning: exit
+    status: planned
+    offchain:
+      source: DefiLlama price
+      url: https://coins.llama.fi/prices/current/ethereum:0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f
+    value: { format: usd, precision: 4 }
+    levels:
+      - below: 0.995
+        severity: high
+        basis: history
+        basis_note: Never reached in 228 daily prices from May 16 to December 29, 2026; the lowest was $0.9970.
+      - below: 0.99
+        severity: critical
+        basis: history
+        basis_note: The shared stablecoin monitor's limit; never reached in the same 228 daily prices.
+    note: GHO is not in the shared stablecoin monitor's token list yet.

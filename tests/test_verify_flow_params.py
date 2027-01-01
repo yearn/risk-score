@@ -13,13 +13,24 @@ SGHO = ROOT / "reports" / "flows" / "aave-sgho.yaml"
 
 
 def stored_rpc(path: Path):
-    """Fake cast that answers each (contract, getter) with the value stored in the file."""
+    """Fake cast that answers each (contract, getter, args) with the value stored in the file."""
     flow, addresses = vfp.load_context(path)
+    params = flow["params"]
+
+    def resolved(arg):
+        if not isinstance(arg, dict):
+            return str(arg)
+        if "param" in arg:
+            return params[arg["param"]]["raw"]
+        return addresses[arg.get("node") or arg.get("asset")][0]
+
     answers = {}
-    for p in flow["params"].values():
+    for p in params.values():
         if "read" in p:
-            key = (addresses[p["read"]["contract"]][0].lower(), p["read"]["getter"])
-            answers[key] = (p["read"].get("index", 0), p["raw"])
+            read = p["read"]
+            args = tuple(resolved(a) for a in read.get("args", []) or [])
+            key = (addresses[read["contract"]][0].lower(), read["getter"], args)
+            answers[key] = (read.get("index", 0), p["raw"])
     calls = []
 
     def rpc(chain, args):
@@ -28,7 +39,7 @@ def stored_rpc(path: Path):
             return "999\n"
         if args[0] == "block":
             return "1798761600\n"  # 2027-01-01T00:00:00Z
-        index, raw = answers[(args[3].lower(), args[4])]
+        index, raw = answers[(args[3].lower(), args[4], tuple(args[5:]))]
         return "\n".join(["0"] * index + [f"{raw} [1e0]"]) + "\n"
 
     rpc.calls = calls
@@ -154,7 +165,7 @@ class VerifyTests(unittest.TestCase):
             path.write_text(SGHO.read_text())
             before = yaml.safe_load(path.read_text())
             results = [
-                vfp.Result("gsm-buy-fee", "ethereum", 1, "1000", onchain="2000"),
+                vfp.Result("gsm-usdc-buy-fee", "ethereum", 1, "1000", onchain="2000"),
                 vfp.Result(
                     "sgho-supply-cap",
                     "ethereum",
@@ -162,11 +173,11 @@ class VerifyTests(unittest.TestCase):
                     before["params"]["sgho-supply-cap"]["raw"],
                     onchain="1",
                 ),
-                vfp.Result("gsm-sell-fee", "ethereum", 1, "0", onchain="0"),
+                vfp.Result("gsm-usdc-sell-fee", "ethereum", 1, "0", onchain="0"),
             ]
             vfp.write_back(path, results, {"ethereum": 30000000}, "2027-01-01")
             after = yaml.safe_load(path.read_text())
-        self.assertEqual(after["params"]["gsm-buy-fee"]["raw"], "2000")
+        self.assertEqual(after["params"]["gsm-usdc-buy-fee"]["raw"], "2000")
         self.assertEqual(after["params"]["sgho-supply-cap"]["raw"], "1")
         self.assertEqual(
             after["as_of"]["blocks"], [{"chain": "ethereum", "number": 30000000}]
@@ -204,7 +215,11 @@ class VerifyTests(unittest.TestCase):
             with self.assertRaises(vfp.FlowError):
                 vfp.write_back(
                     path,
-                    [vfp.Result("gsm-buy-fee", "ethereum", 1, "1000", onchain="false")],
+                    [
+                        vfp.Result(
+                            "gsm-usdc-buy-fee", "ethereum", 1, "1000", onchain="false"
+                        )
+                    ],
                     {"ethereum": 2},
                     "2027-01-01",
                 )
