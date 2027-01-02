@@ -795,14 +795,21 @@ protocols:
     report: reports/report/cap-stcusd.md
     collateral:
     - asset: USDC
-    - asset: wWTGXX
     yield_sources:
-    - protocol: morpho
+    - protocol: aave_v3_core
       assets:
       - USDC
-      label: Steakhouse Prime / Gauntlet USDC Prime
+      label: Aave v3 (aEthUSDC)
+    - protocol: ondo_usdy
+      assets:
+      - USDC
+      label: Ondo rUSDY
     infrastructure:
     - Symbiotic
+    - EigenLayer
+    - LayerZero
+    - Chainlink
+    - RedStone
   d2_hypeplus:
     name: D2 HYPE++
     chain: arbitrum

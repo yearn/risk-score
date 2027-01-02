@@ -1,0 +1,258 @@
+# Fund flows for the Cap stcUSD report (reports/report/cap-stcusd.md).
+# Schema (version 1): .agents/skills/generating-fund-flows/references/schema.md
+# Node ids resolve against reports/graph/cap-stcusd.yaml.
+
+version: 1
+slug: cap-stcusd
+title: Cap stcUSD — Fund Flows
+as_of:
+  date: 2026-12-27
+  blocks:
+    - { chain: ethereum, number: 26724238 }
+summary: >-
+  stcUSD converts to cUSD and then to USDC in one block, as long as enough
+  USDC is not lent out. The report judges the risks: see
+  [Liquidity Risk](../report/cap-stcusd.md#liquidity-risk).
+
+actors:
+  user: { label: stcUSD holder }
+  borrower: { label: Approved borrower }
+
+params:
+  exchange-rate:
+    label: cUSD per stcUSD
+    format: amount
+    decimals: 18
+    unit: cUSD
+    precision: 5
+    raw: "1096967605850196550"
+    read: { contract: stcUSD, getter: "convertToAssets(uint256)(uint256)", args: ["1000000000000000000"] }
+  burn-output:
+    label: USDC received for 1M cUSD
+    format: amount
+    decimals: 6
+    unit: USDC
+    precision: 6
+    raw: "999994908891"
+    read: { contract: cUSD, getter: "getBurnAmount(address,uint256)(uint256,uint256)", args: [{ node: usdc }, "1000000000000000000000000"], index: 0 }
+  available-usdc:
+    label: USDC not lent out
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "33623110119192"
+    read: { contract: cUSD, getter: "availableBalance(address)(uint256)", args: [{ node: usdc }] }
+  loans:
+    label: USDC lent to borrowers
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "17570864033113"
+    read: { contract: cUSD, getter: "totalBorrows(address)(uint256)", args: [{ node: usdc }] }
+  aave-debt:
+    label: Reserves in Aave
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "23567580859997"
+    read: { contract: aave-strategy, getter: "totalAssets()(uint256)" }
+  ondo-debt:
+    label: Reserves in Ondo rUSDY
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "10013460271105"
+    read: { contract: ondo-holder, getter: "totalAssets()(uint256)" }
+  undrawn-line:
+    label: Largest undrawn credit line
+    format: amount
+    decimals: 6
+    unit: USDC
+    raw: "21127512186776"
+    read: { contract: lender, getter: "maxBorrowable(address,address)(uint256)", args: ["0xdeBecd97c5E91463472CD4396250EfE1cb33c21e", { node: usdc }] }
+  ondo-minimum:
+    label: Ondo minimum redemption
+    format: usd
+    decimals: 18
+    raw: "1000000000000000000"
+    read: { contract: ondo-exchange, getter: "minimumRedemptionUSD()(uint256)" }
+  staleness:
+    label: Maximum USDC price age
+    format: duration
+    raw: "86600"
+    read: { contract: oracle, getter: "staleness(address)(uint256)", args: [{ node: usdc }] }
+
+flows:
+  - id: deposit
+    title: Deposit
+    summary: Anyone can mint cUSD with USDC and stake it for stcUSD, in one block.
+    actor: user
+    gives: usdc
+    receives: stcUSD
+    fee: none
+    delay: none
+    routes:
+      - id: stake
+        label: Mint cUSD, then stake
+        steps:
+          - type: call
+            from: user
+            to: cUSD
+            function: mint
+            signature: mint(asset, amountIn, minAmountOut, receiver, deadline)
+            action: Mint cUSD with USDC at the oracle price
+            blocked_when:
+              - condition: cUSD or USDC minting is paused
+                consequence: minting reverts until the Governance Safe unpauses
+              - condition: both USDC price feeds are older than {{staleness}}
+                consequence: minting reverts until a feed updates
+          - { type: transfer, from: user, to: cUSD, asset: usdc }
+          - { type: mint, to: user, asset: cUSD }
+          - { type: call, from: user, to: stcUSD, function: deposit, signature: "deposit(assets, receiver)", action: Stake cUSD }
+          - { type: transfer, from: user, to: stcUSD, asset: cUSD }
+          - { type: mint, to: user, asset: stcUSD, note: "at {{exchange-rate}} per stcUSD" }
+
+  - id: redeem
+    title: Redeem
+    summary: >-
+      Unstake for cUSD, then exchange cUSD for USDC with burn() or redeem().
+      Every step is open to anyone, but the exchange works only while enough
+      USDC is not lent out.
+    actor: user
+    gives: stcUSD
+    receives: usdc
+    fee: none
+    delay: none
+    routes:
+      - id: usdc
+        label: Unstake, then burn cUSD for USDC
+        risks:
+          - type: liquidity
+            description: >-
+              Borrowers owe {{loans}}, and that USDC cannot be redeemed until they
+              repay. One of them can draw another {{undrawn-line}} at any time. The
+              redeemable share is [watched in Monitoring](../monitoring/cap-stcusd.yaml#withdrawable-usdc).
+            link: ../report/cap-stcusd.md#liquidity-risk
+          - type: payout
+            description: The USDC amount follows the oracle price; at the snapshot, 1M cUSD returned {{burn-output}}.
+          - type: permission
+            description: The Governance Safe can still redirect the unlent USDC with no delay.
+            link: ../report/cap-stcusd.md#critical-permission-paths-and-weakest-link
+        steps:
+          - { type: call, from: user, to: stcUSD, function: redeem, signature: "redeem(shares, receiver, owner)", action: Unstake; there is no lock or queue }
+          - { type: burn, holder: user, asset: stcUSD }
+          - { type: transfer, from: stcUSD, to: user, asset: cUSD, note: "at {{exchange-rate}} per stcUSD" }
+          - type: call
+            from: user
+            to: cUSD
+            function: burn
+            signature: burn(asset, amountIn, minAmountOut, receiver, deadline)
+            action: Burn cUSD for USDC at the oracle price
+            blocked_when:
+              - condition: the redemption is larger than the USDC not lent out ({{available-usdc}})
+                consequence: it reverts; there is no queue, so holders must wait for repayments and retry
+              - condition: cUSD is paused by the Safe or one of two EOAs
+                consequence: redemptions revert until the Governance Safe unpauses; stcUSD can still be unstaked for cUSD
+              - condition: both USDC price feeds are older than {{staleness}}
+                consequence: burn() reverts until a feed updates; redeem() still works (see the other route)
+          - { type: burn, holder: user, asset: cUSD }
+          - type: transfer
+            from: aave-strategy
+            to: usdc-frv
+            asset: usdc
+            when: the reserve vault needs cash
+            note: "first source, {{aave-debt}}"
+            blocked_when:
+              - condition: Aave's USDC pool is short of cash, as it was for about 8 hours on October 30, 2026
+                consequence: only what Aave and Ondo can still pay is redeemable; retry when Aave's cash returns
+          - type: transfer
+            from: ondo-holder
+            to: usdc-frv
+            asset: usdc
+            when: Aave alone cannot cover it
+            note: "second source, {{ondo-debt}}"
+            blocked_when:
+              - condition: Ondo's compliance checks, pause, fees or redemption limit block the sale of rUSDY
+                consequence: redemptions that need the Ondo part revert
+              - condition: the amount needed from Ondo is above zero but below {{ondo-minimum}}
+                consequence: it reverts; retry with a slightly smaller or larger amount
+          - { type: transfer, from: usdc-frv, to: cUSD, asset: usdc }
+          - { type: transfer, from: cUSD, to: user, asset: usdc }
+
+      - id: basket
+        label: Unstake, then redeem cUSD for a share of reserves
+        note: >-
+          redeem() reads no price feed, so it works when burn() is blocked by
+          stale prices. USDC is the only reserve asset, so it pays USDC.
+        risks:
+          - type: liquidity
+            description: It draws on the same unlent USDC as burn(), so it reverts for the same oversized exits.
+            link: ../report/cap-stcusd.md#liquidity-risk
+        steps:
+          - { type: call, from: user, to: stcUSD, function: redeem, signature: "redeem(shares, receiver, owner)", action: Unstake; there is no lock or queue }
+          - { type: burn, holder: user, asset: stcUSD }
+          - { type: transfer, from: stcUSD, to: user, asset: cUSD, note: "at {{exchange-rate}} per stcUSD" }
+          - type: call
+            from: user
+            to: cUSD
+            function: redeem
+            signature: redeem(amountIn, minAmountsOut, receiver, deadline)
+            action: Redeem cUSD for a proportional share of reserves
+            blocked_when:
+              - condition: the redemption is larger than the USDC not lent out ({{available-usdc}})
+                consequence: it reverts; there is no queue, so holders must wait for repayments and retry
+              - condition: cUSD is paused by the Safe or one of two EOAs
+                consequence: redemptions revert until the Governance Safe unpauses
+          - { type: burn, holder: user, asset: cUSD }
+          - type: transfer
+            from: aave-strategy
+            to: usdc-frv
+            asset: usdc
+            when: the reserve vault needs cash
+            blocked_when:
+              - condition: Aave's USDC pool is short of cash, as it was for about 8 hours on October 30, 2026
+                consequence: only what Aave and Ondo can still pay is redeemable; retry when Aave's cash returns
+          - type: transfer
+            from: ondo-holder
+            to: usdc-frv
+            asset: usdc
+            when: Aave alone cannot cover it
+            blocked_when:
+              - condition: Ondo's compliance checks, pause, fees or redemption limit block the sale of rUSDY
+                consequence: redemptions that need the Ondo part revert
+              - condition: the amount needed from Ondo is above zero but below {{ondo-minimum}}
+                consequence: it reverts; retry with a slightly smaller or larger amount
+          - { type: transfer, from: usdc-frv, to: cUSD, asset: usdc }
+          - { type: transfer, from: cUSD, to: user, asset: usdc }
+
+  - id: lend
+    title: Operator loans
+    summary: >-
+      Approved borrowers draw USDC from the same reserves that pay
+      redemptions, against collateral posted by underwriters.
+    actor: borrower
+    gives: usdc
+    receives: usdc
+    routes:
+      - id: borrow
+        label: Borrow and repay USDC
+        fee: unknown
+        delay: unknown
+        note: Loans have no fixed term. Interest varies by borrower and with how much USDC is lent out.
+        risks:
+          - type: counterparty
+            description: Borrowers use the USDC in offchain strategies. If one defaults, recovery depends on seizing its underwriter's collateral.
+            link: ../report/cap-stcusd.md#collateralization
+        steps:
+          - type: call
+            from: borrower
+            to: lender
+            function: borrow
+            action: Borrow USDC against underwriters' collateral
+            blocked_when:
+              - condition: the loan would exceed the borrower's collateral limit
+                consequence: borrowing reverts
+          - { type: transfer, from: cUSD, to: borrower, asset: usdc, note: reduces the USDC available to redeem }
+          - { type: call, from: borrower, to: lender, function: repay, action: Repay principal and interest }
+          - { type: transfer, from: borrower, to: lender, asset: usdc }
+          - { type: transfer, from: lender, to: cUSD, asset: usdc, note: principal becomes redeemable again }
